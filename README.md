@@ -163,6 +163,23 @@ blender -b --factory-startup -P tools/blender/build_props.py -- [主題...]     
 
 App 圖示：`blender -b --factory-startup -P tools\blender\render_icon.py -- . icons\icon-512.png`
 
+**AI 生成模型與風格對照圖**（`tools/art/`，要 `pip install gradio_client`）：
+
+```
+python tools/art/gen_img.py <輸出目錄> <名稱> <seed> "<prompt>"     # 文字 → 參考圖（Flux）
+python tools/art/gen_3d.py <參考圖> <輸出 glb> [面數=40000] [貼圖=1024]   # 參考圖 → 3D（TRELLIS.2，要 Hugging Face token：環境變數 HF_TOKEN）
+node tools/art/sf_server.mjs                                         # 對照圖：http://localhost:8765/tools/art/styleframe.html，?ai=<物件>:<glb> 原地換物件拍前後對照，存到 tmp_styleframes/
+```
+
+## 測試
+
+```
+node --test --test-reporter=tap "test/*.test.mjs"        # 快速（約 3 秒）：每條賽道跑得完、電腦有在跑、同一個種子結果一樣
+node --test --test-reporter=tap "test/full/*.test.mjs"   # 完整（約 2～3 分鐘）：每條賽道的 layout 檢查、兩個假玩家連線跑完一場
+```
+
+測試名只能用英數字與底線、放在最外層（不包 describe），只跑一支用 `--test-name-pattern="^<名稱>$"`。手感與電腦強度的數字（圈速、名次分布）不寫死在測試裡，看 `tools/sim.mjs` 的輸出判斷。
+
 沒有建置步驟，直接用任何靜態伺服器開 `index.html`（例如 `python -m http.server`）。版號在 [js/version.js](js/version.js)，首頁右下角顯示。
 
 ## 版權
