@@ -70,7 +70,7 @@ export class Race {
       if (r.driver) {
         r.driver.think(dt, karts.filter((o) => o !== k), control);
         if (!r.isPlayer) {
-          // 輕微追趕機制：落後玩家太多就稍快、領先太多就稍慢（最多 ±5%）
+          // 輕微追趕機制：落後玩家太多就稍快、領先太多就稍慢（最多慢 3%、快 5%）
           const gap = pd - k.dist;
           k.topMul = r.baseSpeed + Math.max(-0.03, Math.min(0.05, gap / 600));
           if (r.finishT != null) k.topMul = 0.85;
