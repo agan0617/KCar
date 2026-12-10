@@ -54,6 +54,13 @@ function historyRows() {
   return rows;
 }
 
+// 版本歷史裡指定規格版本那一列的 HTML（新版加在上面後，舊版的檢查改找自己那一列）
+const historyRowOf = (ver) => {
+  const start = history.indexOf(`<tr><td>${ver}</td>`);
+  assert.ok(start >= 0, `版本歷史沒有 ${ver} 那一列`);
+  return history.slice(start, history.indexOf('</td></tr>', start));
+};
+
 const cmpVer = (a, b) => {
   const pa = a.split('.').map(Number), pb = b.split('.').map(Number);
   for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
@@ -69,11 +76,16 @@ function trackTable() {
 }
 
 // AC1：遊戲沒改，規格書標的遊戲版本就是 js/version.js；頂部、頁尾、版本歷史最新一列指的是同一版規格
+// 版本歷史最上面可以有「待實作」的列（遊戲版本填下一版）；最新一列「已實作」的遊戲版本才是 js/version.js
 test('spec_game_version_matches_version_js', () => {
   const top = meta('規格版本');
-  const [newest] = historyRows();
+  const rows = historyRows();
+  const [newest] = rows;
   assert.equal(meta('對應遊戲版本'), VERSION, '頂部「對應遊戲版本」跟 js/version.js 不同');
-  assert.equal(newest.game, VERSION, '版本歷史最新一列的遊戲版本跟 js/version.js 不同');
+  const done = rows.findIndex((r) => /<span class="tag[^"]*">已實作<\/span>/.test(historyRowOf(r.spec)));
+  assert.ok(done >= 0, '版本歷史沒有已實作的列');
+  assert.equal(rows[done].game, VERSION, `最新一列已實作的 ${rows[done].spec} 遊戲版本跟 js/version.js 不同`);
+  for (const r of rows.slice(0, done)) assert.ok(cmpVer(r.game, VERSION) > 0, `${r.spec} 還沒實作，遊戲版本 ${r.game} 應該比現在的 ${VERSION} 新`);
   assert.equal(newest.spec, top, '版本歷史最新一列的規格版本跟頂部不同');
   assert.equal(footer().spec, top, '頁尾的規格版本跟頂部不同');
 });
@@ -217,10 +229,10 @@ function brakeTransientPeakDeg(rel0, rel1) {
 
 // AC1：3.1.2 只改規格、遊戲不變：最新一列是 3.1.2、遊戲版本就是 js/version.js、寫明遊戲不變；4.5 的點煞參數就是 tuning.js 的預設值
 test('spec_3_1_2_game_unchanged', () => {
-  const [newest] = historyRows();
-  assert.equal(newest.spec, '3.1.2', '版本歷史最上面不是 3.1.2');
-  assert.equal(newest.game, VERSION, '3.1.2 的遊戲版本跟 js/version.js 不同（這一版遊戲不變）');
-  assert.ok(text(newestHistoryRow()).includes('遊戲不變'), '3.1.2 那一列沒寫「遊戲不變」');
+  const r312 = historyRows().find((r) => r.spec === '3.1.2');
+  assert.ok(r312, '版本歷史沒有 3.1.2 那一列');
+  assert.equal(r312.game, VERSION, '3.1.2 的遊戲版本跟 js/version.js 不同（這一版遊戲不變）');
+  assert.ok(text(historyRowOf('3.1.2')).includes('遊戲不變'), '3.1.2 那一列沒寫「遊戲不變」');
   const s45 = text(section('4.5'));
   assert.ok(s45.includes(`${P.brakeKick}（brakeKick）× ${P.yawResp} ＝${+(P.brakeKick * P.yawResp).toFixed(2)} rad/s`), '4.5 按下瞬間的甩頭跟 tuning.js 不同');
   assert.ok(s45.includes(`＋${P.brakeYaw} rad/s（brakeYaw）`), '4.5 按住時的轉速加成跟 tuning.js 不同');
@@ -329,13 +341,74 @@ test('spec_bot_air_steering_matches_bot_js', () => {
 
 // AC6：頂部規格 3.1.2、對應遊戲 3.0.1、最後更新 2026-12-10，頁尾一致，版本歷史最上面是 3.1.2（已實作、遊戲 3.0.1）
 test('spec_version_3_1_2', () => {
-  assert.equal(meta('規格版本'), '3.1.2');
-  assert.equal(meta('對應遊戲版本'), '3.0.1');
-  assert.equal(meta('最後更新'), '2026-12-10');
-  assert.deepEqual(footer(), { spec: '3.1.2', date: '2026-12-10' });
-  const [newest] = historyRows();
-  assert.deepEqual(newest, { spec: '3.1.2', date: '2026-12-10', game: '3.0.1' });
-  const row = newestHistoryRow();
+  // 頂部、頁尾跟最新一列一致由 spec_version_header_footer_history_consistent 檢查；這裡只檢查 3.1.2 自己那一列
+  assert.ok(cmpVer(meta('規格版本'), '3.1.2') >= 0, '頂部規格版本比 3.1.2 舊');
+  assert.deepEqual(historyRows().find((r) => r.spec === '3.1.2'), { spec: '3.1.2', date: '2026-12-10', game: '3.0.1' });
+  const row = historyRowOf('3.1.2');
   assert.ok(row.includes('<span class="tag ok">已實作</span>'), '3.1.2 的狀態不是「已實作」');
   assert.ok(text(row).includes('照程式補正 4 處規格'), '3.1.2 那一列沒寫「照程式補正 4 處規格」');
+});
+
+// ============================================================ 規格 3.1.3（US-003）：操作說明的點煞照實際寫
+// 8.7 技巧裡點煞的說明要跟 4.5、4.7 一致：外拉＋點煞仍在綠區，不按方向或往彎內壓＋點煞才掉出綠區；代價是掉速。
+
+// 8.7 技巧清單裡，以「<strong>名稱</strong>」開頭的那一條（純文字）
+function helpTip(name) {
+  const s87 = section('8.7');
+  const m = new RegExp(`<li><strong>${name}</strong>([\\s\\S]*?)</li>`).exec(s87);
+  assert.ok(m, `8.7 技巧找不到「${name}」那一條`);
+  return text(m[1]);
+}
+
+// AC1：只改規格：3.1.3 這一版遊戲程式不動，4.5／4.7 依據的參數仍是 tuning.js 的預設值、對應遊戲版本仍是 js/version.js
+test('spec_3_1_3_spec_only', () => {
+  assert.equal(meta('對應遊戲版本'), VERSION, '頂部對應遊戲版本跟 js/version.js 不同（3.1.3 只改規格，遊戲不動）');
+  const r = historyRows().find((x) => x.spec === '3.1.3');
+  assert.ok(r, '版本歷史沒有 3.1.3 那一列');
+  assert.notEqual(r.game, VERSION, '3.1.3 待實作，遊戲版本應填下一版、不是現在的 js/version.js');
+  const s47 = text(section('4.7'));
+  for (const [op, rel] of [['外拉＋點煞', -1], ['不按方向＋點煞', 0], ['內切＋點煞', 1]]) {
+    assert.ok(s47.includes(op + +driftRate(rel, true).toFixed(2)), `4.7 ${op} 的路線轉速跟 tuning.js 不同`);
+  }
+});
+
+// AC2：8.7 點煞那條跟 4.5、4.7 一致：寫明代價是掉速；外拉＋點煞仍在綠區；不按方向或往彎內壓＋點煞會掉出綠區；不再寫點煞一定掉出綠區
+test('spec_help_point_brake_matches_physics', async (t) => {
+  const lo = P.driftBandMin, hi = P.driftBandMax;
+  await t.test('physics_backs_the_text', () => {
+    const out = steadySlipDeg(-1, true);
+    assert.ok(out >= lo && out <= hi, `外拉＋點煞 ${out.toFixed(1)}° 不在 ${lo}～${hi}°`);
+    assert.ok(steadySlipDeg(0, true) > hi, '不按方向＋點煞沒有超過甜蜜區間上限');
+    assert.ok(steadySlipDeg(1, true) > hi, '內切＋點煞沒有超過甜蜜區間上限');
+  });
+  await t.test('brake_tip', () => {
+    const tip = helpTip('點煞');
+    assert.ok(tip.includes('掉速'), '點煞那條沒寫代價是掉速');
+    assert.match(tip, /外拉[^。；]*綠區/, '點煞那條沒寫往外拉時還在綠區');
+    assert.doesNotMatch(tip, /外拉[^。；]*掉出綠區/, '點煞那條寫成外拉＋點煞會掉出綠區');
+    assert.match(tip, /不按方向[^。；]*彎內[^。；]*掉出綠區/, '點煞那條沒寫不按方向或往彎內壓＋點煞會掉出綠區');
+  });
+  await t.test('no_blanket_claim', () => {
+    const s87 = text(section('8.7'));
+    assert.ok(!s87.includes('掉速、掉出綠區'), '8.7 還寫點煞「掉速、掉出綠區」');
+    assert.ok(!s87.includes('都會掉出綠區'), '8.7 還寫「都會掉出綠區」');
+    assert.ok(!/點煞角度太大/.test(s87), '8.7 還寫「點煞角度太大」（沒分方向）');
+    const t1 = helpTip('甩尾與綠區');
+    assert.match(t1, /不按方向或往彎內壓都在綠區/, '甩尾與綠區那條沒寫不按方向、往彎內壓在綠區');
+    assert.match(t1, /外拉[^。；]*掉出綠區/, '甩尾與綠區那條沒寫只往外拉會掉出綠區');
+  });
+});
+
+// AC3：規格 3.1.3：頂部、頁尾、版本歷史最上面一列；3.1.3 待實作、遊戲版本 3.0.2
+test('spec_version_3_1_3', () => {
+  assert.equal(meta('規格版本'), '3.1.3');
+  assert.equal(meta('對應遊戲版本'), '3.0.1');
+  assert.equal(meta('最後更新'), '2026-12-10');
+  assert.deepEqual(footer(), { spec: '3.1.3', date: '2026-12-10' });
+  const [newest] = historyRows();
+  assert.deepEqual(newest, { spec: '3.1.3', date: '2026-12-10', game: '3.0.2' });
+  const row = historyRowOf('3.1.3');
+  assert.match(row, /<span class="tag[^"]*">待實作<\/span>/, '3.1.3 的狀態不是「待實作」');
+  assert.ok(text(row).includes('遊戲內點煞說明照實際行為改（Ken 2026-12-10 要求）'), '3.1.3 那一列沒寫「遊戲內點煞說明照實際行為改（Ken 2026-12-10 要求）」');
+  assert.ok(text(row).includes('8.7'), '3.1.3 那一列沒寫改了 8.7');
 });
