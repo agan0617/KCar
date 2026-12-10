@@ -401,12 +401,10 @@ test('spec_help_point_brake_matches_physics', async (t) => {
 
 // AC3：規格 3.1.3：頂部、頁尾、版本歷史最上面一列；3.1.3 的遊戲版本 3.0.2
 // （3.1.3 的狀態與頂部「對應遊戲版本」改由 US-005 的 spec_3_1_3_implemented_in_3_0_2 檢查：US-003 時是待實作／3.0.1，US-005 升版後是已實作／3.0.2）
+// （3.1.4 起頂部、頁尾、最上面一列換成新版：頂部與頁尾跟最新一列一致由 spec_version_header_footer_history_consistent 檢查，這裡只檢查 3.1.3 自己那一列）
 test('spec_version_3_1_3', () => {
-  assert.equal(meta('規格版本'), '3.1.3');
-  assert.equal(meta('最後更新'), '2026-12-10');
-  assert.deepEqual(footer(), { spec: '3.1.3', date: '2026-12-10' });
-  const [newest] = historyRows();
-  assert.deepEqual(newest, { spec: '3.1.3', date: '2026-12-10', game: '3.0.2' });
+  assert.ok(cmpVer(meta('規格版本'), '3.1.3') >= 0, '頂部規格版本比 3.1.3 舊');
+  assert.deepEqual(historyRows().find((r) => r.spec === '3.1.3'), { spec: '3.1.3', date: '2026-12-10', game: '3.0.2' });
   const row = historyRowOf('3.1.3');
   assert.ok(text(row).includes('遊戲內點煞說明照實際行為改（Ken 2026-12-10 要求）'), '3.1.3 那一列沒寫「遊戲內點煞說明照實際行為改（Ken 2026-12-10 要求）」');
   assert.ok(text(row).includes('8.7'), '3.1.3 那一列沒寫改了 8.7');
@@ -441,4 +439,53 @@ test('spec_and_game_version_consistent_3_0_2', () => {
   assert.equal(rows[0].game, VERSION, '版本歷史最新一列的遊戲版本跟 js/version.js 不同');
   for (const r of rows) assert.doesNotMatch(historyRowOf(r.spec), /<span class="tag[^"]*">待實作<\/span>/, `版本歷史 ${r.spec} 還是待實作`);
   assert.ok(!text(body).includes('3.0.1'), '本文還寫著舊版號 3.0.1');
+});
+
+// ============================================================ 規格 3.1.4（US-007）：7.6 起步噴照程式寫明代駕車沒有
+
+// AC1：只改規格：3.1.4 這一版遊戲不變，頂部對應遊戲版本仍是 js/version.js（3.0.2），3.1.4 那一列已實作、遊戲版本 3.0.2、寫明遊戲不變
+test('spec_3_1_4_spec_only', () => {
+  assert.equal(VERSION, '3.0.2', 'js/version.js 不是 3.0.2（3.1.4 只改規格，遊戲不動）');
+  assert.equal(meta('對應遊戲版本'), VERSION, '頂部對應遊戲版本跟 js/version.js 不同');
+  const r = historyRows().find((x) => x.spec === '3.1.4');
+  assert.ok(r, '版本歷史沒有 3.1.4 那一列');
+  assert.equal(r.game, '3.0.2', '3.1.4 那一列的遊戲版本不是 3.0.2');
+  assert.equal(r.game, historyRows().find((x) => x.spec === '3.1.3').game, '3.1.4 的遊戲版本跟 3.1.3 不同（這一版遊戲不變）');
+  assert.ok(text(historyRowOf('3.1.4')).includes('遊戲不變'), '3.1.4 那一列沒寫「遊戲不變」');
+});
+
+// AC2：7.6 寫明單機競賽電腦與多人連線空位電腦有起步噴、代駕車沒有；跟 js/main.js（單機：所有非玩家）、server/server.mjs（只有 r.bot）一致
+test('spec_start_boost_bots_match_server', () => {
+  const server = readFileSync(join(root, 'server/server.mjs'), 'utf8').replace(/\r\n/g, '\n');
+  assert.match(server, /if \(r\.bot && tick === R\.goTick && Math\.random\(\) < 0\.3 \+ R\.meta\.difficulty \* 0\.12\) k\.addBoost\(P\.startBoost, 1\.0, 'start'\);/, 'server.mjs 的電腦起步噴不是只給空位電腦（r.bot）');
+  const main = readFileSync(join(root, 'js/main.js'), 'utf8').replace(/\r\n/g, '\n');
+  assert.match(main, /for \(const r of race\.racers\) if \(!r\.isPlayer && Math\.random\(\) < 0\.3 \+ G\.meta\.difficulty \* 0\.12\) r\.kart\.addBoost\(P\.startBoost, 1\.0, 'start'\);/, 'main.js 單機電腦的起步噴不是給所有電腦');
+  const s76 = text(section('7.6'));
+  assert.ok(s76.includes('單機競賽的電腦與多人連線的空位電腦，每場在 GO 時以「0.3 ＋ 星等 × 0.12」的機率觸發起步噴'), '7.6 沒寫明單機競賽的電腦與多人連線的空位電腦有起步噴');
+  assert.ok(s76.includes('多人連線的代駕車（7.8）沒有起步噴'), '7.6 沒寫明代駕車沒有起步噴');
+  assert.ok(!s76.includes('多人連線中的電腦'), '7.6 還寫「多人連線中的電腦」（會被讀成代駕車也有）');
+});
+
+// AC3：頂部規格版本 3.1.4、對應遊戲版本 3.0.2、最後更新 2026-12-10，頁尾一致；版本歷史最上面是 3.1.4（已實作、遊戲 3.0.2）
+test('spec_version_3_1_4', () => {
+  assert.equal(meta('規格版本'), '3.1.4');
+  assert.equal(meta('對應遊戲版本'), '3.0.2');
+  assert.equal(meta('最後更新'), '2026-12-10');
+  assert.deepEqual(footer(), { spec: '3.1.4', date: '2026-12-10' });
+  const [newest] = historyRows();
+  assert.deepEqual(newest, { spec: '3.1.4', date: '2026-12-10', game: '3.0.2' });
+  const row = historyRowOf('3.1.4');
+  assert.match(row, /<span class="tag ok">已實作<\/span>/, '3.1.4 的狀態不是「已實作」');
+  assert.match(row, /<\/td><td>7\.6<\/td><td>/, '3.1.4 那一列的章節不是 7.6');
+  assert.ok(text(row).includes('7.6 起步噴照程式寫明代駕車沒有（Ken 2026-12-10），遊戲不變'), '3.1.4 那一列沒寫「7.6 起步噴照程式寫明代駕車沒有（Ken 2026-12-10），遊戲不變」');
+});
+
+// AC4：3.1.4 之後整份規格仍跟遊戲一致：版本歷史沒有待實作的列、3.1.4 比其他列都新、遊戲版本就是 js/version.js
+test('spec_3_1_4_consistent_with_game', () => {
+  const rows = historyRows();
+  assert.equal(rows[0].spec, '3.1.4', '版本歷史最上面不是 3.1.4');
+  for (const r of rows.slice(1)) assert.ok(cmpVer('3.1.4', r.spec) > 0, `3.1.4 不比 ${r.spec} 新`);
+  for (const r of rows) assert.doesNotMatch(historyRowOf(r.spec), /<span class="tag[^"]*">待實作<\/span>/, `版本歷史 ${r.spec} 還是待實作`);
+  assert.equal(rows[0].game, VERSION, '版本歷史最新一列的遊戲版本跟 js/version.js 不同');
+  assert.equal(footer().spec, meta('規格版本'), '頁尾的規格版本跟頂部不同');
 });
