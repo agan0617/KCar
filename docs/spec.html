@@ -171,7 +171,7 @@ footer{margin-top:48px;color:var(--muted);font-size:13px}
   <h1>KCar 企劃規格</h1>
   <p class="sub">抓進彎時機、控甩尾角度的 3D 卡丁車競速網頁遊戲</p>
   <dl class="meta">
-    <dt>規格版本</dt><dd>3.1.3</dd>
+    <dt>規格版本</dt><dd>3.1.4</dd>
     <dt>對應遊戲版本</dt><dd>3.0.2（<code>js/version.js</code>）</dd>
     <dt>最後更新</dt><dd>2026-12-10</dd>
     <dt>負責人</dt><dd>Ken</dd>
@@ -1127,7 +1127,7 @@ footer{margin-top:48px;color:var(--muted);font-size:13px}
 </ul>
 
 <h3>7.6 起步噴</h3>
-<p>單機競賽與多人連線中的電腦，每場在 GO 時以「0.3 ＋ 星等 × 0.12」的機率觸發起步噴（加速量 8 m/s、1.0 秒）：★1 42%、★2 54%、★3 66%、★4 78%、★5 90%。</p>
+<p>單機競賽的電腦與多人連線的空位電腦，每場在 GO 時以「0.3 ＋ 星等 × 0.12」的機率觸發起步噴（加速量 8 m/s、1.0 秒）：★1 42%、★2 54%、★3 66%、★4 78%、★5 90%。多人連線的代駕車（7.8）沒有起步噴。</p>
 
 <h3>7.7 卡住與重生</h3>
 <ul>
@@ -1675,6 +1675,9 @@ footer{margin-top:48px;color:var(--muted);font-size:13px}
 <div class="table-wrap"><table>
 <thead><tr><th>規格版本</th><th>日期</th><th>遊戲版本</th><th>狀態</th><th>章節</th><th>改了什麼、為什麼</th></tr></thead>
 <tbody>
+<tr><td>3.1.4</td><td>2026-12-10</td><td>3.0.2</td><td><span class="tag ok">已實作</span></td><td>7.6</td><td>
+  <p><strong>7.6 起步噴照程式寫明代駕車沒有（Ken 2026-12-10），遊戲不變</strong>。電腦的起步噴只有單機競賽的電腦與多人連線的空位電腦有，多人連線的代駕車沒有（7.6）。</p>
+</td></tr>
 <tr><td>3.1.3</td><td>2026-12-10</td><td>3.0.2</td><td><span class="tag ok">已實作</span></td><td>8.7</td><td>
   <p><strong>遊戲內點煞說明照實際行為改（Ken 2026-12-10 要求）</strong>。操作說明「技巧」的點煞那條改成跟 4.5、4.7 一致：代價是掉速；點煞時同時往外拉仍在綠區（約 35°），不按方向或往彎內壓再點煞才掉出綠區。「甩尾與綠區」那條拿掉「點煞角度太大」，「進彎時機」那條拿掉「都會掉出綠區」。第 1、4 條寫成可以直接放進遊戲的文字（8.7）。</p>
 </td></tr>
@@ -1726,7 +1729,7 @@ footer{margin-top:48px;color:var(--muted);font-size:13px}
 </table></div>
 </section>
 
-<footer>KCar 企劃規格 · 規格版本 3.1.3（現行）· 2026-12-10</footer>
+<footer>KCar 企劃規格 · 規格版本 3.1.4（現行）· 2026-12-10</footer>
 </main>
 </div>
 </body>
