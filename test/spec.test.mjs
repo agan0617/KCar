@@ -1,4 +1,4 @@
-// 規格書（docs/spec.html）跟現行程式對得上：賽道數、圈數、電腦強度表、甩尾結束條件、版本標示。
+// 規格書（docs/spec.html）跟現行程式對得上：賽道數、圈數、電腦強度表、甩尾結束條件、版本標示；3.1.2 起再加長賽道長度、代駕極速、點煞側滑角、電腦空中轉向。
 //
 //   node --test --test-reporter=tap "test/*.test.mjs"
 //   node --test --test-reporter=tap --test-name-pattern="^spec_ai_strength_table_matches_rivalSkill$" test/spec.test.mjs   （只跑一支）
@@ -13,6 +13,9 @@ import { dirname, join } from 'node:path';
 import { TRACKS, aiLevel } from '../js/tracks.js';
 import { rivalSkill } from '../js/race.js';
 import { VERSION } from '../js/version.js';
+import { P } from '../js/tuning.js';
+import { Track } from '../js/track.js';
+import { readTrackData } from '../server/load_track.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const html = readFileSync(join(root, 'docs/spec.html'), 'utf8');
@@ -183,4 +186,156 @@ test('spec_overview_matches_track_table', () => {
     assert.ok(cell.includes(`跑 ${laps} 圈`), `「一場多長」沒寫到「跑 ${laps} 圈」：${cell}`);
     assert.ok(cell.includes(sec), `「一場多長」沒寫到 ${laps} 圈賽道的圈速 ${sec}：${cell}`);
   }
+});
+
+// ============================================================ 規格 3.1.2（US-002）：照程式補正 4 處規格
+// 數字一律從程式算：tuning.js 的預設參數、server/server.mjs 的代駕、js/bot.js 的空中轉向、中心線量出來的一圈長度。
+
+const DEG = Math.PI / 180;
+const newestHistoryRow = () => {
+  const start = history.indexOf('<tbody>') + '<tbody>'.length;
+  return history.slice(start, history.indexOf('</td></tr>', start));
+};
+
+// 4.4 的甩尾轉向：車頭轉速目標＝max(0, driftTurn ＋ driftTurnSteer × 內外 ＋ 點煞加成)；穩定側滑角≈路線轉速 ÷ driftGrip，最大 driftSlipMax
+const driftRate = (rel, brake) => Math.max(0, P.driftTurn + P.driftTurnSteer * rel + (brake ? P.brakeYaw : 0));
+const steadySlipDeg = (rel, brake) => Math.min(P.driftSlipMax, driftRate(rel, brake) / P.driftGrip / DEG);
+
+// 照 kart.js 的逐步更新（120 Hz）：從 rel0 的穩定甩尾，同一瞬間把方向改成 rel1 並按下點煞，回傳側滑角的最高值（度）
+function brakeTransientPeakDeg(rel0, rel1) {
+  const dt = 1 / 120;
+  let steer = rel0, w = driftRate(rel0, false), slip = w / P.driftGrip, peak = 0;
+  w += P.brakeKick * P.yawResp; // 按下瞬間甩頭
+  for (let i = 0; i < 3 / dt; i++) {
+    steer += (rel1 - steer) * Math.min(1, P.steerResponse * dt);
+    w += (driftRate(steer, true) - w) * (1 - Math.exp(-P.yawResp * dt));
+    slip = Math.min((slip + w * dt) * Math.exp(-P.driftGrip * dt), P.driftSlipMax * DEG);
+    peak = Math.max(peak, slip / DEG);
+  }
+  return peak;
+}
+
+// AC1：3.1.2 只改規格、遊戲不變：最新一列是 3.1.2、遊戲版本就是 js/version.js、寫明遊戲不變；4.5 的點煞參數就是 tuning.js 的預設值
+test('spec_3_1_2_game_unchanged', () => {
+  const [newest] = historyRows();
+  assert.equal(newest.spec, '3.1.2', '版本歷史最上面不是 3.1.2');
+  assert.equal(newest.game, VERSION, '3.1.2 的遊戲版本跟 js/version.js 不同（這一版遊戲不變）');
+  assert.ok(text(newestHistoryRow()).includes('遊戲不變'), '3.1.2 那一列沒寫「遊戲不變」');
+  const s45 = text(section('4.5'));
+  assert.ok(s45.includes(`${P.brakeKick}（brakeKick）× ${P.yawResp} ＝${+(P.brakeKick * P.yawResp).toFixed(2)} rad/s`), '4.5 按下瞬間的甩頭跟 tuning.js 不同');
+  assert.ok(s45.includes(`＋${P.brakeYaw} rad/s（brakeYaw）`), '4.5 按住時的轉速加成跟 tuning.js 不同');
+  assert.ok(s45.includes(`每秒減 ${P.brakeDrag} m/s（brakeDrag）`), '4.5 點煞掉速跟 tuning.js 不同');
+});
+
+// AC2：6.1 與 13.6 的長賽道一圈上限是 4.4 公里；10 條賽道（以中心線量）都符合 6.1 的長度與圈數規則
+test('spec_long_track_length_limit_4_4_km', async (t) => {
+  const s61 = text(section('6.1'));
+  const s136 = text(section('13.6'));
+  const range = (s, key, where) => {
+    const li = s.split('\n').find((l) => l.includes(key));
+    assert.ok(li, `${where} 找不到「${key}」`);
+    const m = /一圈 ([\d.]+)～([\d.]+) 公里/.exec(li);
+    assert.ok(m, `${where} 的長賽道要求沒有「一圈 X～Y 公里」：${li}`);
+    return [Number(m[1]), Number(m[2])];
+  };
+  const [lo, hi] = range(s61, '長賽道（6.8～6.12）的共通要求', '6.1');
+  await t.test('limit_is_4_4', () => {
+    assert.equal(hi, 4.4, `6.1 長賽道一圈上限寫 ${hi} 公里`);
+    assert.deepEqual(range(s136, '長賽道（6.8～6.12）符合 6.1', '13.6'), [lo, hi], '13.6 的長賽道一圈範圍跟 6.1 不同');
+  });
+  await t.test('all_tracks_fit', () => {
+    const m = /一圈 ([\d.]+) 公里以下的賽道跑 (\d+) 圈；([\d.]+) 公里以上的長賽道跑 (\d+) 圈/.exec(s61);
+    assert.ok(m, '6.1 找不到圈數規則');
+    const [shortMax, shortLaps, longMin, longLaps] = m.slice(1).map(Number);
+    assert.equal(longMin, lo, '6.1 圈數規則的長賽道下限跟長賽道共通要求不同');
+    for (const meta of TRACKS) {
+      const km = new Track(readTrackData(root, meta.id)).length / 1000;
+      if (meta.laps === longLaps) assert.ok(km >= lo && km <= hi, `${meta.name} 一圈 ${km.toFixed(3)} 公里，不在 6.1 的 ${lo}～${hi} 公里內`);
+      else {
+        assert.equal(meta.laps, shortLaps, `${meta.name} 的圈數 ${meta.laps} 不在 6.1 的規則裡`);
+        assert.ok(km <= shortMax, `${meta.name} 一圈 ${km.toFixed(3)} 公里，超過 6.1 短賽道的 ${shortMax} 公里`);
+      }
+    }
+  });
+});
+
+// AC3：7.8 寫明代駕車極速倍率固定 1、不套追趕（7.4 只作用在空位電腦），完賽後 0.85；跟 server/server.mjs 一致
+test('spec_mp_substitute_driver_top_speed', () => {
+  const src = readFileSync(join(root, 'server/server.mjs'), 'utf8').replace(/\r\n/g, '\n');
+  assert.match(src, /if \(r\.finishT != null\) k\.topMul = 0\.85;/, 'server.mjs 完賽後的極速倍率不是 0.85');
+  assert.match(src, /else if \(r\.bot && lead > -1e9\) k\.topMul = r\.skill\.speed \+ Math\.max\(-0\.03, Math\.min\(0\.05, \(lead - k\.dist\) \/ 600\)\);/, 'server.mjs 的追趕不是只給空位電腦');
+  assert.match(src, /else k\.topMul = r\.bot \? r\.skill\.speed : 1;/, 'server.mjs 代駕車的極速倍率不是固定 1');
+  const s78 = text(section('7.8'));
+  assert.ok(s78.includes('代駕車的極速倍率固定 1，不套追趕機制'), '7.8 沒寫「代駕車的極速倍率固定 1，不套追趕機制」');
+  assert.ok(s78.includes('極速倍率固定 0.85'), '7.8 沒寫已完賽的車極速倍率固定 0.85');
+  assert.ok(text(section('7.4')).includes('只作用在空位電腦'), '7.4 沒寫明多人連線的追趕只作用在空位電腦');
+});
+
+// AC4：4.5、4.7 的點煞側滑角照 tuning.js 算：外拉＋點煞在甜蜜區間內，不按／內切＋點煞超過上限；起點煞的短暫推高也照算
+test('spec_point_brake_slip_angles_match_tuning', async (t) => {
+  const s47 = section('4.7');
+  const rows = [...s47.matchAll(/<tr><td>([^<]+)<\/td><td class="num">([^<]+)<\/td><td class="num">([^<]+)<\/td><td>([^<]+)<\/td><\/tr>/g)]
+    .map((m) => m.slice(1).map(text));
+  const ops = { '外拉': [-1, false], '不按方向': [0, false], '內切': [1, false], '外拉＋點煞': [-1, true], '不按方向＋點煞': [0, true], '內切＋點煞': [1, true] };
+  await t.test('table_rows', () => {
+    assert.deepEqual(rows.map((r) => r[0]).sort(), Object.keys(ops).sort(), '4.7 對照表要把點煞依方向拆成三列（外拉／不按方向／內切＋點煞）');
+  });
+  await t.test('table_values', () => {
+    for (const [name, rate, slip, band] of rows) {
+      assert.ok(ops[name], `4.7 對照表有不認得的一列「${name}」`);
+      const [rel, brake] = ops[name];
+      const want = driftRate(rel, brake);
+      assert.ok(Math.abs(Number(rate) - want) < 1e-9, `4.7 ${name} 的路線轉速寫 ${rate}，tuning.js 算出 ${want}`);
+      const deg = steadySlipDeg(rel, brake);
+      if (deg >= P.driftSlipMax) assert.equal(slip, `${P.driftSlipMax}°（到上限）`, `4.7 ${name} 的側滑角應該到 ${P.driftSlipMax}° 上限`);
+      else {
+        const m = /^約 (\d+)°$/.exec(slip);
+        assert.ok(m && Math.abs(Number(m[1]) - deg) <= 0.5, `4.7 ${name} 的側滑角寫 ${slip}，tuning.js 算出 ${deg.toFixed(1)}°`);
+      }
+      const inBand = deg >= P.driftBandMin && deg <= P.driftBandMax;
+      assert.ok(band.startsWith(inBand ? '是' : '否'), `4.7 ${name} 在甜蜜區間？寫「${band}」，算出來${inBand ? '在' : '不在'}`);
+      if (!inBand) assert.ok(band.includes(deg > P.driftBandMax ? '高於上限' : '低於下限'), `4.7 ${name} 掉出區間的方向寫錯：${band}`);
+    }
+    // 確認算出來的結果就是 Ken 決定照寫的現況
+    assert.ok(steadySlipDeg(-1, true) >= P.driftBandMin && steadySlipDeg(-1, true) <= P.driftBandMax, '外拉＋點煞照 tuning.js 算不在甜蜜區間');
+    assert.ok(steadySlipDeg(0, true) > P.driftBandMax && steadySlipDeg(1, true) > P.driftBandMax, '不按／內切＋點煞照 tuning.js 算沒超過上限');
+  });
+  await t.test('section_4_5', () => {
+    const s45 = text(section('4.5'));
+    assert.ok(!s45.includes('點煞時側滑角會超過甜蜜區間上限'), '4.5 還寫點煞一定超過甜蜜區間上限');
+    assert.ok(s45.includes(`外拉＋點煞`) && s45.includes(`約 ${Math.round(steadySlipDeg(-1, true))}°`), `4.5 沒寫外拉＋點煞的穩定側滑角約 ${Math.round(steadySlipDeg(-1, true))}°`);
+    const peak = Math.max(brakeTransientPeakDeg(-1, -1), brakeTransientPeakDeg(0, -1), brakeTransientPeakDeg(1, -1));
+    assert.ok(s45.includes(`約 ${Math.round(peak)}°`), `4.5 沒寫起點煞瞬間甩頭讓外拉＋點煞的側滑角短暫衝到約 ${Math.round(peak)}°`);
+  });
+  await t.test('section_13_4', () => {
+    assert.ok(!text(section('13.4')).includes('外拉或點煞時指針離開綠區'), '13.4 還寫點煞（不論方向）一定離開綠區');
+  });
+});
+
+// AC5：7.3 的「空中」跟 js/bot.js 一致：只在沒打算甩尾時空中不按方向，甩尾中（含起甩小跳）照常按
+test('spec_bot_air_steering_matches_bot_js', () => {
+  const src = readFileSync(join(root, 'js/bot.js'), 'utf8').replace(/\r\n/g, '\n');
+  const a = src.indexOf('    if (st.drifting) {');
+  const b = src.indexOf("    } else {\n      this.set('drift', false);", a);
+  assert.ok(a > 0 && b > a, 'bot.js 找不到甩尾中／沒甩尾兩段');
+  assert.ok(!src.slice(a, b).includes('k.air'), 'bot.js 甩尾中那段有看空中');
+  assert.match(src.slice(b), /this\.set\('left', !k\.air && err > 0\.04\);/, 'bot.js 沒甩尾時空中不按方向的寫法變了');
+  const m = /<tr><td>空中<\/td><td>(.*?)<\/td><\/tr>/.exec(section('7.3'));
+  assert.ok(m, '7.3 找不到「空中」這一列');
+  const row = text(m[1]);
+  assert.ok(row.includes('沒打算甩尾時不按方向'), `7.3 空中沒寫「沒打算甩尾時不按方向」：${row}`);
+  assert.ok(row.includes('在空中也一樣'), `7.3 空中沒寫甩尾中在空中也照常按方向：${row}`);
+});
+
+// AC6：頂部規格 3.1.2、對應遊戲 3.0.1、最後更新 2026-12-10，頁尾一致，版本歷史最上面是 3.1.2（已實作、遊戲 3.0.1）
+test('spec_version_3_1_2', () => {
+  assert.equal(meta('規格版本'), '3.1.2');
+  assert.equal(meta('對應遊戲版本'), '3.0.1');
+  assert.equal(meta('最後更新'), '2026-12-10');
+  assert.deepEqual(footer(), { spec: '3.1.2', date: '2026-12-10' });
+  const [newest] = historyRows();
+  assert.deepEqual(newest, { spec: '3.1.2', date: '2026-12-10', game: '3.0.1' });
+  const row = newestHistoryRow();
+  assert.ok(row.includes('<span class="tag ok">已實作</span>'), '3.1.2 的狀態不是「已實作」');
+  assert.ok(text(row).includes('照程式補正 4 處規格'), '3.1.2 那一列沒寫「照程式補正 4 處規格」');
 });
