@@ -3,6 +3,7 @@
 
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { prepareKart, recolorKart } from './kart_model.js';
 import { THEMES } from './themes.js';
 
 function canvasTex(w, h, draw) {
@@ -180,8 +181,6 @@ function disposeTree(obj) {
 }
 
 const NO_SHADOW = new Set(['Boardwalk', 'DirtRoad', 'EdgeSand', 'EdgeSnow', 'EdgeDirt', 'Cliff', 'Fence', 'Road', 'Ground', 'Water', 'Ice', 'Lava', 'Choco', 'Cloud', 'AshCloud', 'CurbA', 'CurbB', 'CheckBlack', 'CheckWhite']);
-// 換色用：卡丁車材質名稱 → 對手設定的欄位
-const RECOLOR = { KartRed: 'kart', Hoodie: 'hoodie', ShibaFur: 'fur', ShibaCream: 'cream' };
 
 export async function createWorld(renderer, onProgress = () => {}) {
   const scene = new THREE.Scene();
@@ -309,9 +308,6 @@ export async function createWorld(renderer, onProgress = () => {}) {
     scene.environment = envTex;
   }
 
-  // 車身烤漆：亮面＋透明漆層
-  const PAINT = new Set(['KartRed', 'KartWhite', 'KartYellow', 'Hoodie', 'HeadphoneAccent']);
-
   /** 材質掛上照片細節圖（UV 由 loadTrack 用世界座標補） */
   function useDetail(out, d, d2) {
     out.map = d.map;
@@ -339,8 +335,6 @@ export async function createWorld(renderer, onProgress = () => {}) {
       out = new THREE.MeshBasicMaterial({ color: '#ff5a1f' });
     } else if (name === 'Cloud' || name === 'AshCloud') {
       out = new THREE.MeshStandardMaterial({ color: m.color, roughness: 1, emissive: name === 'Cloud' ? '#dfe9f5' : '#000000', emissiveIntensity: 0.55, fog: false });
-    } else if (PAINT.has(name)) {
-      out = new THREE.MeshPhysicalMaterial({ color: m.color, roughness: 0.32, metalness: 0.05, clearcoat: 1, clearcoatRoughness: 0.08 });
     } else {
       out = m; // GLTFLoader 已經是 MeshStandardMaterial（顏色、粗糙度、金屬度、自發光都照 Blender）
       if (name === 'Road') {
@@ -379,17 +373,7 @@ export async function createWorld(renderer, onProgress = () => {}) {
   // ---------------------------------------------------------- 卡丁車
   const kartG = await loader.loadAsync('assets/kart.glb');
   onProgress(0.15);
-  const kartTemplate = kartG.scene;
-  const kartMats = new Map();
-  kartTemplate.traverse((o) => {
-    if (o.isMesh) {
-      o.material = Array.isArray(o.material) ? o.material.map(toon) : toon(o.material);
-      o.castShadow = true;
-      o.receiveShadow = true;
-    }
-  });
-  cache = new Map(); // 卡丁車材質留著（換賽道不能丟），之後的賽道另開快取
-  void kartMats;
+  const kartTemplate = prepareKart(kartG.scene);
   // 接觸陰影：車底一片柔邊的暗影（陰影貼圖解析度不夠時，車還是「坐」在地上），兩檔畫質都有
   const kartBox = new THREE.Box3().setFromObject(kartTemplate);
   const blobTex = canvasTex(64, 64, (g, w, h) => {
@@ -408,19 +392,7 @@ export async function createWorld(renderer, onProgress = () => {}) {
   /** colors：對手設定（kart/hoodie/fur/cream），不給就是 Komugi 原色 */
   function makeKart(colors) {
     const model = kartTemplate.clone(true);
-    if (colors) {
-      const own = new Map();
-      model.traverse((o) => {
-        if (!o.isMesh) return;
-        const swap = (m) => {
-          const key = RECOLOR[m.name];
-          if (!key || !colors[key]) return m;
-          if (!own.has(m)) { const c = m.clone(); c.color.set(colors[key]); own.set(m, c); }
-          return own.get(m);
-        };
-        o.material = Array.isArray(o.material) ? o.material.map(swap) : swap(o.material);
-      });
-    }
+    if (colors) recolorKart(model, colors);
     const group = new THREE.Group();
     group.add(model);
     const blob = new THREE.Mesh(blobGeo, blobMat);
