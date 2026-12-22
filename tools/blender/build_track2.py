@@ -2806,9 +2806,29 @@ def contact_shade():
     log(f'contact shade: {len(fs)} quads')
 
 
+# 只給某一套天空（layout 的 look，沒寫就是 theme）用的遠山顏色：雪國的天空灰白，山要藍灰才分得開；
+# 雪峰速降（look＝alpine）是藍天，沿用 THEMES 的淺色山
+MOUNTAIN_LOOK = {'snow': ('#6e849f', '#7b90aa', '#637a96')}
+
+
+def snow_cap(r, h, jitter, seed, lift=0.012):
+    """貼在 cone(r, h, jitter=…) 山面上的雪：雪線沿山稜垂得低、山面中間高。回傳的座標以山腳為原點，跟山用同一個矩陣擺。"""
+    rnd, n = random.Random(seed), len(jitter)
+    rim = [(r * j * math.cos(2 * math.pi * i / n), r * j * math.sin(2 * math.pi * i / n)) for i, j in enumerate(jitter)]
+    v = []
+    for i in range(n):
+        q = rim[(i + 1) % n]
+        for x, z, f in ((*rim[i], rnd.uniform(0.27, 0.345)), ((rim[i][0] + q[0]) / 2, (rim[i][1] + q[1]) / 2, rnd.uniform(0.15, 0.21))):
+            v.append((x * f, h * (1 - f + lift), z * f))
+    v.append((0, h * (1 + lift), 0))
+    return v, [(i, 2 * n, (i + 1) % (2 * n)) for i in range(2 * n)], False
+
+
 def mountains(colors, count=16, hmin=140, hmax=300, y0=-10):
-    ms = [mat(f'Mountain{k}', c) for k, c in enumerate(colors)]
-    m_snow = mat('Snow', '#ffffff')
+    look = LAYOUT.get('look', THEME)
+    ms = [mat(f'Mountain{k}', c) for k, c in enumerate(MOUNTAIN_LOOK.get(look, colors))]
+    # 山頂的雪跟山一起少吃霧（遊戲裡看材質名 Mountain 開頭），不然雪會化進天空、山像被削掉頂
+    m_snow = mat('MountainSnow', '#eaf1fb') if look in MOUNTAIN_LOOK else mat('Snow', '#ffffff')
     for k in range(count):
         a = 2 * math.pi * k / count + random.uniform(-0.12, 0.12)
         rr = FAR + random.uniform(40, 260)
@@ -2816,8 +2836,11 @@ def mountains(colors, count=16, hmin=140, hmax=300, y0=-10):
         h = random.uniform(hmin, hmax)
         r = h * random.uniform(0.9, 1.4)
         jit = [random.uniform(0.8, 1.15) for _ in range(9)]
-        props.add(cone(r, h, 9, jitter=jit), random.choice(ms), M((x, y0, z), rot=(0, random.random() * 6, 0)))
-        if THEME in ('hills', 'snow'):
+        m, at = random.choice(ms), M((x, y0, z), rot=(0, random.random() * 6, 0))
+        props.add(cone(r, h, 9, jitter=jit), m, at)
+        if look in MOUNTAIN_LOOK:
+            props.add(snow_cap(r, h, jit, k), m_snow, at)
+        elif THEME in ('hills', 'snow'):
             props.add(cone(r * 0.33, h * 0.33, 9, jitter=jit), m_snow, M((x, y0 + h * 0.67 + 0.5, z)))
 
 
