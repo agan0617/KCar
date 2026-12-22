@@ -504,7 +504,7 @@ test('spec_cartoon_sky_standard', () => {
   const scene = text(s112.slice(at, s112.indexOf('<li><strong>卡丁車</strong>')));
   assert.ok(scene.includes('卡通天空'), '3D 場景沒寫卡通天空');
   assert.ok(!text(body).includes('照片天空'), '本文還寫「照片天空」');
-  for (const w of ['看不出是照片', '飽和、乾淨的漸層', '圓潤、成團', '兩到三階明暗', '每個主題一張', '陰影倒向太陽的反方向', '霧和遠景的顏色跟天空的地平線同色', '整體明亮鮮豔', '看得清楚路面、路邊與車']) {
+  for (const w of ['看不出是照片', '飽和、乾淨的漸層', '圓潤、成團', '兩到三階明暗', '每個主題一張', '陰影倒向太陽的反方向', '霧的顏色跟天空的地平線同色', '整體明亮鮮豔', '看得清楚路面、路邊與車']) {
     assert.ok(scene.includes(w), `3D 場景的天空標準沒寫「${w}」`);
   }
   const rows = [...s112.matchAll(/<tr><td>(.*?)<\/td><td>(.*?)<\/td><td>(.*?)<\/td><\/tr>/g)].map((m) => m.slice(1).map(text));
@@ -555,4 +555,50 @@ test('spec_version_3_2_0', () => {
   assert.equal(status, cmpVer(VERSION, '3.1.0') < 0 ? '待實作' : '已實作', '3.2.0 的狀態跟 js/version.js 對不上');
   assert.match(row, /<\/td><td>11\.2、13\.11<\/td><td>/, '3.2.0 那一列的章節不是 11.2、13.11');
   assert.ok(text(row).includes('天空改成卡通風格'), '3.2.0 那一列沒寫「天空改成卡通風格」');
+});
+
+// ============================================================ 規格 3.2.1（US-013）：遠山的顏色可以跟天空分開，由每條賽道自己設定
+
+// AC1：11.2 光線一致：霧色跟地平線同色照舊；遠山可以跟天空分開、每條賽道自己設定吃多少霧；淡進天空只限沒設的賽道
+test('spec_mountain_color_per_track', () => {
+  const m = /<li><strong>光線一致<\/strong>：([\s\S]*?)<\/li>/.exec(section('11.2'));
+  assert.ok(m, '11.2 沒有「光線一致」');
+  const s = text(m[1]);
+  for (const w of ['霧的顏色跟天空的地平線同色', '遠山的顏色可以跟天空分開', '一眼看得出是山', '由每條賽道自己設定', 'mountainFog', '沒設的賽道遠山淡進天空']) {
+    assert.ok(s.includes(w), `11.2 光線一致沒寫「${w}」`);
+  }
+  assert.ok(!s.includes('霧和遠景的顏色'), '11.2 還規定遠景一律跟地平線同色');
+});
+
+// AC2：13.11「天空與霧、遠景」：霧色的量法照舊；設了 mountainFog 的賽道量遠山山腰跟 horizon 的色差（至少 40）；沒設的照舊淡進天空
+test('spec_mountain_color_acceptance', () => {
+  const m = /<li><strong>天空與霧、遠景<\/strong>（怎麼量：([\s\S]*?)<\/li>/.exec(section('13.11'));
+  assert.ok(m, '13.11 沒有「天空與霧、遠景」，或沒寫怎麼量');
+  const s = text(m[1]), at = s.indexOf('設了 mountainFog 的賽道'), un = s.indexOf('沒設的賽道');
+  assert.ok(at >= 0, '沒寫「設了 mountainFog 的賽道」');
+  assert.ok(un > at, '沒寫「沒設的賽道」怎麼量');
+  assert.ok(s.slice(0, at).includes('相差小於 12'), '霧色 horizon 相差小於 12 的量法不見了');
+  for (const w of ['櫻花古都', '照遊戲的霧算完後', '遠山山腰', '跟 horizon 相差至少 40', '0～255', '直線距離']) {
+    assert.ok(s.slice(at, un).includes(w), `設了 mountainFog 的賽道沒寫「${w}」`);
+  }
+  assert.ok(s.slice(un).includes('遠山淡進天空，沒有硬邊'), '沒設的賽道沒寫照舊淡進天空');
+});
+
+// AC3：版本歷史有 3.2.1 一列（2026-12-22、遊戲版本 3.1.0），排在所有舊版上面；頂部、頁尾、最上面一列一致
+// 狀態跟著 js/version.js：遊戲還沒到 3.1.0 是「待實作」，到了是「已實作」
+test('spec_version_3_2_1', () => {
+  const top = meta('規格版本');
+  assert.ok(cmpVer(top, '3.2.1') >= 0, `頂部規格版本 ${top} 比 3.2.1 舊`);
+  const rows = historyRows();
+  assert.deepEqual(footer(), { spec: top, date: meta('最後更新') }, '頁尾跟頂部不一致');
+  assert.equal(rows[0].spec, top, '版本歷史最上面一列跟頂部不同');
+  const at = rows.findIndex((r) => r.spec === '3.2.1');
+  assert.ok(at >= 0, '版本歷史沒有 3.2.1 那一列');
+  assert.deepEqual(rows[at], { spec: '3.2.1', date: '2026-12-22', game: '3.1.0' });
+  for (const r of rows.slice(at + 1)) assert.ok(cmpVer('3.2.1', r.spec) > 0, `3.2.1 不比 ${r.spec} 新`);
+  const row = historyRowOf('3.2.1');
+  const status = /<span class="tag[^"]*">([^<]+)<\/span>/.exec(row)[1];
+  assert.equal(status, cmpVer(VERSION, '3.1.0') < 0 ? '待實作' : '已實作', '3.2.1 的狀態跟 js/version.js 對不上');
+  assert.match(row, /<\/td><td>11\.2、13\.11<\/td><td>/, '3.2.1 那一列的章節不是 11.2、13.11');
+  assert.ok(text(row).includes('遠山的顏色可以跟天空分開'), '3.2.1 那一列沒寫「遠山的顏色可以跟天空分開」');
 });
