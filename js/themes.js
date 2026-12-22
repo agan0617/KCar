@@ -3,6 +3,7 @@
 // 天空圖：assets/sky/<主題 id>.jpg，卡通天空，全部由 tools/art/make_sky.py 用程式畫（不用照片）。兩邊要一起改：
 //   horizon＝天空圖地平線的顏色（腳本 grad 的仰角 0；霧也用它，遠景才會融進天空）；skyTop＝天空圖中段的顏色（沒有天空圖時的漸層備用）；
 //   sunDir＝陽光方向，方位跟天空圖的太陽一致（陰影才對得上；天空的太陽太低時燈光抬高到 25～30 度，免得地面整片變暗）；skyGain：天空亮度倍率
+// mountainFog（選用）：遠山（材質名 Mountain 開頭）吃霧的比例；不寫＝1（跟其他東西一樣），0.35＝只吃 35%，山才留得住自己的顏色。霧色與霧距離不受影響
 // ground.tex：地面照片細節圖（assets/tex/<名稱>.jpg，Poly Haven CC0；乘上 base 與 Blender 頂點色）；
 //   tex2：頂點色不偏綠的地方（磨損帶、沙土）換用的第二張；沒寫 tex 就用程式畫的紋理（ground.dots）
 
@@ -59,7 +60,7 @@ export const THEMES = {
   // 天空：傍晚：藍天往地平線轉暖，雲帶金色與粉色；陽光偏暖
   sakura: {
     env: 0.65, exposure: 1.0, bloom: [0.3, 0.4, 1.0],
-    skyTop: '#bbbff0', horizon: '#ffd9b8', fog: [380, 1500],
+    skyTop: '#bbbff0', horizon: '#ffd9b8', fog: [380, 1500], mountainFog: 0.35,
     hemi: ['#ffeef6', '#9cc874', 1.45], sun: ['#ffe0bc', 2.9], sunDir: [0.73, 0.5, 0.46],
     // 草地上散著粉紅、白色的落花（照片材質模式下沒有）
     ground: { base: '#9ccc65', dots: ['rgba(110,170,70,0.55)', 'rgba(255,170,205,0.8)', 'rgba(255,236,244,0.85)'], tex: 'grass', tex2: 'dirt' },

@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
+import { THEMES } from '../js/themes.js';
 
 const at = (p) => new URL(`../${p}`, import.meta.url);
 const json = (p) => JSON.parse(readFileSync(at(p), 'utf8'));
@@ -141,4 +142,101 @@ test('sakura_landmark_shade_within_budget', () => {
   assert.ok(glb.bytes <= 8 * 1024 * 1024, `sakura.glb ${(glb.bytes / 1048576).toFixed(2)} MB`);
   const others = readdirSync(at('assets/')).filter((f) => f.endsWith('.glb') && !/^(sakura|kart|testbed)/.test(f)).map((f) => loadGlb(`assets/${f}`).total);
   assert.ok(glb.total <= Math.max(...others) * 1.3, `總面數 ${glb.total}，上限 ${Math.max(...others) * 1.3}`);
+});
+
+// ---- 遠山修形（US-012）：照 GLB 內容把每一座擺出來的遠山攤開（含擺放的縮放），再照遊戲的霧算顏色
+const lin = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+const srgb = (c) => 255 * (c <= 0.0031308 ? c * 12.92 : 1.055 * c ** (1 / 2.4) - 0.055);
+const hexLin = (h) => [1, 3, 5].map((i) => lin(parseInt(h.slice(i, i + 2), 16) / 255));
+const avg = (list) => [0, 1, 2].map((i) => list.reduce((s, c) => s + c[i], 0) / list.length);
+const lum = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+
+/** 每一座遠山：山形（已乘縮放的頂點與三角形）、線性頂點色、離賽道中心多遠 */
+function placedMountains() {
+  const { g, read, mat } = glb, X = [], Z = [];
+  for (let i = 0; i < path.pts.length; i += 3) { X.push(path.pts[i]); Z.push(path.pts[i + 2]); }
+  const mid = (v) => (Math.min(...v) + Math.max(...v)) / 2, cx = mid(X), cz = mid(Z), out = [];
+  for (const nd of g.nodes) {
+    const m = g.meshes[nd.mesh];
+    if (!m || !m.primitives.every((q) => /^Mountain/.test(mat(q).name))) continue;
+    const pos = [], col = [], tri = [];
+    for (const q of m.primitives) {
+      const o = pos.length, idx = read(q.indices);
+      pos.push(...read(q.attributes.POSITION));
+      col.push(...read(q.attributes.COLOR_0).map((c) => c.slice(0, 3)));
+      for (let i = 0; i < idx.length; i += 3) tri.push([idx[i][0] + o, idx[i + 1][0] + o, idx[i + 2][0] + o]);
+    }
+    const at = nd.extensions?.EXT_mesh_gpu_instancing?.attributes;
+    const T = at ? read(at.TRANSLATION) : [[0, 0, 0]], S = at?.SCALE !== undefined ? read(at.SCALE) : T.map(() => [1, 1, 1]);
+    const nt = nd.translation || [0, 0, 0], ns = nd.scale || [1, 1, 1];
+    T.forEach((t, k) => {
+      const s = S[k].map((v, i) => v * ns[i]), p = t.map((v, i) => v * ns[i] + nt[i]);
+      out.push({ name: `${m.name}#${k}`, pos: pos.map((v) => v.map((c, i) => c * s[i])), col, tri, dist: Math.hypot(p[0] - cx, p[2] - cz) });
+    });
+  }
+  return out;
+}
+
+/** 從側面看的輪廓在一半高度處，主峰那一段連續有多寬（axis：輪廓的水平方向，0＝長邊看過去、2＝短邊看過去） */
+function halfWidth(o, axis) {
+  const ys = o.pos.map((p) => p[1]), y0 = Math.min(...ys), H = Math.max(...ys) - y0, half = y0 + H / 2;
+  const peak = o.pos[ys.indexOf(Math.max(...ys))][axis], spans = [];
+  for (const t of o.tri) { // 每個三角形高於一半高度的部分，投影在水平方向是一段區間
+    const x = [];
+    t.forEach((i, k) => {
+      const a = o.pos[i], b = o.pos[t[(k + 1) % 3]];
+      if (a[1] >= half) x.push(a[axis]);
+      if ((a[1] >= half) !== (b[1] >= half)) x.push(a[axis] + (b[axis] - a[axis]) * (half - a[1]) / (b[1] - a[1]));
+    });
+    if (x.length) spans.push([Math.min(...x), Math.max(...x)]);
+  }
+  spans.sort((a, b) => a[0] - b[0]);
+  let cur = null;
+  for (const s of spans) { // 併成連續的一段；隔著山谷的矮峰不算進主峰的寬度
+    if (cur && s[0] <= cur[1] + 1e-3) cur[1] = Math.max(cur[1], s[1]);
+    else { if (cur && peak <= cur[1]) break; cur = [...s]; }
+  }
+  return { w: cur[1] - cur[0], H };
+}
+
+/** 照遊戲的霧（three.js 的線性霧：smoothstep(near, far, 距離)，在線性色彩混合）算完後的顏色；遠山另乘主題的 mountainFog */
+function fogged(c, dist) {
+  const th = THEMES.sakura, t = Math.min(1, Math.max(0, (dist - th.fog[0]) / (th.fog[1] - th.fog[0])));
+  const f = t * t * (3 - 2 * t) * (th.mountainFog ?? 1), h = hexLin(th.horizon);
+  return c.map((v, i) => v + (h[i] - v) * f);
+}
+
+test('sakura_mountains_wide_at_half_height', () => {
+  const ms = placedMountains();
+  assert.ok(ms.length >= 12, `外圍至少 12 座，現在 ${ms.length}`);
+  for (const o of ms) {
+    for (const [axis, label] of [[0, '長邊'], [2, '短邊']]) {
+      const { w, H } = halfWidth(o, axis);
+      assert.ok(w >= 1.5 * H, `${o.name} 從${label}看太尖：高 ${H.toFixed(0)}、半高處寬 ${w.toFixed(0)}（${(w / H).toFixed(2)} 倍）`);
+    }
+  }
+});
+
+test('sakura_mountains_stand_out_from_horizon', () => {
+  const h = hexLin(THEMES.sakura.horizon).map(srgb);
+  for (const o of placedMountains()) {
+    const ys = o.pos.map((p) => p[1]), y0 = Math.min(...ys), H = Math.max(...ys) - y0;
+    const c = fogged(avg(o.col.filter((_, i) => ys[i] > y0 + 0.35 * H && ys[i] < y0 + 0.65 * H)), o.dist).map(srgb);
+    const d = Math.hypot(...c.map((v, i) => v - h[i]));
+    assert.ok(d >= 40, `${o.name}（離中心 ${o.dist.toFixed(0)} 公尺）山腰 ${c.map((v) => v.toFixed(0))} 跟地平線 ${h.map((v) => v.toFixed(0))} 只差 ${d.toFixed(0)}`);
+  }
+  // 少吃霧的設定，遊戲真的有拿去用（材質名 Mountain 開頭的才套）
+  assert.match(readFileSync(at('js/world.js'), 'utf8'), /\^Mountain[^\n]*theme\.mountainFog/);
+});
+
+test('sakura_mountains_two_layers_near_darker', () => {
+  const ms = placedMountains().sort((a, b) => a.dist - b.dist);
+  const gaps = ms.slice(1).map((o, i) => o.dist - ms[i].dist), cut = gaps.indexOf(Math.max(...gaps)) + 1;
+  assert.ok(gaps[cut - 1] >= 100, `前後兩層離中心的距離要拉開，現在最大間隔 ${gaps[cut - 1].toFixed(0)} 公尺`);
+  const layers = [ms.slice(0, cut), ms.slice(cut)];
+  for (const l of layers) assert.ok(l.length >= 6, `每層至少 6 座才圍得成一圈，現在 ${layers.map((q) => q.length)}`);
+  const [near, back] = layers.map((l) => avg(l.map((o) => fogged(avg(o.col), o.dist))));
+  assert.ok(lum(near) < lum(back), `前層亮度 ${lum(near).toFixed(3)} 要比後層 ${lum(back).toFixed(3)} 低`);
+  assert.ok(near[1] > near[0] && near[1] > near[2], `前層要偏綠：${near.map((v) => srgb(v).toFixed(0))}`);
+  assert.ok(back[2] > back[0] && back[2] > back[1], `後層要偏藍紫：${back.map((v) => srgb(v).toFixed(0))}`);
 });

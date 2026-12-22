@@ -2623,45 +2623,57 @@ def scatter_placeholder():
     scatter(60, rk)
 
 
-def ridge_mesh(name, seed, W, D, H_, nx=34, nz=16):
-    """一座連綿的山：主稜線有高低起伏，兩側長出支稜與山谷；顏色由山腳的樹林綠到山頂的淺綠，山腰散著櫻花。"""
+# 遠山的兩層配色（山腳、山腰、山頂、櫻花色塊）：近層偏綠、遠層偏藍紫
+RIDGE_NEAR = ((0.08, 0.38, 0.24), (0.16, 0.52, 0.27), (0.36, 0.67, 0.32), (0.93, 0.50, 0.68))
+RIDGE_BACK = ((0.34, 0.35, 0.63), (0.39, 0.40, 0.69), (0.48, 0.49, 0.77), (0.60, 0.45, 0.73))
+
+
+def ridge_mesh(name, seed, W, D, H_, cols, nx=44, nz=22):
+    """一座寬厚圓潤的山：主峰加幾個矮的圓丘，用平滑的最大值融成一體；cols＝(山腳, 山腰, 山頂, 櫻花色塊)。
+    主峰在半高處的寬度，長邊與短邊都要有山高的 1.5 倍以上（測試會照 GLB 量）。"""
     rnd = random.Random(seed)
     off = rnd.uniform(0, 900)
     fl = rnd.choice((-1, 1))
-    peaks = [(fl * (c + rnd.uniform(-0.05, 0.05)), rnd.uniform(*a), w) for c, a, w in (  # 主峰＋三個矮峰，中間是鞍部
-        (-0.62, (0.52, 0.66), 0.19), (-0.13, (1.0, 1.0), 0.25), (0.36, (0.66, 0.82), 0.18), (0.70, (0.42, 0.55), 0.15))]
+    jit = lambda v, r: v + rnd.uniform(-r, r)  # noqa: E731
+    domes = [(fl * jit(c, 0.03), jit(w0, 0.05), jit(a, 0.04) if a < 1 else 1.0, su, sw) for c, w0, a, su, sw in (  # 圓丘：位置、高度、半徑
+        (-0.12, 0.0, 1.0, 0.56, 0.98), (-0.64, 0.10, 0.68, 0.35, 0.84), (0.44, -0.08, 0.80, 0.40, 0.90), (0.76, 0.12, 0.54, 0.23, 0.74))]
 
     def h(u, w):  # u、w：-1～1
-        crest = max(a * math.exp(-((u - c) / s) ** 2) for c, a, s in peaks)
-        crest = max(crest, 0.36 * max(0.0, 1 - u * u))
-        bend = 0.22 * math.sin(u * 3.1 + off)             # 稜線在平面上也彎
-        t = min(1.0, abs(w - bend * (1 - w * w)))
-        gully = 0.5 + 0.5 * math.cos(u * 21 + 2.6 * noise.noise(Vector((u * 3, w * 2, off))))
-        flank = (1 - t) ** 1.25 * (1 - 0.34 * gully * math.sin(min(1.0, t * 1.4) * math.pi))
-        edge = min(1.0, (1 - abs(u)) * 4.5)
-        n_ = noise.noise(Vector((u * 5, w * 5, off + 7)))
-        return max(0.0, crest * flank * edge * (1 + 0.16 * n_))
+        s = 0.0
+        for c, w0, a, su, sw in domes:
+            q = 1 - ((u - c) / su) ** 2 - ((w - w0) / sw) ** 2
+            if q > 0:
+                s += (a * q ** 1.6) ** 6
+        y = s ** (1 / 6)
+        fold = noise.noise(Vector((u * 5.5, w * 3.2, off)))            # 緩的山坳
+        lump = noise.noise(Vector((u * 13, w * 8, off + 7)))           # 樹林一團一團的起伏
+        return max(0.0, y * (1 + 0.10 * fold + 0.05 * lump))
+    lo, mid, top, pink = cols
     vs, cs = [], []
-    lo, mid, top, pink = (0.05, 0.36, 0.27), (0.14, 0.50, 0.30), (0.46, 0.70, 0.38), (0.98, 0.52, 0.70)
     for a in range(nx + 1):
         for b in range(nz + 1):
             u, w = -1 + 2 * a / nx, -1 + 2 * b / nz
             y = h(u, w)
-            e = 0.02
+            e = 0.05
             lap = (h(u + e, w) + h(u - e, w) + h(u, w + e) + h(u, w - e)) / 4 - y  # 谷（正）暗、稜（負）亮
             vs.append((u * W / 2, y * H_, w * D / 2))
-            t = max(0.0, min(1.0, y * 1.05))
+            t = max(0.0, min(1.0, y))
             c = lerp3(lo, mid, t / 0.45) if t < 0.45 else lerp3(mid, top, (t - 0.45) / 0.55)
-            k = noise.noise(Vector((u * 9, w * 9, off + 31)))
-            if k > 0.12 and 0.04 < t < 0.6:
-                c = lerp3(c, pink, min(0.75, (k - 0.12) * 4))
-            f = max(0.62, min(1.18, 1.0 - lap * 14))
+            k = noise.noise(Vector((u * 7, w * 5, off + 31)))
+            if k > 0.17 and 0.04 < t < 0.85:
+                c = lerp3(c, pink, min(0.8, (k - 0.17) * 6))
+            f = max(0.78, min(1.12, 1.0 - lap * 6))
             cs.append(tuple(min(1.0, q * f) for q in c))
     fs = []
     for a in range(nx):
         for b in range(nz):
             p = a * (nz + 1) + b
-            fs.append((p, p + 1, p + nz + 2, p + nz + 1))
+            q = (p, p + 1, p + nz + 2, p + nz + 1)
+            if any(vs[i][1] > 0 for i in q):  # 平貼在底面的格子看不到，不留
+                fs.append(q)
+    keep = sorted({i for q in fs for i in q})
+    at_ = {i: k for k, i in enumerate(keep)}
+    vs, cs, fs = [vs[i] for i in keep], [cs[i] for i in keep], [tuple(at_[i] for i in q) for q in fs]
     me = bpy.data.meshes.new(name)
     me.from_pydata([B(p) for p in vs], [], fs)
     m = bpy.data.materials.get('MountainForest') or mat('MountainForest', '#ffffff', rough=1.0)
@@ -2676,19 +2688,20 @@ def ridge_mesh(name, seed, W, D, H_, nx=34, nz=16):
 
 
 def mountains_ridge():
-    """樣稿用的遠山：五種山形各擺幾座，前後兩圈，前圈矮、後圈高。"""
-    kinds = [ridge_mesh(f'Mountain_{c}', 40 + k, *dim) for k, (c, dim) in enumerate(zip('abcde', (
-        (900, 460, 215), (780, 440, 260), (980, 480, 185), (740, 430, 290), (860, 420, 235))))]
+    """櫻花主題的遠山：前後兩層各三種山形，前層矮、偏綠，後層高、偏藍紫，從前層的鞍部露出來。
+    吃多少霧由 js/themes.js 的 mountainFog 決定。"""
     rnd = random.Random(77)
-    ins = [Instances(f'Mountains_{c}') for c in 'abcde']
-    for ring, (count, r0, sy) in enumerate(((12, 90, 0.72), (14, 330, 1.25))):
+    for tag, cols, count, r0, dims in (
+            ('near', RIDGE_NEAR, 10, 230, ((1020, 700, 205), (1020, 740, 205), (1080, 700, 185))),
+            ('back', RIDGE_BACK, 11, 730, ((1620, 1180, 335), (1560, 1200, 360), (1700, 1160, 305)))):
+        kinds = [ridge_mesh(f'Mountain_{tag}_{c}', 40 + k + (10 if tag == 'back' else 0), *dim, cols) for k, (c, dim) in enumerate(zip('abc', dims))]
+        ins = [Instances(f'Mountains_{tag}_{c}') for c in 'abc']
         for k in range(count):
-            a = 2 * math.pi * (k + 0.5 * ring) / count + rnd.uniform(-0.07, 0.07)
-            rr = FAR + r0 + rnd.uniform(-20, 60)
-            q = (k * 3 + ring) % 5
-            s = rnd.uniform(0.85, 1.1)
-            yaw = math.pi / 2 - a + rnd.uniform(-0.22, 0.22) + (math.pi if rnd.random() < 0.5 else 0)
-            ins[q].put(kinds[q], (cx + math.cos(a) * rr, -12, cz + math.sin(a) * rr), yaw=yaw, scale=(s, s * sy * rnd.uniform(0.85, 1.15), s))
+            a = 2 * math.pi * (k + (0.5 if tag == 'back' else 0.0)) / count + rnd.uniform(-0.06, 0.06)
+            rr = FAR + r0 + rnd.uniform(-30, 30)
+            s = rnd.uniform(0.92, 1.1)
+            yaw = math.pi / 2 - a + rnd.uniform(-0.15, 0.15) + (math.pi if rnd.random() < 0.5 else 0)
+            ins[k % 3].put(kinds[k % 3], (cx + math.cos(a) * rr, -12, cz + math.sin(a) * rr), yaw=yaw, scale=(s, s * rnd.uniform(0.9, 1.05), s))
 
 
 # ---------------------------------------------------------------- 樣稿路段的路邊佈置（layout 的 dressing）

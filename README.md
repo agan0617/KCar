@@ -160,6 +160,7 @@ blender -b --factory-startup -P tools/blender/build_props.py -- [主題...]     
 新增賽道：寫一支設計腳本 `tools/tracks/<id>.py`（用 [tools/layout_lib.py](tools/layout_lib.py) 以「直線、轉彎、段尾高度」描述一圈，產生 `<id>_layout.json`；做法與踩過的坑見 [TRACK_DESIGN.md](tools/blender/TRACK_DESIGN.md)），在 [js/tracks.js](js/tracks.js) 加一列，跑上面的指令，再用 `node tools/sim.mjs tt <id>`、`race <id>` 與 `node tools/sim_walls.mjs <id>` 驗收。
 舊的五條是手寫 layout；3.0 的五條長賽道（coast、canyon、skyway、alpine、summit）都由 `tools/tracks/` 的腳本產生，改它們要改腳本、不要手改 layout。
 長賽道可以用 layout 的 `look` 欄位沿用某個主題的物件、換一套天空與光線（[js/themes.js](js/themes.js) 的 coast、alpine、summit）。
+遠山被霧染得跟天空同色時，在同一個檔的主題加 `mountainFog`（0～1，遠山吃霧的比例，不寫＝1；現在只有 sakura 用 0.35），霧色與霧距離不用動。
 `testbed_layout.json` 是用到所有功能的測試賽道（不在遊戲清單裡）。
 
 重畫天空（要 `pip install numpy pillow`；改了地平線顏色或太陽方位，要一起改 [js/themes.js](js/themes.js) 的 `horizon`、`sunDir`，測試會檢查）：
