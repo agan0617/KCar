@@ -172,7 +172,7 @@ footer{margin-top:48px;color:var(--muted);font-size:13px}
   <p class="sub">抓進彎時機、控甩尾角度的 3D 卡丁車競速網頁遊戲</p>
   <dl class="meta">
     <dt>規格版本</dt><dd>3.2.1</dd>
-    <dt>對應遊戲版本</dt><dd>3.0.2（<code>js/version.js</code>）</dd>
+    <dt>對應遊戲版本</dt><dd>3.1.0（<code>js/version.js</code>）</dd>
     <dt>最後更新</dt><dd>2026-12-22</dd>
     <dt>負責人</dt><dd>Ken</dd>
     <dt>狀態</dt><dd><span class="tag ok">現行</span></dd>
@@ -1552,7 +1552,7 @@ footer{margin-top:48px;color:var(--muted);font-size:13px}
 </ul>
 <h3>12.4 版本號</h3>
 <ul>
-  <li>遊戲版本號在 <code>js/version.js</code>（目前 3.0.2），首頁右下角顯示「v3.0.2」。改了遊戲就跳一號。</li>
+  <li>遊戲版本號在 <code>js/version.js</code>（目前 3.1.0），首頁右下角顯示「v3.1.0」。改了遊戲就跳一號。</li>
   <li>多人連線握手時比對 client 與 server 的版本號與協議版本，不同就拒絕（9.9）。</li>
   <li>改了 <code>style.css</code> 時，<code>index.html</code> 裡引用它的 <code>?v=</code> 參數也要改，避免讀到舊快取。</li>
 </ul>
@@ -1707,10 +1707,10 @@ footer{margin-top:48px;color:var(--muted);font-size:13px}
 <div class="table-wrap"><table>
 <thead><tr><th>規格版本</th><th>日期</th><th>遊戲版本</th><th>狀態</th><th>章節</th><th>改了什麼、為什麼</th></tr></thead>
 <tbody>
-<tr><td>3.2.1</td><td>2026-12-22</td><td>3.1.0</td><td><span class="tag warn">待實作</span></td><td>11.2、13.11</td><td>
+<tr><td>3.2.1</td><td>2026-12-22</td><td>3.1.0</td><td><span class="tag ok">已實作</span></td><td>11.2、13.11</td><td>
   <p><strong>遠山的顏色可以跟天空分開，由每條賽道自己設定</strong>（Ken 2026-12-22 同意）。原本規定遠山一律淡進天空，櫻花古都的遠山因此跟天空、雲混在一起，看不出是山。霧的顏色跟地平線同色照舊；設了 <code>mountainFog</code> 的賽道，遠山山腰的顏色跟地平線相差至少 40，沒設的賽道照舊淡進天空（11.2、13.11）。</p>
 </td></tr>
-<tr><td>3.2.0</td><td>2026-12-22</td><td>3.1.0</td><td><span class="tag warn">待實作</span></td><td>11.2、13.11</td><td>
+<tr><td>3.2.0</td><td>2026-12-22</td><td>3.1.0</td><td><span class="tag ok">已實作</span></td><td>11.2、13.11</td><td>
   <p><strong>天空改成卡通風格</strong>（Ken 2026-12-22：「天空直接改成卡通風格，跟 MK8 一樣」；目標是 Mario Kart 8 那種美術品質）。取代照片天空，也取代 2026-11-17「天空不用改」的決定。11.2 寫明漸層、雲、光線一致、清晰度的標準與各賽道的天空，每個主題維持原本的時段與天氣；13.11 補六條天空的驗收標準。</p>
 </td></tr>
 <tr><td>3.1.4</td><td>2026-12-10</td><td>3.0.2</td><td><span class="tag ok">已實作</span></td><td>7.6</td><td>
