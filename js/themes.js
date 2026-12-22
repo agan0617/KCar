@@ -35,7 +35,7 @@ export const THEMES = {
   // 天空：陰天＝下雪天：雲層厚、看不到太陽；天空光強，陰影淡
   snow: {
     env: 0.8, exposure: 1.12, bloom: [0.25, 0.4, 1.05],
-    skyTop: '#c3d9f2', horizon: '#dfeaf6', fog: [260, 1200],
+    skyTop: '#c3d9f2', horizon: '#dfeaf6', fog: [260, 1200], mountainFog: 0.35,
     hemi: ['#f0f6ff', '#cfdcee', 1.7], sun: ['#f6f9ff', 1.9], sunDir: [0.3, 0.8, -0.5],
     ground: { base: '#f2f6fb', dots: ['rgba(210,225,245,0.7)', 'rgba(255,255,255,0.8)', 'rgba(190,210,235,0.5)'], tex: 'snow' },
     road: { base: '#5d6472', speck: [85, 130], edge: '#ffffff', center: 'rgba(255,255,255,0.85)' },
