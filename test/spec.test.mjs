@@ -412,14 +412,16 @@ test('spec_version_3_1_3', () => {
 
 // ============================================================ US-005：升版號 3.0.2（遊戲內點煞說明照實際改，規格 3.1.3）
 
-// AC1：js/version.js 是 3.0.2
+// （之後的版本會再升版號：目前版本只檢查不比 3.0.2 舊，3.0.2 這個數字只在 3.1.3、3.1.4 自己那一列檢查）
+
+// AC1：js/version.js 不比 3.0.2 舊
 test('version_js_is_3_0_2', () => {
-  assert.equal(VERSION, '3.0.2');
+  assert.ok(cmpVer(VERSION, '3.0.2') >= 0, `js/version.js 的 ${VERSION} 比 3.0.2 舊`);
 });
 
-// AC2：頂部對應遊戲版本 3.0.2；版本歷史 3.1.3 那列已實作、遊戲版本 3.0.2；12.4 寫的目前版本號與首頁顯示也是 3.0.2
+// AC2：頂部對應遊戲版本不比 3.0.2 舊；版本歷史 3.1.3 那列已實作、遊戲版本 3.0.2；12.4 寫的目前版本號與首頁顯示就是 js/version.js
 test('spec_3_1_3_implemented_in_3_0_2', () => {
-  assert.equal(meta('對應遊戲版本'), '3.0.2');
+  assert.ok(cmpVer(meta('對應遊戲版本'), '3.0.2') >= 0, '頂部對應遊戲版本比 3.0.2 舊');
   const r = historyRows().find((x) => x.spec === '3.1.3');
   assert.ok(r, '版本歷史沒有 3.1.3 那一列');
   assert.equal(r.game, '3.0.2', '3.1.3 那一列的遊戲版本不是 3.0.2');
@@ -427,28 +429,28 @@ test('spec_3_1_3_implemented_in_3_0_2', () => {
   assert.match(row, /<span class="tag ok">已實作<\/span>/, '3.1.3 的狀態不是「已實作」');
   assert.doesNotMatch(row, /待實作/, '3.1.3 那一列還標「待實作」');
   const s124 = text(section('12.4'));
-  assert.ok(s124.includes('（目前 3.0.2）'), '12.4 寫的目前版本號不是 3.0.2');
-  assert.ok(s124.includes('「v3.0.2」'), '12.4 寫的首頁版本號不是 v3.0.2');
+  assert.ok(s124.includes(`（目前 ${VERSION}）`), `12.4 寫的目前版本號不是 ${VERSION}`);
+  assert.ok(s124.includes(`「v${VERSION}」`), `12.4 寫的首頁版本號不是 v${VERSION}`);
 });
 
-// AC3：版本一致：js/version.js、頂部對應遊戲版本、版本歷史最新一列（已實作）的遊戲版本都是 3.0.2，沒有留下待實作的列，本文不再寫舊版號 3.0.1
+// AC3：版本一致：頂部對應遊戲版本就是 js/version.js（不比 3.0.2 舊）；3.1.4 那一列的遊戲版本是 3.0.2，它與更舊的列沒有待實作的，本文不再寫舊版號 3.0.1
 test('spec_and_game_version_consistent_3_0_2', () => {
-  assert.equal(VERSION, '3.0.2', 'js/version.js 不是 3.0.2');
+  assert.ok(cmpVer(VERSION, '3.0.2') >= 0, `js/version.js 的 ${VERSION} 比 3.0.2 舊`);
   assert.equal(meta('對應遊戲版本'), VERSION, '頂部對應遊戲版本跟 js/version.js 不同');
   const rows = historyRows();
   // 3.2.0 起最上面可以有待實作的新版：這裡看 3.1.4（3.0.2 的最後一版規格）那一列與它以下的舊版
   const at = rows.findIndex((r) => r.spec === '3.1.4');
   assert.ok(at >= 0, '版本歷史沒有 3.1.4 那一列');
-  assert.equal(rows[at].game, VERSION, '3.1.4 那一列的遊戲版本跟 js/version.js 不同');
+  assert.equal(rows[at].game, '3.0.2', '3.1.4 那一列的遊戲版本不是 3.0.2');
   for (const r of rows.slice(at)) assert.doesNotMatch(historyRowOf(r.spec), /<span class="tag[^"]*">待實作<\/span>/, `版本歷史 ${r.spec} 還是待實作`);
   assert.ok(!text(body).includes('3.0.1'), '本文還寫著舊版號 3.0.1');
 });
 
 // ============================================================ 規格 3.1.4（US-007）：7.6 起步噴照程式寫明代駕車沒有
 
-// AC1：只改規格：3.1.4 這一版遊戲不變，頂部對應遊戲版本仍是 js/version.js（3.0.2），3.1.4 那一列已實作、遊戲版本 3.0.2、寫明遊戲不變
+// AC1：只改規格：3.1.4 這一版遊戲不變，頂部對應遊戲版本仍是 js/version.js（不比 3.0.2 舊），3.1.4 那一列已實作、遊戲版本 3.0.2、寫明遊戲不變
 test('spec_3_1_4_spec_only', () => {
-  assert.equal(VERSION, '3.0.2', 'js/version.js 不是 3.0.2（3.1.4 只改規格，遊戲不動）');
+  assert.ok(cmpVer(VERSION, '3.0.2') >= 0, `js/version.js 的 ${VERSION} 比 3.0.2 舊`);
   assert.equal(meta('對應遊戲版本'), VERSION, '頂部對應遊戲版本跟 js/version.js 不同');
   const r = historyRows().find((x) => x.spec === '3.1.4');
   assert.ok(r, '版本歷史沒有 3.1.4 那一列');
@@ -481,7 +483,8 @@ test('spec_version_3_1_4', () => {
   assert.ok(text(row).includes('7.6 起步噴照程式寫明代駕車沒有（Ken 2026-12-10），遊戲不變'), '3.1.4 那一列沒寫「7.6 起步噴照程式寫明代駕車沒有（Ken 2026-12-10），遊戲不變」');
 });
 
-// AC4：3.1.4 之後整份規格仍跟遊戲一致：3.1.4 與更舊的版本沒有待實作的列、3.1.4 比底下各列都新、最新一列已實作的遊戲版本就是 js/version.js
+// AC4：3.1.4 之後整份規格仍跟遊戲一致：3.1.4 與更舊的版本沒有待實作的列、3.1.4 比底下各列都新、從 3.1.4 往下最新一列已實作的遊戲版本是 3.0.2
+// （整張表最新一列已實作的遊戲版本就是 js/version.js，由 spec_game_version_matches_version_js 檢查）
 test('spec_3_1_4_consistent_with_game', () => {
   const rows = historyRows();
   const at = rows.findIndex((r) => r.spec === '3.1.4');
@@ -489,8 +492,8 @@ test('spec_3_1_4_consistent_with_game', () => {
   for (const r of rows.slice(0, at)) assert.ok(cmpVer(r.spec, '3.1.4') > 0, `${r.spec} 排在 3.1.4 上面，但不比它新`);
   for (const r of rows.slice(at + 1)) assert.ok(cmpVer('3.1.4', r.spec) > 0, `3.1.4 不比 ${r.spec} 新`);
   for (const r of rows.slice(at)) assert.doesNotMatch(historyRowOf(r.spec), /<span class="tag[^"]*">待實作<\/span>/, `版本歷史 ${r.spec} 還是待實作`);
-  const done = rows.find((r) => /<span class="tag[^"]*">已實作<\/span>/.test(historyRowOf(r.spec)));
-  assert.equal(done.game, VERSION, '版本歷史最新一列已實作的遊戲版本跟 js/version.js 不同');
+  const done = rows.slice(at).find((r) => /<span class="tag[^"]*">已實作<\/span>/.test(historyRowOf(r.spec)));
+  assert.equal(done.game, '3.0.2', '從 3.1.4 往下最新一列已實作的遊戲版本不是 3.0.2');
   assert.equal(footer().spec, meta('規格版本'), '頁尾的規格版本跟頂部不同');
 });
 
@@ -601,4 +604,34 @@ test('spec_version_3_2_1', () => {
   assert.equal(status, cmpVer(VERSION, '3.1.0') < 0 ? '待實作' : '已實作', '3.2.1 的狀態跟 js/version.js 對不上');
   assert.match(row, /<\/td><td>11\.2、13\.11<\/td><td>/, '3.2.1 那一列的章節不是 11.2、13.11');
   assert.ok(text(row).includes('遠山的顏色可以跟天空分開'), '3.2.1 那一列沒寫「遠山的顏色可以跟天空分開」');
+});
+
+// ============================================================ US-015：升版號 3.1.0（新車、卡通天空、遠山，規格 3.2.0 與 3.2.1）
+// 之後還會升版：目前版本只檢查不比 3.1.0 舊，其餘跟 js/version.js 比；3.1.0 這個數字只在 3.2.0、3.2.1 自己那一列檢查。
+
+// AC1：js/version.js 升到 3.1.0；頂部對應遊戲版本、12.4 寫的目前版本號與首頁顯示都跟它一致，本文不再寫舊版號 3.0.2
+test('version_3_1_0_matches_spec', () => {
+  assert.ok(cmpVer(VERSION, '3.1.0') >= 0, `js/version.js 的 ${VERSION} 比 3.1.0 舊`);
+  assert.equal(meta('對應遊戲版本'), VERSION, '頂部對應遊戲版本跟 js/version.js 不同');
+  const s124 = text(section('12.4'));
+  assert.ok(s124.includes(`（目前 ${VERSION}）`), `12.4 寫的目前版本號不是 ${VERSION}`);
+  assert.ok(s124.includes(`「v${VERSION}」`), `12.4 寫的首頁版本號不是 v${VERSION}`);
+  assert.ok(!text(body).includes('3.0.2'), '本文還寫著舊版號 3.0.2');
+});
+
+// AC2：版本歷史 3.2.0、3.2.1 兩列已實作、遊戲版本 3.1.0；整張表沒有遊戲已經出了卻還標待實作的列
+// （3.2.1 與更舊的列一律不能待實作；之後新加在上面的規格可以待實作，但遊戲版本要比 js/version.js 新）
+test('spec_3_2_0_and_3_2_1_implemented_in_3_1_0', () => {
+  const rows = historyRows();
+  for (const ver of ['3.2.0', '3.2.1']) {
+    const r = rows.find((x) => x.spec === ver);
+    assert.ok(r, `版本歷史沒有 ${ver} 那一列`);
+    assert.equal(r.game, '3.1.0', `${ver} 那一列的遊戲版本不是 3.1.0`);
+    assert.match(historyRowOf(ver), /<span class="tag ok">已實作<\/span>/, `${ver} 的狀態不是「已實作」`);
+  }
+  for (const r of rows) {
+    if (!/<span class="tag[^"]*">待實作<\/span>/.test(historyRowOf(r.spec))) continue;
+    assert.ok(cmpVer(r.spec, '3.2.1') > 0, `版本歷史 ${r.spec} 還是待實作`);
+    assert.ok(cmpVer(r.game, VERSION) > 0, `${r.spec} 標待實作，但遊戲已經是 ${VERSION}`);
+  }
 });
