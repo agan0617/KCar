@@ -187,25 +187,37 @@ export async function createWorld(renderer, onProgress = () => {}) {
   const skyU = {
     top: { value: new THREE.Color() }, bottom: { value: new THREE.Color() },
     sunDir: { value: new THREE.Vector3(0, 1, 0) }, sunCol: { value: new THREE.Color() }, sunAmt: { value: 1 },
+    map: { value: null }, useMap: { value: 0 }, gain: { value: 1 },
   };
-  // 天空：上下漸層＋太陽（月亮）光暈；亮度超過 1 的部分會被泛光吃到
+  // 天空球：有天空圖就直接貼圖（不走 scene.background：那條路會先轉成立方體貼圖，雲的輪廓變糊、記憶體也多好幾倍）；
+  // 沒有天空圖用上下漸層＋太陽（月亮）光暈
   const sky = new THREE.Mesh(
     new THREE.SphereGeometry(2400, 32, 16),
     new THREE.ShaderMaterial({
       side: THREE.BackSide, depthWrite: false, fog: false, uniforms: skyU,
-      vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-      fragmentShader: `uniform vec3 top; uniform vec3 bottom; uniform vec3 sunDir; uniform vec3 sunCol; uniform float sunAmt; varying vec3 vP;
+      // 深度釘在最遠：場景的不透明物件先畫，天空只填沒被擋住的地方，少算很多像素
+      vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); gl_Position.z = gl_Position.w * 0.9999999; }',
+      fragmentShader: `uniform vec3 top; uniform vec3 bottom; uniform vec3 sunDir; uniform vec3 sunCol; uniform float sunAmt; uniform sampler2D map; uniform float useMap; uniform float gain; varying vec3 vP;
         void main(){
           vec3 d = normalize(vP);
-          float t = pow(clamp(d.y*1.6+0.02,0.0,1.0),0.7);
-          vec3 c = mix(bottom, top, t);
-          float s = max(dot(d, sunDir), 0.0);
-          c += sunCol * (pow(s, 900.0) * 6.0 + pow(s, 24.0) * 0.35) * sunAmt;
+          vec3 c;
+          if (useMap > 0.5) {
+            c = texture2D(map, vec2(atan(d.z, d.x) * 0.15915494 + 0.5, asin(clamp(d.y, -1.0, 1.0)) * 0.31830989 + 0.5)).rgb;
+            c *= gain * (1.0 + 0.8 * smoothstep(0.97, 1.0, min(c.r, min(c.g, c.b)))); // 純白的只有太陽：推過 1，泛光才吃得到
+          } else {
+            float t = pow(clamp(d.y*1.6+0.02,0.0,1.0),0.7);
+            c = mix(bottom, top, t);
+            float s = max(dot(d, sunDir), 0.0);
+            c += sunCol * (pow(s, 900.0) * 6.0 + pow(s, 24.0) * 0.35) * sunAmt;
+          }
           gl_FragColor = vec4(c, 1.0);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
         }`,
     }),
   );
-  sky.renderOrder = -1;
+  sky.renderOrder = 1;
+  sky.frustumCulled = false;
   scene.add(sky);
   scene.fog = new THREE.Fog(0xffffff, 400, 1500);
 
@@ -252,7 +264,7 @@ export async function createWorld(renderer, onProgress = () => {}) {
   const asphaltP = new Promise((res) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = 'assets/tex/road.jpg'; });
   const roadNorP = texLoader.loadAsync('assets/tex/road_n.jpg').then((t) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(6, 3); t.anisotropy = Math.min(8, maxAniso); return t; }).catch(() => null);
 
-  // 天空：Poly Haven HDRI 調色後的 equirect JPG（assets/sky/<主題>.jpg）；沒有就用上面的漸層球
+  // 天空：腳本畫的卡通天空 equirect JPG（assets/sky/<主題>.jpg，tools/art/make_sky.py）；載不到就用上面的漸層
   let skyTex = null, skyId = null;
   async function loadSky(id) {
     if (id === skyId) return skyTex;
@@ -260,7 +272,9 @@ export async function createWorld(renderer, onProgress = () => {}) {
     try {
       t = await texLoader.loadAsync(`assets/sky/${id}.jpg`);
       t.colorSpace = THREE.SRGBColorSpace;
-      t.mapping = THREE.EquirectangularReflectionMapping;
+      t.wrapS = THREE.RepeatWrapping;
+      t.generateMipmaps = false; // 左右接縫處的 mip 會挑錯層，出現一條細線
+      t.minFilter = THREE.LinearFilter;
     } catch (e) { t = null; }
     if (skyTex) skyTex.dispose();
     skyTex = t;
@@ -428,14 +442,9 @@ export async function createWorld(renderer, onProgress = () => {}) {
     theme = th;
     skyU.top.value.set(th.skyTop);
     skyU.bottom.value.set(th.horizon);
-    if (skyMap) {
-      scene.background = skyMap;
-      scene.backgroundIntensity = th.skyGain ?? 1;
-      sky.visible = false;
-    } else {
-      scene.background = new THREE.Color(th.horizon);
-      sky.visible = true;
-    }
+    skyU.map.value = skyMap;
+    skyU.useMap.value = skyMap ? 1 : 0;
+    skyU.gain.value = th.skyGain ?? 1;
     scene.fog.color.set(th.horizon);
     scene.fog.near = th.fog[0];
     scene.fog.far = th.fog[1];
@@ -499,7 +508,7 @@ export async function createWorld(renderer, onProgress = () => {}) {
           o.geometry.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
         }
         if (nm === 'Lava') anim.lava.push(o.material);
-        // 有照片天空時，模型裡的白雲（Cloud）拿掉：天空圖本身就有雲，兩種疊在一起很假（火山的灰雲 AshCloud 留著）
+        // 有天空圖時，模型裡的白雲（Cloud）拿掉：天空圖本身就有雲，兩種疊在一起很假（火山的灰雲 AshCloud 留著）
         if (nm === 'Cloud' && skyMap) o.visible = false;
       }
       if (/^Spin_Windmill/.test(o.name)) anim.spinZ.push(o);
