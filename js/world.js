@@ -336,6 +336,17 @@ export async function createWorld(renderer, onProgress = () => {}) {
     out.needsUpdate = true;
   }
 
+  /** 遠山少吃霧：霧的濃度乘上主題的 mountainFog（霧色與距離不變） */
+  function thinFog(out, k) {
+    out.onBeforeCompile = (sh) => {
+      sh.uniforms.fogK = { value: k };
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <fog_pars_fragment>', '#include <fog_pars_fragment>\nuniform float fogK;')
+        .replace('#include <fog_fragment>', THREE.ShaderChunk.fog_fragment.replace('fogColor, fogFactor', 'fogColor, fogFactor * fogK'));
+    };
+    out.customProgramCacheKey = () => 'thinFog';
+  }
+
   /** Blender 匯出的材質 → 遊戲用材質（PBR；水、熔岩、雲另外做） */
   function pbr(m) {
     if (cache.has(m)) return cache.get(m);
@@ -374,6 +385,7 @@ export async function createWorld(renderer, onProgress = () => {}) {
         useDetail(out, detail[DETAIL_MAT[name][0]]); // 顏色照 Blender
         out.roughness = Math.max(out.roughness, 0.85);
       }
+      if (/^Mountain/.test(name) && theme.mountainFog !== undefined) thinFog(out, theme.mountainFog);
       if (name === 'TunnelLight') { out.emissive.set('#fff1c8'); out.emissiveIntensity = 1.4; }
       if (/^Curb/.test(name)) out.roughness = 0.55;
       if (out.emissiveIntensity > 0 && out.emissive && out.emissive.getHex() !== 0) out.emissiveIntensity = Math.min(1.6, out.emissiveIntensity);
