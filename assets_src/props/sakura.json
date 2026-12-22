@@ -2,7 +2,7 @@
  "theme": "sakura",
  "glb": "sakura.glb",
  "generator": "tools/blender/build_props.py",
- "generated": "2026-11-17",
+ "generated": "2026-12-22",
  "legend": {
   "size": "[寬(x), 深(z), 高(y)]，公尺；原點在底部中心，正面朝 +Z",
   "category": "tree 樹／rock 岩石／building 建築／landmark 地標／deco 點綴／trackside 賽道設施",
@@ -16,21 +16,19 @@
    "category": "tree",
    "use": "roadside",
    "density": {
-    "per_ha": 40
+    "per_ha": 45
    },
-   "desc": "櫻花樹（寬樹冠）",
+   "desc": "櫻花樹（蓬鬆樹冠、烘好明暗）",
    "size": [
-    10.23,
-    10.09,
-    8.5
+    9.24,
+    8.38,
+    8.75
    ],
-   "tris": 784,
+   "tris": 918,
    "materials": [
-    "P_JpSakuraBark",
-    "P_JpSakuraDeep",
-    "P_JpSakuraLight",
-    "P_JpSakura",
-    "P_JpSakuraPale"
+    "P_JpPaint",
+    "P_JpFoliage",
+    "P_JpFoliageCard"
    ],
    "emissive": [],
    "source": [
@@ -47,20 +45,19 @@
    "category": "tree",
    "use": "roadside",
    "density": {
-    "per_ha": 30
+    "per_ha": 35
    },
-   "desc": "櫻花樹（高）",
+   "desc": "櫻花樹（蓬鬆樹冠、烘好明暗）",
    "size": [
-    10.35,
-    9.92,
-    10.5
+    8.26,
+    7.23,
+    10.9
    ],
-   "tris": 708,
+   "tris": 932,
    "materials": [
-    "P_JpSakuraBark",
-    "P_JpSakuraPale",
-    "P_JpSakura",
-    "P_JpSakuraLight"
+    "P_JpPaint",
+    "P_JpFoliage",
+    "P_JpFoliageCard"
    ],
    "emissive": [],
    "source": [
@@ -77,21 +74,19 @@
    "category": "tree",
    "use": "roadside",
    "density": {
-    "per_ha": 40
+    "per_ha": 45
    },
-   "desc": "櫻花樹（小、斜）",
+   "desc": "櫻花樹（蓬鬆樹冠、烘好明暗）",
    "size": [
-    7.14,
-    7.21,
-    6.5
+    6.61,
+    6.31,
+    7.06
    ],
-   "tris": 588,
+   "tris": 684,
    "materials": [
-    "P_JpSakuraBark",
-    "P_JpSakuraDeep",
-    "P_JpSakuraLight",
-    "P_JpSakura",
-    "P_JpSakuraPale"
+    "P_JpPaint",
+    "P_JpFoliage",
+    "P_JpFoliageCard"
    ],
    "emissive": [],
    "source": [
@@ -108,27 +103,55 @@
    "category": "tree",
    "use": "roadside",
    "density": {
-    "per_ha": 25
+    "per_ha": 4
    },
-   "desc": "櫻花樹（葉片貼圖版，USN 楓樹改粉紅；近景用）",
+   "desc": "櫻花樹（蓬鬆樹冠、烘好明暗）",
    "size": [
-    7.98,
-    7.44,
-    8.0
+    14.16,
+    12.67,
+    11.15
    ],
-   "tris": 2910,
-   "tris_source": 4800,
+   "tris": 2512,
    "materials": [
-    "P_qUltimateStylizedNature_MapleTree_Bark",
-    "P_qUltimateStylizedNature_MapleTree_LeavesSakura"
+    "P_JpPaint",
+    "P_JpFoliage",
+    "P_JpFoliageCard"
    ],
    "emissive": [],
    "source": [
     {
-     "pack": "Quaternius ultimate-stylized-nature",
-     "file": "quaternius/ultimate-stylized-nature/glTF/MapleTree_2.gltf",
-     "license": "CC0 1.0",
-     "url": "https://quaternius.com/packs/ultimatestylizednature.html"
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "sakura_far",
+   "category": "tree",
+   "use": "far",
+   "density": {
+    "per_ha": 6
+   },
+   "desc": "櫻花樹（遠景用，面數少）",
+   "size": [
+    8.31,
+    5.53,
+    7.6
+   ],
+   "tris": 250,
+   "materials": [
+    "P_JpPaint",
+    "P_JpFoliage"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
     }
    ]
   },
@@ -137,20 +160,105 @@
    "category": "tree",
    "use": "roadside",
    "density": {
-    "per_ha": 15
+    "per_ha": 5
    },
-   "desc": "紅葉（楓）樹，跟櫻花混著撒",
+   "desc": "楓樹（蓬鬆樹冠、烘好明暗）",
    "size": [
-    8.37,
-    8.74,
-    7.0
+    8.02,
+    5.89,
+    8.04
    ],
-   "tris": 628,
+   "tris": 786,
    "materials": [
-    "P_JpMapleBark",
-    "P_JpMapleDeep",
-    "P_JpMapleOrange",
-    "P_JpMaple"
+    "P_JpPaint",
+    "P_JpFoliage",
+    "P_JpFoliageCard"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "maple_b",
+   "category": "tree",
+   "use": "roadside",
+   "density": {
+    "per_ha": 4
+   },
+   "desc": "楓樹（蓬鬆樹冠、烘好明暗）",
+   "size": [
+    6.33,
+    5.43,
+    9.13
+   ],
+   "tris": 786,
+   "materials": [
+    "P_JpPaint",
+    "P_JpFoliage",
+    "P_JpFoliageCard"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "maple_c",
+   "category": "tree",
+   "use": "roadside",
+   "density": {
+    "per_ha": 4
+   },
+   "desc": "楓樹（蓬鬆樹冠、烘好明暗）",
+   "size": [
+    6.97,
+    4.87,
+    6.53
+   ],
+   "tris": 630,
+   "materials": [
+    "P_JpPaint",
+    "P_JpFoliage",
+    "P_JpFoliageCard"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "maple_far",
+   "category": "tree",
+   "use": "far",
+   "density": {
+    "per_ha": 1
+   },
+   "desc": "楓樹（遠景用，面數少）",
+   "size": [
+    6.44,
+    4.46,
+    6.87
+   ],
+   "tris": 230,
+   "materials": [
+    "P_JpPaint",
+    "P_JpFoliage"
    ],
    "emissive": [],
    "source": [
@@ -167,19 +275,102 @@
    "category": "tree",
    "use": "roadside",
    "density": {
-    "per_ha": 10
+    "per_ha": 6
    },
-   "desc": "日本黑松（庭園修剪、扁平針葉團）",
+   "desc": "庭園松（蓬鬆樹冠、烘好明暗）",
    "size": [
-    8.07,
-    6.85,
-    8.0
+    7.6,
+    6.69,
+    8.83
    ],
-   "tris": 416,
+   "tris": 790,
    "materials": [
-    "P_JpPineBark",
-    "P_JpPineNeedle",
-    "P_JpPineNeedleLight"
+    "P_JpPaint",
+    "P_JpFoliage"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "pine_jp_b",
+   "category": "tree",
+   "use": "roadside",
+   "density": {
+    "per_ha": 6
+   },
+   "desc": "庭園松（蓬鬆樹冠、烘好明暗）",
+   "size": [
+    6.16,
+    5.31,
+    6.1
+   ],
+   "tris": 656,
+   "materials": [
+    "P_JpPaint",
+    "P_JpFoliage"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "pine_jp_c",
+   "category": "tree",
+   "use": "roadside",
+   "density": {
+    "per_ha": 5
+   },
+   "desc": "庭園松（蓬鬆樹冠、烘好明暗）",
+   "size": [
+    5.61,
+    5.26,
+    10.34
+   ],
+   "tris": 736,
+   "materials": [
+    "P_JpPaint",
+    "P_JpFoliage"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "pine_far",
+   "category": "tree",
+   "use": "far",
+   "density": {
+    "per_ha": 3
+   },
+   "desc": "庭園松（遠景用，面數少）",
+   "size": [
+    4.93,
+    4.73,
+    7.89
+   ],
+   "tris": 210,
+   "materials": [
+    "P_JpPaint",
+    "P_JpFoliage"
    ],
    "emissive": [],
    "source": [
@@ -200,16 +391,13 @@
    },
    "desc": "竹林一叢（十二根，撒密一點就是竹林）",
    "size": [
-    6.8,
-    5.96,
+    6.46,
+    5.12,
     11.0
    ],
-   "tris": 1884,
+   "tris": 1795,
    "materials": [
-    "P_JpBamboo",
-    "P_JpBambooNode",
-    "P_JpBambooLeaf",
-    "P_JpBambooLeafLight"
+    "P_JpPaint"
    ],
    "emissive": [],
    "source": [
@@ -230,16 +418,13 @@
    },
    "desc": "小竹叢（六根）",
    "size": [
-    3.73,
-    3.76,
+    4.5,
+    3.1,
     7.5
    ],
-   "tris": 672,
+   "tris": 603,
    "materials": [
-    "P_JpBamboo",
-    "P_JpBambooNode",
-    "P_JpBambooLeaf",
-    "P_JpBambooLeafLight"
+    "P_JpPaint"
    ],
    "emissive": [],
    "source": [
@@ -264,12 +449,9 @@
     0.75,
     7.37
    ],
-   "tris": 552,
+   "tris": 563,
    "materials": [
-    "P_JpVermilion",
-    "P_JpBlack",
-    "P_JpNavy",
-    "P_JpGold"
+    "P_JpPaint"
    ],
    "emissive": [],
    "source": [
@@ -294,12 +476,9 @@
     1.39,
     13.7
    ],
-   "tris": 552,
+   "tris": 1074,
    "materials": [
-    "P_JpVermilion",
-    "P_JpBlack",
-    "P_JpNavy",
-    "P_JpGold"
+    "P_JpPaint"
    ],
    "emissive": [],
    "source": [
@@ -324,12 +503,9 @@
     0.36,
     3.58
    ],
-   "tris": 552,
+   "tris": 483,
    "materials": [
-    "P_JpVermilion",
-    "P_JpBlack",
-    "P_JpNavy",
-    "P_JpGold"
+    "P_JpPaint"
    ],
    "emissive": [],
    "source": [
@@ -354,10 +530,9 @@
     1.25,
     2.68
    ],
-   "tris": 582,
+   "tris": 519,
    "materials": [
-    "P_JpStoneDark",
-    "P_JpStone",
+    "P_JpPaint",
     "P_JpLanternGlow"
    ],
    "emissive": [
@@ -385,10 +560,9 @@
     1.74,
     1.55
    ],
-   "tris": 382,
+   "tris": 373,
    "materials": [
-    "P_JpStone",
-    "P_JpStoneDark",
+    "P_JpPaint",
     "P_JpLanternGlow"
    ],
    "emissive": [
@@ -416,10 +590,9 @@
     1.16,
     2.9
    ],
-   "tris": 240,
+   "tris": 234,
    "materials": [
-    "P_JpDarkWood",
-    "P_JpBlack",
+    "P_JpPaint",
     "P_JpChochin"
    ],
    "emissive": [
@@ -441,25 +614,117 @@
    "density": {
     "per_100m": 1
    },
-   "desc": "二層町家（格子門面、暖簾）",
+   "desc": "町家（格窗、暖簾、招牌、瓦頂）",
    "size": [
-    8.0,
-    11.0,
-    8.15
+    8.32,
+    12.6,
+    8.76
    ],
-   "tris": 910,
+   "tris": 3294,
    "materials": [
-    "P_JpStoneBase",
-    "P_JpPlaster",
-    "P_JpDarkWood",
-    "P_JpInterior",
-    "P_JpNoren",
-    "P_JpLanternGlow",
-    "P_JpRoofTile",
-    "P_JpRafter"
+    "P_JpPaint",
+    "P_JpSigns",
+    "P_JpRoofTileTex",
+    "P_JpLanternPrint"
    ],
    "emissive": [
-    "P_JpLanternGlow"
+    "P_JpLanternPrint"
+   ],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "house_c",
+   "category": "building",
+   "use": "roadside",
+   "density": {
+    "per_100m": 0.7
+   },
+   "desc": "町家（格窗、暖簾、招牌、瓦頂）",
+   "size": [
+    9.32,
+    12.6,
+    8.76
+   ],
+   "tris": 3422,
+   "materials": [
+    "P_JpPaint",
+    "P_JpSigns",
+    "P_JpRoofTileTex",
+    "P_JpLanternPrint"
+   ],
+   "emissive": [
+    "P_JpLanternPrint"
+   ],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "house_d",
+   "category": "building",
+   "use": "roadside",
+   "density": {
+    "per_100m": 0.7
+   },
+   "desc": "町家（格窗、暖簾、招牌、瓦頂）",
+   "size": [
+    7.92,
+    10.75,
+    8.76
+   ],
+   "tris": 3070,
+   "materials": [
+    "P_JpPaint",
+    "P_JpSigns",
+    "P_JpRoofTileTex",
+    "P_JpLanternPrint"
+   ],
+   "emissive": [
+    "P_JpLanternPrint"
+   ],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "house_e",
+   "category": "building",
+   "use": "roadside",
+   "density": {
+    "per_100m": 0.4
+   },
+   "desc": "町家（格窗、暖簾、招牌、瓦頂）",
+   "size": [
+    9.92,
+    11.1,
+    5.96
+   ],
+   "tris": 2837,
+   "materials": [
+    "P_JpPaint",
+    "P_JpSigns",
+    "P_JpRoofTileTex",
+    "P_JpLanternPrint"
+   ],
+   "emissive": [
+    "P_JpLanternPrint"
    ],
    "source": [
     {
@@ -483,15 +748,10 @@
     9.8,
     6.67
    ],
-   "tris": 1472,
+   "tris": 1833,
    "materials": [
-    "P_JpStoneBase",
-    "P_JpWood",
-    "P_JpPlaster",
-    "P_JpDarkWood",
-    "P_JpShoji",
-    "P_JpRoofTile",
-    "P_JpRafter"
+    "P_JpPaint",
+    "P_JpRoofTileTex"
    ],
    "emissive": [],
    "source": [
@@ -516,19 +776,10 @@
     12.45,
     9.31
    ],
-   "tris": 2606,
+   "tris": 4831,
    "materials": [
-    "P_JpStoneBase",
-    "P_JpWood",
-    "P_JpVermilion",
-    "P_JpPlaster",
-    "P_JpInterior",
-    "P_JpDarkWood",
-    "P_JpCopperRoof",
-    "P_JpCopperRoofUnder",
-    "P_JpGold",
-    "P_JpRope",
-    "P_JpPaperWhite"
+    "P_JpPaint",
+    "P_JpRoofTileTex"
    ],
    "emissive": [],
    "source": [
@@ -549,11 +800,11 @@
    },
    "desc": "佛塔（遠景地標，AI 生成）",
    "size": [
-    15.84,
-    16.0,
-    24.06
+    15.9,
+    15.99,
+    24.14
    ],
-   "tris": 14550,
+   "tris": 8730,
    "tris_source": 48347,
    "materials": [
     "P_ai_Material_0"
@@ -565,6 +816,435 @@
      "file": "ai_gen/pagoda_s1.glb",
      "license": "MIT（TRELLIS.2）；生成物無使用限制",
      "url": "https://github.com/microsoft/TRELLIS.2"
+    }
+   ]
+  },
+  {
+   "name": "castle_a",
+   "category": "landmark",
+   "use": "landmark",
+   "density": {
+    "per_track": 1
+   },
+   "desc": "天守（石垣、三層、金鯱）",
+   "size": [
+    22.29,
+    22.27,
+    25.1
+   ],
+   "tris": 7369,
+   "materials": [
+    "P_JpPaint",
+    "P_JpRoofTileTex"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "shiba_a",
+   "category": "landmark",
+   "use": "landmark",
+   "density": {
+    "per_track": 1
+   },
+   "desc": "招福大柴犬（地標，原創造型；模型高 14 m，擺放時放大）",
+   "size": [
+    10.0,
+    10.0,
+    14.24
+   ],
+   "tris": 9356,
+   "materials": [
+    "P_JpPaint",
+    "P_JpSigns"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "islet_a",
+   "category": "landmark",
+   "use": "landmark",
+   "density": {
+    "per_track": 1
+   },
+   "desc": "河中島（地標的底）",
+   "size": [
+    23.99,
+    23.28,
+    4.53
+   ],
+   "tris": 1258,
+   "materials": [
+    "P_JpPaint",
+    "P_JpFoliage",
+    "P_JpFoliageCard"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "gate_start_a",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_track": 1
+   },
+   "desc": "起點大門（瓦頂、賽事橫幅、起跑燈）",
+   "size": [
+    24.08,
+    3.8,
+    11.97
+   ],
+   "tris": 2640,
+   "materials": [
+    "P_JpPaint",
+    "P_JpLanternPrint",
+    "P_JpSigns",
+    "P_JpRoofTileTex"
+   ],
+   "emissive": [
+    "P_JpLanternPrint"
+   ],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "stand_a",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_track": 2
+   },
+   "desc": "桟敷看台（動物觀眾）",
+   "size": [
+    12.0,
+    5.48,
+    5.7
+   ],
+   "tris": 6158,
+   "materials": [
+    "P_JpPaint",
+    "P_JpSigns",
+    "P_JpLanternPrint"
+   ],
+   "emissive": [
+    "P_JpLanternPrint"
+   ],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "chochin_a",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_100m": 4
+   },
+   "desc": "一排提燈（兩柱一繩）",
+   "size": [
+    9.52,
+    0.54,
+    4.17
+   ],
+   "tris": 964,
+   "materials": [
+    "P_JpPaint",
+    "P_JpLanternPrint"
+   ],
+   "emissive": [
+    "P_JpLanternPrint"
+   ],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "nobori_a",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_100m": 2
+   },
+   "desc": "直式旗",
+   "size": [
+    1.42,
+    0.44,
+    4.75
+   ],
+   "tris": 182,
+   "materials": [
+    "P_JpPaint",
+    "P_JpSigns"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "nobori_b",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_100m": 2
+   },
+   "desc": "直式旗",
+   "size": [
+    1.42,
+    0.44,
+    4.75
+   ],
+   "tris": 182,
+   "materials": [
+    "P_JpPaint",
+    "P_JpSigns"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "nobori_c",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_100m": 2
+   },
+   "desc": "直式旗",
+   "size": [
+    1.42,
+    0.44,
+    4.75
+   ],
+   "tris": 182,
+   "materials": [
+    "P_JpPaint",
+    "P_JpSigns"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "nobori_d",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_100m": 2
+   },
+   "desc": "直式旗",
+   "size": [
+    1.42,
+    0.44,
+    4.75
+   ],
+   "tris": 182,
+   "materials": [
+    "P_JpPaint",
+    "P_JpSigns"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "wallpost_a",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_100m": 6
+   },
+   "desc": "護牆柱（金色寶珠頂）",
+   "size": [
+    0.74,
+    0.74,
+    2.24
+   ],
+   "tris": 142,
+   "materials": [
+    "P_JpPaint"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "azalea_a",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_100m": 6
+   },
+   "desc": "花叢（杜鵑、樹籬）",
+   "size": [
+    6.05,
+    2.44,
+    1.82
+   ],
+   "tris": 578,
+   "materials": [
+    "P_JpFoliage",
+    "P_JpFoliageCard"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "azalea_b",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_100m": 6
+   },
+   "desc": "花叢（杜鵑、樹籬）",
+   "size": [
+    6.05,
+    2.44,
+    1.82
+   ],
+   "tris": 578,
+   "materials": [
+    "P_JpFoliage",
+    "P_JpFoliageCard"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "hedge_a",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_100m": 6
+   },
+   "desc": "花叢（杜鵑、樹籬）",
+   "size": [
+    5.6,
+    1.64,
+    1.17
+   ],
+   "tris": 418,
+   "materials": [
+    "P_JpFoliage"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "planter_a",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_100m": 3
+   },
+   "desc": "木花台",
+   "size": [
+    6.13,
+    2.21,
+    1.88
+   ],
+   "tris": 692,
+   "materials": [
+    "P_JpFoliage",
+    "P_JpFoliageCard",
+    "P_JpPaint"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
     }
    ]
   },
@@ -581,11 +1261,9 @@
     3.54,
     3.71
    ],
-   "tris": 1676,
+   "tris": 1646,
    "materials": [
-    "P_JpWood",
-    "P_JpVermilion",
-    "P_JpGold"
+    "P_JpPaint"
    ],
    "emissive": [],
    "source": [

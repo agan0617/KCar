@@ -36,7 +36,7 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.dirname(HERE))  # tools\：check_layout2
 if _SELF != HERE:
     sys.path.insert(0, _SELF)  # 開發用副本旁邊若有 check_layout2.py 就用它
-from common import (Builder, Instances, M, basis, box, cone, cylinder, export_glb, mat, reset_scene, sphere)  # noqa: E402
+from common import (B, Builder, Instances, M, basis, box, cone, cylinder, export_glb, mat, reset_scene, sphere)  # noqa: E402
 import check_layout2 as L2  # noqa: E402
 
 # 參數：<repo> <賽道 id> [--out <輸出目錄>] [--theme <主題>]（後兩個是測試用：輸出到別處、換主題試撒）
@@ -903,6 +903,82 @@ log(f'road/curb/verge built (verge verts={len(verge.v)})')
 
 # ================================================================ 護牆、護欄
 walls_mb = MB('Walls')
+# 樣稿路段（layout 的 dressing.zone，公尺，可以是負的＝起點線前）：護牆換成有賽事字樣、有厚度的版本。
+# 只換畫面：內側面還在同一條線上，碰撞照原本的 col_wall
+DRESS = LAYOUT.get('dressing') or {}
+ZONE = DRESS.get('zone')
+BANNER_PROF = [(0.0, -0.7), (0.0, 0.06), (0.0, 0.76), (-0.07, 0.76), (-0.07, 0.88), (0.0, 0.99), (0.16, 1.06), (0.54, 1.06), (0.70, 0.99),
+               (0.70, 0.76), (0.70, -0.7)]
+BANNER_LEN = 16.0  # 字樣一輪的長度（公尺）
+banner = {'v': [], 'f': [], 'uv': [], 'col': [], 'fm': [], 'key': {}}
+
+
+def zone_s(s, pad=0.0):
+    """沿線距離在不在樣稿路段裡；在的話回傳可以是負數的距離（起點線前），不在回傳 None。"""
+    if not ZONE:
+        return None
+    for v in (s, s - MAIN.length):
+        if ZONE[0] - pad <= v <= ZONE[1] + pad:
+            return v
+    return None
+
+
+def banner_seg(st, i, side):
+    """樣稿路段的一段護牆：下緣暗、字樣面、往內突出的圓頂蓋。"""
+    j = st.nxt(i)
+    s0 = zone_s(st.s[i], 5.0)
+    s1 = s0 + st.step
+    n = len(BANNER_PROF)
+    shade = [0.45, 0.55, 1.0, 0.5, 0.9, 1.0, 1.0, 1.0, 1.0, 0.8, 0.4]
+
+    def pt(ii, k):
+        px, py = BANNER_PROF[k]
+        ow = st.eo(ii)
+        o = side * (ow + px)
+        return (st.S[ii][0] + st.R[ii][0] * o, st.plane_y(ii, side * ow) + py, st.S[ii][2] + st.R[ii][2] * o)
+    for k in range(n - 1):  # 沿線方向共用頂點（平滑），斷面方向不共用（保留稜線）
+        text = k == 1
+        cap = 2 <= k <= 8
+        q = [pt(i, k), pt(i, k + 1), pt(j, k + 1), pt(j, k)]
+        u0, u1 = side * -s0 / BANNER_LEN, side * -s1 / BANNER_LEN  # 從路上看，字都是由左往右
+        uv = [(u0, 0.0), (u0, 1.0), (u1, 1.0), (u1, 0.0)] if text else [(0.0, 0.0)] * 4
+        base = (1.0, 1.0, 1.0) if text else ((0.86, 0.16, 0.19) if cap else (0.93, 0.89, 0.84))
+        sh = [0.62, 1.0, 1.0, 0.62] if text else [shade[k], shade[k + 1], shade[k + 1], shade[k]]
+        idx = [0, 1, 2, 3] if side > 0 else [3, 2, 1, 0]
+        ids = []
+        for a in range(4):
+            key = (side, i if a < 2 else j, k, a in (1, 2))
+            if key not in banner['key']:
+                banner['key'][key] = len(banner['v'])
+                banner['v'].append(q[a])
+                banner['uv'].append(uv[a])
+                banner['col'].append(tuple(c * sh[a] for c in base))
+            ids.append(banner['key'][key])
+        banner['f'].append(tuple(ids[a] for a in idx))
+        banner['fm'].append(0 if text else 1)
+
+
+def banner_build():
+    if not banner['f']:
+        return
+    import sakura_kit as SK
+    m0, m1 = SK._mat('WallBanner', 'wall', 0.55), SK._mat('WallBannerCap', None, 0.45)
+    me = bpy.data.meshes.new('WallBanner')
+    me.from_pydata([B(p) for p in banner['v']], [], banner['f'])
+    me.materials.append(m0)
+    me.materials.append(m1)
+    me.polygons.foreach_set('material_index', banner['fm'])
+    me.polygons.foreach_set('use_smooth', [True] * len(banner['f']))
+    me.uv_layers.new(name='UVMap').data.foreach_set('uv', [c for f in banner['f'] for a in f for c in banner['uv'][a]])
+    at = me.color_attributes.new('Col', 'BYTE_COLOR', 'POINT')
+    for k, c in enumerate(banner['col']):
+        at.data[k].color_srgb = (*c, 1.0)
+    me.color_attributes.active_color = at
+    me.update()
+    bpy.context.scene.collection.objects.link(bpy.data.objects.new('WallBanner', me))
+    log(f'banner wall: {len(banner["f"]) // (len(BANNER_PROF) - 1)} segments')
+
+
 rails_mb = MB('Rails')
 post = Builder('RailPost')
 post.add(box(0.14, 1.25, 0.14, base=True), m_railpost)
@@ -950,7 +1026,10 @@ for st in STRIPS:
             for i in segs:
                 j = st.nxt(i)
                 mside = m_wall_a if (i // 2) % 2 == 0 else m_wall_b
-                for k in range(nk):
+                fancy = st is MAIN and wk == 'wall' and zone_s(st.s[i]) is not None
+                if fancy:
+                    banner_seg(st, i, side)
+                for k in range(0 if fancy else nk):
                     k2 = (k + 1) % len(prof)
                     a, b, c, d = wp(i, k), wp(i, k2), wp(j, k2), wp(j, k)
                     if side < 0:
@@ -1004,6 +1083,7 @@ for st in STRIPS:
                         ring.reverse()
                     mb.face(ring, m_wall_top if wk == 'wall' else m_rail)
 walls_mb.build()
+banner_build()
 rails_mb.build()
 log(f'walls: {nwall} segments, rail posts {posts.count}')
 
@@ -1427,6 +1507,7 @@ def variant(name, parts):
 SEA = TH['terrain'] in ('sea', 'quay')
 INST = {}
 PSTAT = {}
+PLACED = []  # (物件, x, y, z, 轉向, 倍率)：貼地陰影用
 NCOLP = [0]
 OCC = {}
 OCC_C = 8.0
@@ -1448,6 +1529,7 @@ def inst(e):
 
 def put(e, x, y, z, yaw=0.0, scale=1.0):
     ob = inst(e).put(e['me'], (x, y, z), yaw=yaw, scale=scale)
+    PLACED.append((e, x, y, z, yaw, scale))
     PSTAT[e['key']] = PSTAT.get(e['key'], 0) + 1
     return ob
 
@@ -1754,6 +1836,25 @@ PROPDIR = os.path.join(ROOT, 'assets_src', 'props')
 LIB = {}
 
 
+def short_colors(m):
+    """材質不接頂點色節點：匯出器會改用 16 位元存頂點色（接著的話是 32 位元），檔案小一截；遊戲裡看起來一樣。"""
+    if not m or not m.use_nodes or 'Card' in m.name:  # 透明鏤空的花瓣卡不動：重接會改到透明度
+        return
+    nt = m.node_tree
+    p = nt.nodes.get('Principled BSDF')
+    vc = [n for n in nt.nodes if n.type == 'VERTEX_COLOR']
+    if not p or not vc:
+        return
+    img = next((n for n in nt.nodes if n.type == 'TEX_IMAGE'), None)
+    for lk in list(p.inputs['Base Color'].links):
+        nt.links.remove(lk)
+    p.inputs['Base Color'].default_value = (1, 1, 1, 1)
+    if img:
+        nt.links.new(img.outputs['Color'], p.inputs['Base Color'])
+    for n in vc:
+        nt.nodes.remove(n)
+
+
 def load_lib(key):
     gp, jp = os.path.join(PROPDIR, key + '.glb'), os.path.join(PROPDIR, key + '.json')
     if not (os.path.exists(gp) and os.path.exists(jp)):
@@ -1772,6 +1873,8 @@ def load_lib(key):
         me = o.data
         me.transform(o.matrix_world)
         me.name = f'{key}_{it["name"]}'
+        for m in me.materials:
+            short_colors(m)
         e = {'me': me, 'info': it, 'key': f'{key}:{it["name"]}', 'name': it['name'], 'size': it['size'],
              'tris': it.get('tris', 500), 'cat': it.get('category', 'deco'), 'use': it.get('use', 'roadside'),
              'dens': it.get('density') or {}}
@@ -1805,7 +1908,7 @@ def facilities(rng):
     if not HAS_COMMON:
         return
     # 起終點拱門（跨路）＋方格旗
-    e = LIB['common:arch_start_a']
+    e = LIB.get(f'{THEME}:gate_start_a') or LIB['common:arch_start_a']
     sx = span_road(e, 1.0)
     inner, outer = pillar_span(e)
     for sd in (-1, 1):
@@ -1923,7 +2026,7 @@ def eo_of(i):
 
 # ---------------------------------------------------------------- layout 的 props
 KIND_MAP = {'torii': 'torii_a', 'torii_small': 'torii_small_a', 'torii_large': 'torii_large_a', 'lighthouse': 'lighthouse_a',
-            'pagoda': 'pagoda_a', 'shrine': 'shrine_a', 'volcano': 'volcano_a', 'castle': 'pagoda_a', 'house': 'house_a',
+            'pagoda': 'pagoda_a', 'shrine': 'shrine_a', 'volcano': 'volcano_a', 'castle': 'castle_a' if THEME == 'sakura' else 'pagoda_a', 'house': 'house_a',
             'cabin': 'cabin_a', 'bungalow': 'bungalow_a', 'dock': 'dock_a', 'grandstand': 'grandstand_a', 'arch': 'arch_a',
             'billboard': 'billboard_a', 'ice': 'ice_spikes_a', 'skyscraper': 'skyscraper_a', 'mountain': 'mountain_a',
             'sando_gate': 'torii_a', 'gate': 'torii_a', 'temple': 'shrine_a', 'lantern': 'lantern_stone_a', 'tower': 'pagoda_a'}
@@ -1979,7 +2082,7 @@ def layout_props():
                 col_circle(c[0], c[1], (outer - inner) / 2 * sx + 0.25, y - 1.0, y + e['size'][2] * 1.3)
             USED_LANDMARKS.add('torii_a')
             continue
-        if kind == 'castle' and L('house_b') and L('shrine_a'):
+        if kind == 'castle' and not L('castle_a') and L('house_b') and L('shrine_a'):
             # 物件庫沒有城：石垣（程序化）＋和風平房＋神社屋頂疊成天守的樣子
             yaw = yaw_face(-t[0], -t[2]) + rot
             gy = ground_y(p[0], p[2], 22, 22)
@@ -2024,7 +2127,7 @@ def layout_props():
 # ---------------------------------------------------------------- 主題：一般撒法（依 json 的 category／use／density）
 SPECIAL = {
     'sakura': {'torii_small_a', 'torii_large_a', 'torii_a', 'shrine_a', 'pagoda_a', 'lantern_stone_a', 'house_a', 'house_b',
-               'bamboo_a', 'bamboo_b', 'bridge_a'},
+               'bamboo_a', 'bamboo_b', 'bridge_a', 'house_c', 'house_d', 'house_e', 'castle_a', 'shiba_a', 'islet_a', 'sakura_d'},
     'beach': {'lighthouse_a', 'dock_a', 'boat_a', 'buoy_a', 'cliff_a', 'parasol_a', 'parasol_b', 'lounger_a', 'lounger_b',
               'bungalow_a', 'lifeguard_a', 'tent_a'},
     'snow': {'cabin_a', 'lantern_a', 'snowman_a', 'snowman_b', 'sled_a', 'ice_spikes_a'},
@@ -2226,7 +2329,7 @@ def theme_sakura(rng):
                 place_auto(L('lantern_stone_a'), p[0], p[2], yaw_face(-side * r[0], -side * r[2]), need_clear='lite')
                 s += 16
     # 町家一排（各一段直線、正面朝路）
-    houses = [(L('house_a'), 2), (L('house_b'), 1)]
+    houses = [(L('house_a'), 1), (L('house_c'), 1), (L('house_d'), 1), (L('house_e'), 0.6), (L('house_b'), 0.4)]
     nh = 0
     for side in (1, -1):
         runs_ = wall_runs(side, 120)
@@ -2520,6 +2623,176 @@ def scatter_placeholder():
     scatter(60, rk)
 
 
+def ridge_mesh(name, seed, W, D, H_, nx=34, nz=16):
+    """一座連綿的山：主稜線有高低起伏，兩側長出支稜與山谷；顏色由山腳的樹林綠到山頂的淺綠，山腰散著櫻花。"""
+    rnd = random.Random(seed)
+    off = rnd.uniform(0, 900)
+    fl = rnd.choice((-1, 1))
+    peaks = [(fl * (c + rnd.uniform(-0.05, 0.05)), rnd.uniform(*a), w) for c, a, w in (  # 主峰＋三個矮峰，中間是鞍部
+        (-0.62, (0.52, 0.66), 0.19), (-0.13, (1.0, 1.0), 0.25), (0.36, (0.66, 0.82), 0.18), (0.70, (0.42, 0.55), 0.15))]
+
+    def h(u, w):  # u、w：-1～1
+        crest = max(a * math.exp(-((u - c) / s) ** 2) for c, a, s in peaks)
+        crest = max(crest, 0.36 * max(0.0, 1 - u * u))
+        bend = 0.22 * math.sin(u * 3.1 + off)             # 稜線在平面上也彎
+        t = min(1.0, abs(w - bend * (1 - w * w)))
+        gully = 0.5 + 0.5 * math.cos(u * 21 + 2.6 * noise.noise(Vector((u * 3, w * 2, off))))
+        flank = (1 - t) ** 1.25 * (1 - 0.34 * gully * math.sin(min(1.0, t * 1.4) * math.pi))
+        edge = min(1.0, (1 - abs(u)) * 4.5)
+        n_ = noise.noise(Vector((u * 5, w * 5, off + 7)))
+        return max(0.0, crest * flank * edge * (1 + 0.16 * n_))
+    vs, cs = [], []
+    lo, mid, top, pink = (0.05, 0.36, 0.27), (0.14, 0.50, 0.30), (0.46, 0.70, 0.38), (0.98, 0.52, 0.70)
+    for a in range(nx + 1):
+        for b in range(nz + 1):
+            u, w = -1 + 2 * a / nx, -1 + 2 * b / nz
+            y = h(u, w)
+            e = 0.02
+            lap = (h(u + e, w) + h(u - e, w) + h(u, w + e) + h(u, w - e)) / 4 - y  # 谷（正）暗、稜（負）亮
+            vs.append((u * W / 2, y * H_, w * D / 2))
+            t = max(0.0, min(1.0, y * 1.05))
+            c = lerp3(lo, mid, t / 0.45) if t < 0.45 else lerp3(mid, top, (t - 0.45) / 0.55)
+            k = noise.noise(Vector((u * 9, w * 9, off + 31)))
+            if k > 0.12 and 0.04 < t < 0.6:
+                c = lerp3(c, pink, min(0.75, (k - 0.12) * 4))
+            f = max(0.62, min(1.18, 1.0 - lap * 14))
+            cs.append(tuple(min(1.0, q * f) for q in c))
+    fs = []
+    for a in range(nx):
+        for b in range(nz):
+            p = a * (nz + 1) + b
+            fs.append((p, p + 1, p + nz + 2, p + nz + 1))
+    me = bpy.data.meshes.new(name)
+    me.from_pydata([B(p) for p in vs], [], fs)
+    m = bpy.data.materials.get('MountainForest') or mat('MountainForest', '#ffffff', rough=1.0)
+    me.materials.append(m)
+    me.polygons.foreach_set('use_smooth', [True] * len(fs))
+    at = me.color_attributes.new('Col', 'BYTE_COLOR', 'POINT')
+    for k, c in enumerate(cs):
+        at.data[k].color_srgb = (*c, 1.0)
+    me.color_attributes.active_color = at
+    me.update()
+    return me
+
+
+def mountains_ridge():
+    """樣稿用的遠山：五種山形各擺幾座，前後兩圈，前圈矮、後圈高。"""
+    kinds = [ridge_mesh(f'Mountain_{c}', 40 + k, *dim) for k, (c, dim) in enumerate(zip('abcde', (
+        (900, 460, 215), (780, 440, 260), (980, 480, 185), (740, 430, 290), (860, 420, 235))))]
+    rnd = random.Random(77)
+    ins = [Instances(f'Mountains_{c}') for c in 'abcde']
+    for ring, (count, r0, sy) in enumerate(((12, 90, 0.72), (14, 330, 1.25))):
+        for k in range(count):
+            a = 2 * math.pi * (k + 0.5 * ring) / count + rnd.uniform(-0.07, 0.07)
+            rr = FAR + r0 + rnd.uniform(-20, 60)
+            q = (k * 3 + ring) % 5
+            s = rnd.uniform(0.85, 1.1)
+            yaw = math.pi / 2 - a + rnd.uniform(-0.22, 0.22) + (math.pi if rnd.random() < 0.5 else 0)
+            ins[q].put(kinds[q], (cx + math.cos(a) * rr, -12, cz + math.sin(a) * rr), yaw=yaw, scale=(s, s * sy * rnd.uniform(0.85, 1.15), s))
+
+
+# ---------------------------------------------------------------- 樣稿路段的路邊佈置（layout 的 dressing）
+def dressing():
+    """dressing.items：{kind, s, side, off, yaw, scale}。s＝沿線公尺（負的在起點線前），side＝-1 左／1 右，
+    off＝離護牆外緣幾公尺（到物件中心），yaw＝正面朝路再轉幾度；或直接給 x、z、y（河中島這類不靠路邊的）。
+    dressing.clear：[[x, z, 半徑]]，這些圓裡不撒樹（留出看地標的視線）。"""
+    n_ = 0
+    for x, z, r in DRESS.get('clear', []):  # 看地標的視線：不要長樹
+        occ_add(x, z, r)
+    for it in DRESS.get('items', []):
+        e = L(it['kind'])
+        if e is None:
+            log(f'  !! dressing 找不到物件 {it["kind"]}')
+            continue
+        sc = it.get('scale', 1.0)
+        w, d, h = (v * sc for v in e['size'])
+        if 'x' in it:
+            x, z, yaw = it['x'], it['z'], math.radians(it.get('yaw', 0))
+            y = it.get('y')
+            r = 0.5 * max(w, d)
+        else:
+            side = it['side']
+            p, t, rr, a, eo = at_s(MAIN, it['s'] % MAIN.length, 0.7 + it['off'], side)
+            x, z = p[0], p[2]
+            yaw = yaw_face(-side * rr[0], -side * rr[2]) + math.radians(it.get('yaw', 0))
+            y = None
+            r = max(0.5, 0.5 * min(w, d)) if e['cat'] != 'tree' else fp_r(e, sc)
+            if track_margin(x, z, 30) < -0.15 or hz_margin(x, z) < 0.3:
+                log(f'  !! dressing {it["kind"]} s={it["s"]} 壓到路或水（{track_margin(x, z, 30):.1f}, {hz_margin(x, z):.1f}）')
+                continue
+        if y is None:
+            y = ground_y(x, z, w, d) if e['cat'] in ('building', 'landmark') or it['kind'] == 'stand_a' else gh(x, z) - 0.03
+        put(e, x, y, z, yaw, sc)
+        if 'x' not in it and e['cat'] != 'tree' and w > 2 * d:  # 長條的東西沿長邊登記，樹才不會長在上面
+            for q in (-0.4, -0.2, 0.0, 0.2, 0.4):
+                ox, oz = loc2w(x, z, yaw, q * w, 0)
+                occ_add(ox, oz, r)
+        else:
+            occ_add(x, z, r)
+        if rv_at(x, z) < 0 and 'x' not in it and not behind_wall(x, z):
+            add_inside_col(e, x, y, z, sc, yaw)
+        n_ += 1
+    if L('wallpost_a') and ZONE:  # 護牆柱：每 16 公尺一根，跟字樣的接縫對齊
+        s = math.ceil(ZONE[0] / BANNER_LEN) * BANNER_LEN
+        while s <= ZONE[1]:
+            for side in (-1, 1):
+                p, t, rr, a, eo = at_s(MAIN, s % MAIN.length, 0.36, side)
+                if walled(a, side):
+                    put(L('wallpost_a'), p[0], MAIN.plane_y(a, side * eo), p[2], yaw_face(-side * rr[0], -side * rr[2]))
+            s += BANNER_LEN
+    log(f'dressing: {n_} items')
+
+
+def contact_shade():
+    """物件貼地處與牆腳的柔邊陰影（透明貼片，合成一個 mesh），只做樣稿路段附近。"""
+    if not ZONE:
+        return
+    import sakura_kit as SK
+    vs, fs, uvs = [], [], []
+
+    def patch(x, z, yaw, hw_, hd, n=4):
+        b0 = len(vs)
+        for i in range(n + 1):
+            for j in range(n + 1):
+                u, v = i / n, j / n
+                px, pz = loc2w(x, z, yaw, (u * 2 - 1) * hw_, (v * 2 - 1) * hd)
+                vs.append((px, gh(px, pz) + 0.05, pz))
+                uvs.append((u, v))
+        for i in range(n):
+            for j in range(n):
+                a = b0 + i * (n + 1) + j
+                fs.append((a, a + 1, a + n + 2, a + n + 1))
+    near = [MAIN.pos_at_s(s % MAIN.length) for s in range(int(ZONE[0]) - 40, int(ZONE[1]) + 80, 10)]
+    for e, x, y, z, yaw, sc in PLACED:
+        if min((x - q[0]) ** 2 + (z - q[2]) ** 2 for q in near) > 60 ** 2 or e['cat'] == 'rock' or abs(y - gh(x, z)) > 1.2:
+            continue
+        s = sc if not hasattr(sc, '__len__') else sc[0]
+        w, d, h = (v * s for v in e['size'])
+        if e['name'] in ('torii_a', 'torii_large_a', 'gate_start_a', 'arch_start_a', 'arch_a', 'chochin_a', 'wallpost_a', 'torii_small_a', 'boost_arrow_a'):
+            if e['name'] in ('gate_start_a', 'torii_large_a', 'boost_arrow_a', 'wallpost_a'):
+                continue
+            for q in (-1, 1):
+                px, pz = loc2w(x, z, yaw, q * w * 0.46, 0)
+                patch(px, pz, 0, 0.8, 0.8, 2)
+        elif e['cat'] == 'tree':
+            patch(x, z, 0, 0.42 * w, 0.42 * d, 3)
+        elif track_margin(x, z, 30) > 0.62 * min(w, d) or min(w, d) < 3:
+            patch(x, z, yaw, w * 0.5 + 0.9, d * 0.5 + 0.9, 6 if max(w, d) > 6 else 3)
+    if not fs:
+        return
+    me = bpy.data.meshes.new('ContactShade')
+    me.from_pydata([B(p) for p in vs], [], fs)
+    me.materials.append(SK._mat('ContactShade', 'shade', 1.0, alpha='blend', vcol=False))
+    uvl = me.uv_layers.new(name='UVMap')
+    for lp in me.loops:
+        uvl.data[lp.index].uv = uvs[lp.vertex_index]
+    for p in me.polygons:
+        p.use_smooth = True
+    me.update()
+    bpy.context.scene.collection.objects.link(bpy.data.objects.new('ContactShade', me))
+    log(f'contact shade: {len(fs)} quads')
+
+
 def mountains(colors, count=16, hmin=140, hmax=300, y0=-10):
     ms = [mat(f'Mountain{k}', c) for k, c in enumerate(colors)]
     m_snow = mat('Snow', '#ffffff')
@@ -2536,18 +2809,23 @@ def mountains(colors, count=16, hmin=140, hmax=300, y0=-10):
 
 
 RNG = random.Random(9173 + sum(map(ord, TRACK)))  # 固定種子：同一份 layout 重產結果一樣
+dressing()
 layout_props()
 facilities(RNG)
 {'sakura': theme_sakura, 'beach': theme_beach, 'snow': theme_snow, 'volcano': theme_volcano,
  'city': theme_city, 'autumn': theme_autumn, 'hills': theme_hills}.get(THEME if HAS_THEME_LIB else None, lambda rng: scatter_placeholder())(RNG)
 if THEME != 'volcano' or not HAS_THEME_LIB:
-    mountains(TH['mountains'])
+    if THEME == 'sakura' and HAS_THEME_LIB:
+        mountains_ridge()
+    else:
+        mountains(TH['mountains'])
+contact_shade()
 props.build()
 ptris = sum(PSTAT[k] * LIB[k]['tris'] for k in PSTAT)
 log(f'props: {sum(PSTAT.values())} instances of {len(PSTAT)} kinds, ~{ptris / 1e3:.0f}k tris, prop collisions={NCOLP[0]}'
     + (f', layout subst: {PROP_SUBST}' if PROP_SUBST else ''))
 
-if not NIGHT:
+if not NIGHT and not (THEME == 'sakura' and HAS_THEME_LIB):  # 有天空圖時遊戲會把這些雲藏起來；櫻花把檔案大小留給場景
     clouds = Builder('Clouds')
     m_c = mat('Cloud', '#ffe3f3' if THEME == 'candy' else '#ffffff', emit=0.25) if THEME != 'volcano' else mat('AshCloud', '#6d6266')
     for k in range(26):
