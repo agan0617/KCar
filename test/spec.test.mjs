@@ -436,8 +436,11 @@ test('spec_and_game_version_consistent_3_0_2', () => {
   assert.equal(VERSION, '3.0.2', 'js/version.js 不是 3.0.2');
   assert.equal(meta('對應遊戲版本'), VERSION, '頂部對應遊戲版本跟 js/version.js 不同');
   const rows = historyRows();
-  assert.equal(rows[0].game, VERSION, '版本歷史最新一列的遊戲版本跟 js/version.js 不同');
-  for (const r of rows) assert.doesNotMatch(historyRowOf(r.spec), /<span class="tag[^"]*">待實作<\/span>/, `版本歷史 ${r.spec} 還是待實作`);
+  // 3.2.0 起最上面可以有待實作的新版：這裡看 3.1.4（3.0.2 的最後一版規格）那一列與它以下的舊版
+  const at = rows.findIndex((r) => r.spec === '3.1.4');
+  assert.ok(at >= 0, '版本歷史沒有 3.1.4 那一列');
+  assert.equal(rows[at].game, VERSION, '3.1.4 那一列的遊戲版本跟 js/version.js 不同');
+  for (const r of rows.slice(at)) assert.doesNotMatch(historyRowOf(r.spec), /<span class="tag[^"]*">待實作<\/span>/, `版本歷史 ${r.spec} 還是待實作`);
   assert.ok(!text(body).includes('3.0.1'), '本文還寫著舊版號 3.0.1');
 });
 
@@ -466,26 +469,90 @@ test('spec_start_boost_bots_match_server', () => {
   assert.ok(!s76.includes('多人連線中的電腦'), '7.6 還寫「多人連線中的電腦」（會被讀成代駕車也有）');
 });
 
-// AC3：頂部規格版本 3.1.4、對應遊戲版本 3.0.2、最後更新 2026-12-10，頁尾一致；版本歷史最上面是 3.1.4（已實作、遊戲 3.0.2）
+// AC3：3.1.4 那一列：2026-12-10、已實作、遊戲 3.0.2
+// （3.2.0 起頂部、頁尾、最上面一列換成新版：三處一致由 spec_version_header_footer_history_consistent 檢查，這裡只檢查 3.1.4 自己那一列）
 test('spec_version_3_1_4', () => {
-  assert.equal(meta('規格版本'), '3.1.4');
-  assert.equal(meta('對應遊戲版本'), '3.0.2');
-  assert.equal(meta('最後更新'), '2026-12-10');
-  assert.deepEqual(footer(), { spec: '3.1.4', date: '2026-12-10' });
-  const [newest] = historyRows();
-  assert.deepEqual(newest, { spec: '3.1.4', date: '2026-12-10', game: '3.0.2' });
+  assert.ok(cmpVer(meta('規格版本'), '3.1.4') >= 0, '頂部規格版本比 3.1.4 舊');
+  assert.ok(cmpVer(meta('對應遊戲版本'), '3.0.2') >= 0, '頂部對應遊戲版本比 3.0.2 舊');
+  assert.deepEqual(historyRows().find((r) => r.spec === '3.1.4'), { spec: '3.1.4', date: '2026-12-10', game: '3.0.2' });
   const row = historyRowOf('3.1.4');
   assert.match(row, /<span class="tag ok">已實作<\/span>/, '3.1.4 的狀態不是「已實作」');
   assert.match(row, /<\/td><td>7\.6<\/td><td>/, '3.1.4 那一列的章節不是 7.6');
   assert.ok(text(row).includes('7.6 起步噴照程式寫明代駕車沒有（Ken 2026-12-10），遊戲不變'), '3.1.4 那一列沒寫「7.6 起步噴照程式寫明代駕車沒有（Ken 2026-12-10），遊戲不變」');
 });
 
-// AC4：3.1.4 之後整份規格仍跟遊戲一致：版本歷史沒有待實作的列、3.1.4 比其他列都新、遊戲版本就是 js/version.js
+// AC4：3.1.4 之後整份規格仍跟遊戲一致：3.1.4 與更舊的版本沒有待實作的列、3.1.4 比底下各列都新、最新一列已實作的遊戲版本就是 js/version.js
 test('spec_3_1_4_consistent_with_game', () => {
   const rows = historyRows();
-  assert.equal(rows[0].spec, '3.1.4', '版本歷史最上面不是 3.1.4');
-  for (const r of rows.slice(1)) assert.ok(cmpVer('3.1.4', r.spec) > 0, `3.1.4 不比 ${r.spec} 新`);
-  for (const r of rows) assert.doesNotMatch(historyRowOf(r.spec), /<span class="tag[^"]*">待實作<\/span>/, `版本歷史 ${r.spec} 還是待實作`);
-  assert.equal(rows[0].game, VERSION, '版本歷史最新一列的遊戲版本跟 js/version.js 不同');
+  const at = rows.findIndex((r) => r.spec === '3.1.4');
+  assert.ok(at >= 0, '版本歷史沒有 3.1.4 那一列');
+  for (const r of rows.slice(0, at)) assert.ok(cmpVer(r.spec, '3.1.4') > 0, `${r.spec} 排在 3.1.4 上面，但不比它新`);
+  for (const r of rows.slice(at + 1)) assert.ok(cmpVer('3.1.4', r.spec) > 0, `3.1.4 不比 ${r.spec} 新`);
+  for (const r of rows.slice(at)) assert.doesNotMatch(historyRowOf(r.spec), /<span class="tag[^"]*">待實作<\/span>/, `版本歷史 ${r.spec} 還是待實作`);
+  const done = rows.find((r) => /<span class="tag[^"]*">已實作<\/span>/.test(historyRowOf(r.spec)));
+  assert.equal(done.game, VERSION, '版本歷史最新一列已實作的遊戲版本跟 js/version.js 不同');
   assert.equal(footer().spec, meta('規格版本'), '頁尾的規格版本跟頂部不同');
+});
+
+// ============================================================ 規格 3.2.0（US-010）：天空改成卡通風格，取代照片天空
+
+// AC1：11.2 的 3D 場景寫明卡通天空與標準、本文不再寫照片天空；各賽道的天空列滿 tracks.js 每一條，時段天氣跟 6.2 的主題一致
+test('spec_cartoon_sky_standard', () => {
+  const s112 = section('11.2');
+  const at = s112.indexOf('<li><strong>3D 場景</strong>');
+  assert.ok(at >= 0, '11.2 沒有「3D 場景」');
+  const scene = text(s112.slice(at, s112.indexOf('<li><strong>卡丁車</strong>')));
+  assert.ok(scene.includes('卡通天空'), '3D 場景沒寫卡通天空');
+  assert.ok(!text(body).includes('照片天空'), '本文還寫「照片天空」');
+  for (const w of ['看不出是照片', '飽和、乾淨的漸層', '圓潤、成團', '兩到三階明暗', '每個主題一張', '陰影倒向太陽的反方向', '霧和遠景的顏色跟天空的地平線同色', '整體明亮鮮豔', '看得清楚路面、路邊與車']) {
+    assert.ok(scene.includes(w), `3D 場景的天空標準沒寫「${w}」`);
+  }
+  const rows = [...s112.matchAll(/<tr><td>(.*?)<\/td><td>(.*?)<\/td><td>(.*?)<\/td><\/tr>/g)].map((m) => m.slice(1).map(text));
+  assert.deepEqual(rows.map((r) => r[0]).sort(), TRACKS.map((t) => t.name).sort(), '各賽道的天空沒有剛好列滿 tracks.js 的賽道');
+  const themes = new Map(trackTable().map((c) => [c[0], c[3]]));
+  for (const [name, when, look] of rows) {
+    const theme = themes.get(name);
+    const word = ['白天', '午後', '傍晚', '清晨', '夜晚', '陰天', '晴天', '火燒雲'].find((w) => theme.includes(w));
+    assert.ok(word && when.includes(word), `${name} 的天空「${when}」跟 6.2 的主題「${theme}」不一致`);
+    assert.ok(look.length > 0, `${name} 沒寫天空的樣子`);
+  }
+});
+
+// AC2：13.11 有卡通天空的驗收標準（風格、主題、太陽、霧、接縫、清晰度），每條都寫怎麼看或怎麼量，量的那幾條有數字門檻
+test('spec_cartoon_sky_acceptance', () => {
+  const items = [...section('13.11').matchAll(/<li><strong>(天空[^<]*)<\/strong>（(怎麼[看量])：([\s\S]*?)<\/li>/g)].map((m) => ({ name: m[1], how: m[2], what: text(m[3]) }));
+  const all = [...section('13.11').matchAll(/<li><strong>天空/g)];
+  assert.equal(items.length, all.length, '13.11 有天空的驗收標準沒寫怎麼看或怎麼量');
+  for (const [name, how, need] of [
+    ['天空風格', '怎麼看', ['漸層', '圓潤成團', '兩到三階明暗', '像照片']],
+    ['天空的主題', '怎麼看', ['時段、天氣、顏色']],
+    ['天空的太陽與陰影', '怎麼量', ['sunDir', '小於 10 度', '太陽的反方向']],
+    ['天空與霧、遠景', '怎麼量', ['horizon', '小於 12', '遠山']],
+    ['天空的接縫', '怎麼量', ['最左與最右', '小於 3']],
+    ['天空下的清晰度', '怎麼看', ['路面', '車', '夜晚、陰天、火山']],
+  ]) {
+    const it = items.find((x) => x.name === name);
+    assert.ok(it, `13.11 沒有「${name}」`);
+    assert.equal(it.how, how, `「${name}」沒寫「${how}」`);
+    for (const w of need) assert.ok(it.what.includes(w), `「${name}」沒寫「${w}」`);
+  }
+});
+
+// AC3：版本歷史有 3.2.0 一列（2026-12-22、遊戲版本 3.1.0），排在所有舊版上面；頂部、頁尾、最上面一列一致
+// 狀態跟著 js/version.js：遊戲還沒到 3.1.0 是「待實作」，到了是「已實作」
+test('spec_version_3_2_0', () => {
+  const top = meta('規格版本');
+  assert.ok(cmpVer(top, '3.2.0') >= 0, `頂部規格版本 ${top} 比 3.2.0 舊`);
+  const rows = historyRows();
+  assert.deepEqual(footer(), { spec: top, date: meta('最後更新') }, '頁尾跟頂部不一致');
+  assert.equal(rows[0].spec, top, '版本歷史最上面一列跟頂部不同');
+  const at = rows.findIndex((r) => r.spec === '3.2.0');
+  assert.ok(at >= 0, '版本歷史沒有 3.2.0 那一列');
+  assert.deepEqual(rows[at], { spec: '3.2.0', date: '2026-12-22', game: '3.1.0' });
+  for (const r of rows.slice(at + 1)) assert.ok(cmpVer('3.2.0', r.spec) > 0, `3.2.0 不比 ${r.spec} 新`);
+  const row = historyRowOf('3.2.0');
+  const status = /<span class="tag[^"]*">([^<]+)<\/span>/.exec(row)[1];
+  assert.equal(status, cmpVer(VERSION, '3.1.0') < 0 ? '待實作' : '已實作', '3.2.0 的狀態跟 js/version.js 對不上');
+  assert.match(row, /<\/td><td>11\.2、13\.11<\/td><td>/, '3.2.0 那一列的章節不是 11.2、13.11');
+  assert.ok(text(row).includes('天空改成卡通風格'), '3.2.0 那一列沒寫「天空改成卡通風格」');
 });
