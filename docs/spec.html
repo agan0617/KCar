@@ -171,7 +171,7 @@ footer{margin-top:48px;color:var(--muted);font-size:13px}
   <h1>KCar 企劃規格</h1>
   <p class="sub">抓進彎時機、控甩尾角度的 3D 卡丁車競速網頁遊戲</p>
   <dl class="meta">
-    <dt>規格版本</dt><dd>3.2.0</dd>
+    <dt>規格版本</dt><dd>3.2.1</dd>
     <dt>對應遊戲版本</dt><dd>3.0.2（<code>js/version.js</code>）</dd>
     <dt>最後更新</dt><dd>2026-12-22</dd>
     <dt>負責人</dt><dd>Ken</dd>
@@ -1484,7 +1484,7 @@ footer{margin-top:48px;color:var(--muted);font-size:13px}
       <li><strong>底色</strong>：顏色飽和、乾淨的漸層，從天頂平順變化到地平線，沒有髒灰的雜色與一圈一圈的色階斷層。</li>
       <li><strong>雲</strong>：圓潤、成團的卡通雲，輪廓清楚，每團有兩到三階明暗（亮面、暗面，或再加一階中間色），亮面朝太陽。沒有照片雲的細碎雲絲與雜點。</li>
       <li><strong>每個主題一張</strong>：照自己的時段與天氣，見下面〈各賽道的天空〉。</li>
-      <li><strong>光線一致</strong>：陰影倒向太陽的反方向；霧和遠景的顏色跟天空的地平線同色，遠山淡進天空、看不到一條硬邊。</li>
+      <li><strong>光線一致</strong>：陰影倒向太陽的反方向；霧的顏色跟天空的地平線同色。遠山的顏色可以跟天空分開，要一眼看得出是山；吃多少霧（被霧色蓋掉多少）由每條賽道自己設定（<code>js/themes.js</code> 的 <code>mountainFog</code>），沒設的賽道遠山淡進天空、看不到一條硬邊。</li>
       <li><strong>明亮好認</strong>：整體明亮鮮豔；夜晚、陰天、火山也看得清楚路面、路邊與車。</li>
       <li><strong>沒有破綻</strong>：轉一整圈看不到接縫，抬頭看天頂沒有擠成一點或拉長的花紋。</li>
     </ul>
@@ -1688,7 +1688,7 @@ footer{margin-top:48px;color:var(--muted);font-size:13px}
   <li><strong>天空風格</strong>（怎麼看：十條賽道各進一次自由練習，在起跑線截圖）：天空是乾淨飽和的漸層，雲圓潤成團、數得出兩到三階明暗，沒有一張看起來像照片。</li>
   <li><strong>天空的主題</strong>（怎麼看：同上的十張截圖，對照 11.2〈各賽道的天空〉）：每條賽道的時段、天氣、顏色都跟表上一致；除了霓虹夜城與天際高架，沒有兩條賽道用同一張天空。</li>
   <li><strong>天空的太陽與陰影</strong>（怎麼量：天空圖最亮處的方位跟 <code>js/themes.js</code> 陽光方向 <code>sunDir</code> 的方位比，夜晚的主題不量）：相差小於 10 度；遊戲裡車子的影子倒向太陽的反方向。</li>
-  <li><strong>天空與霧、遠景</strong>（怎麼量：天空圖地平線的平均顏色跟 <code>js/themes.js</code> 的霧色 <code>horizon</code> 比）：紅、綠、藍平均相差小於 12（滿分 255）；遊戲裡遠山淡進天空，沒有硬邊。</li>
+  <li><strong>天空與霧、遠景</strong>（怎麼量：天空圖地平線的平均顏色跟 <code>js/themes.js</code> 的霧色 <code>horizon</code> 比）：紅、綠、藍平均相差小於 12（滿分 255）。設了 <code>mountainFog</code> 的賽道（目前是櫻花古都，接著是雪國山道）：照遊戲的霧算完後，遠山山腰（山高 35%～65% 那一段的平均）的顏色跟 <code>horizon</code> 相差至少 40（紅、綠、藍各 0～255，算直線距離：三色差的平方相加再開根號）；沒設的賽道：遊戲裡遠山淡進天空，沒有硬邊。</li>
   <li><strong>天空的接縫</strong>（怎麼量：天空圖最左與最右一欄像素比顏色）：平均相差小於 3（滿分 255）；自由練習原地轉一圈，看不到接縫與色階斷層。</li>
   <li><strong>天空下的清晰度</strong>（怎麼看：十條賽道各跑一圈，高畫質與省電各看一次）：畫面明亮鮮豔，路面邊線、護牆、對手的車都一眼看得出來，夜晚、陰天、火山也一樣。</li>
 </ul>
@@ -1707,6 +1707,9 @@ footer{margin-top:48px;color:var(--muted);font-size:13px}
 <div class="table-wrap"><table>
 <thead><tr><th>規格版本</th><th>日期</th><th>遊戲版本</th><th>狀態</th><th>章節</th><th>改了什麼、為什麼</th></tr></thead>
 <tbody>
+<tr><td>3.2.1</td><td>2026-12-22</td><td>3.1.0</td><td><span class="tag warn">待實作</span></td><td>11.2、13.11</td><td>
+  <p><strong>遠山的顏色可以跟天空分開，由每條賽道自己設定</strong>（Ken 2026-12-22 同意）。原本規定遠山一律淡進天空，櫻花古都的遠山因此跟天空、雲混在一起，看不出是山。霧的顏色跟地平線同色照舊；設了 <code>mountainFog</code> 的賽道，遠山山腰的顏色跟地平線相差至少 40，沒設的賽道照舊淡進天空（11.2、13.11）。</p>
+</td></tr>
 <tr><td>3.2.0</td><td>2026-12-22</td><td>3.1.0</td><td><span class="tag warn">待實作</span></td><td>11.2、13.11</td><td>
   <p><strong>天空改成卡通風格</strong>（Ken 2026-12-22：「天空直接改成卡通風格，跟 MK8 一樣」；目標是 Mario Kart 8 那種美術品質）。取代照片天空，也取代 2026-11-17「天空不用改」的決定。11.2 寫明漸層、雲、光線一致、清晰度的標準與各賽道的天空，每個主題維持原本的時段與天氣；13.11 補六條天空的驗收標準。</p>
 </td></tr>
@@ -1764,7 +1767,7 @@ footer{margin-top:48px;color:var(--muted);font-size:13px}
 </table></div>
 </section>
 
-<footer>KCar 企劃規格 · 規格版本 3.2.0（現行）· 2026-12-22</footer>
+<footer>KCar 企劃規格 · 規格版本 3.2.1（現行）· 2026-12-22</footer>
 </main>
 </div>
 </body>
