@@ -39,6 +39,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import common  # noqa: E402
 from common import Builder, box, cone, cylinder, sphere, torus, M  # noqa: E402
+import sakura_kit as SK  # noqa: E402
 
 REPO = os.path.normpath(os.path.join(HERE, '..', '..'))
 OUT = os.path.join(REPO, 'assets_src', 'props')
@@ -452,9 +453,12 @@ def imp(rel, mtx=None, **opt):
     return ob
 
 
+BAKE = False  # 櫻花主題開：程式畫的物件一律把遮蔽烘進頂點色、併成一個材質（sakura_kit.finish）
+
+
 def proc(builder, name='tmp'):
     """程式畫的物件（common.Builder，遊戲座標）。"""
-    ob = builder.build()
+    ob = SK.finish(builder) if BAKE else builder.build()
     ob.name = name
     ob['src'] = '[]'
     return ob
@@ -1247,6 +1251,22 @@ def shrine():
         b.add(box(w + 0.4, 0.2, 0.22), R, M4((0, fl + 0.25, z)))
     for sx in (-1, 1):
         b.add(box(0.24, 0.26, d + 0.4), R, M4((sx * w / 2, fl + ch - 0.35, 0)))
+    # 正面的格子門、兩側的連子窗
+    LT = pmat('JpWindowPaper', '#ffd98f', rough=0.9)
+    for k in range(4):
+        xc = -(w - 2.0) * 3 / 8 + k * (w - 2.0) / 4
+        b.add(box((w - 2.0) / 4 - 0.25, 1.35, 0.05, base=True), LT, M4((xc, fl + 0.95, fz - 0.06)))
+        for j in range(5):
+            b.add(box(0.05, 1.4, 0.07, base=True), DW, M4((xc - 0.62 + j * 0.31, fl + 0.92, fz - 0.03)))
+        for y in (0.9, 1.6, 2.3):
+            b.add(box((w - 2.0) / 4 - 0.1, 0.07, 0.08), DW, M4((xc, fl + y, fz - 0.03)))
+    for sx in (-1, 1):
+        for z in (-fz / 2, fz / 2):
+            b.add(box(0.05, 1.2, 1.9, base=True), LT, M4((sx * (w / 2 - 0.09), fl + 0.9, z)))
+            for j in range(8):
+                b.add(box(0.1, 1.2, 0.08, base=True), DW, M4((sx * (w / 2 - 0.06), fl + 0.9, z - 0.91 + j * 0.26)))
+            for y in (0.85, 2.12):
+                b.add(box(0.2, 0.1, 2.15), R, M4((sx * (w / 2 - 0.05), fl + y, z)))
     # 屋頂：切妻，屋脊沿 x，前坡延伸到向拜（流造）
     rh, bf, bb, th = 3.2, fz + 3.3, fz + 1.2, 0.28
     ry = fl + ch - 0.2
@@ -1255,8 +1275,8 @@ def shrine():
     zk = fz + 2.3
     yk = ry + gable_y(zk, bf, bb, rh, 1.35) - th - 0.05
     for x in (-w / 2, -w / 6, w / 6, w / 2):
-        b.add(cylinder(0.17, yk - 0.75, 10), R, M4((x, 0.75, zk)))
-    b.add(box(w + 0.4, 0.24, 0.22), R, M4((0, yk - 0.2, zk)))
+        b.add(cylinder(0.17, yk - 1.1, 10), R, M4((x, 0.75, zk)))
+    b.add(box(w + 0.4, 0.24, 0.22), R, M4((0, yk - 0.42, zk)))
     # 階梯
     for k in range(5):
         b.add(box(3.2, 0.3, 0.42, base=True), WD, M4((0, 0.75 + k * 0.17 - 0.13, fz + 2.6 - k * 0.38)))
@@ -1283,7 +1303,7 @@ def shrine():
         b.add(cylinder(0.205, 0.12, 8), G, M4((x, ry + rh + 0.45, 0.68), rot=(math.pi / 2, 0, 0)))
     # 注連縄：向拜下垂掛的粗繩＋紙垂＋鈴
     zr = fz + 2.15
-    yr = fl + ch - 0.95
+    yr = yk - 0.75
     xs = np.linspace(-w / 2 + 0.3, w / 2 - 0.3, 13)
     rope = [(x, yr - 0.45 * (1 - (2 * x / (w - 0.6)) ** 2), 0) for x in xs]
     b.add(sweep(rope, 0.34, 0.34), RP, M4((0, 0, zr)))
@@ -1751,32 +1771,20 @@ def theme_beach():
     add('barrel_a', 'deco', 'roadside', D(per_100m=0.5), '木桶', imp(QP + 'Prop_Barrel.gltf'), h=1.0)
 
 
-def sakura_pink_leaves(a):
-    """USN 楓葉貼圖改成櫻花粉：依亮度對應到深粉～淺粉。"""
-    lum = a[:, 0] * 0.3 + a[:, 1] * 0.59 + a[:, 2] * 0.11
-    t = np.clip((lum - lum[a[:, 3] > 0.5].min()) / max(1e-3, np.ptp(lum[a[:, 3] > 0.5])), 0, 1) if (a[:, 3] > 0.5).any() else lum
-    dark = np.array([0.93, 0.55, 0.70])
-    light = np.array([1.0, 0.90, 0.95])
-    a[:, :3] = dark * (1 - t[:, None]) + light * t[:, None]
-    return a
-
-
 def theme_sakura():
+    """2026-12-22 起照 Mario Kart 8 等級重做（US-009）：樹、町家、天守、看台、旗幟、地標在 sakura_kit.py。"""
+    global BAKE
+    BAKE = True
+    kit = sys.modules[__name__]
     rnd = random.Random(3)
-    pinks = [('JpSakuraDeep', '#e9809f'), ('JpSakura', '#f4a0bf'), ('JpSakuraLight', '#f8bcd2'), ('JpSakuraPale', '#fbd3e2')]
-    bark = ('JpSakuraBark', '#5a3d33')
-    add('sakura_a', 'tree', 'roadside', D(per_ha=40), '櫻花樹（寬樹冠）',
-        momiji_like(rnd, 'sakura_a', 7.5, 3.8, pinks, bark, n_limbs=5, n_blob=26, blob_r=(0.9, 1.4)), h=8.5)
-    add('sakura_b', 'tree', 'roadside', D(per_ha=30), '櫻花樹（高）',
-        momiji_like(rnd, 'sakura_b', 9.5, 3.1, pinks, bark, n_limbs=4, n_blob=24, blob_r=(0.9, 1.35), limb_up=(0.7, 1.1)), h=10.5)
-    add('sakura_c', 'tree', 'roadside', D(per_ha=40), '櫻花樹（小、斜）',
-        momiji_like(rnd, 'sakura_c', 5.5, 2.7, pinks, bark, n_limbs=4, n_blob=18, blob_r=(0.75, 1.15), lean=0.5, trunk_r=0.24), h=6.5)
-    add('sakura_d', 'tree', 'roadside', D(per_ha=25), '櫻花樹（葉片貼圖版，USN 楓樹改粉紅；近景用）',
-        imp('quaternius/ultimate-stylized-nature/glTF/MapleTree_2.gltf', img_fn={'MapleTree_Leaves': sakura_pink_leaves}, img_key='sakura', tag='Sakura'), h=8)
-    add('maple_a', 'tree', 'roadside', D(per_ha=15), '紅葉（楓）樹，跟櫻花混著撒',
-        momiji_like(rnd, 'maple_a', 6.5, 3.0, [('JpMapleDeep', '#a8261d'), ('JpMaple', '#d8402a'), ('JpMapleOrange', '#ee7a2c')],
-                    ('JpMapleBark', '#4a3328'), n_limbs=4, n_blob=20, blob_r=(0.8, 1.25), flat=0.7), h=7)
-    add('pine_jp_a', 'tree', 'roadside', D(per_ha=10), '日本黑松（庭園修剪、扁平針葉團）', matsu(rnd), h=8)
+    for S, per, desc in ((SK.sakura_trees(), {'sakura_a': 45, 'sakura_b': 35, 'sakura_c': 45, 'sakura_d': 4}, '櫻花樹'),
+                         (SK.maple_trees(), {'maple_a': 5, 'maple_b': 4, 'maple_c': 4}, '楓樹'),
+                         (SK.pine_trees(), {'pine_jp_a': 6, 'pine_jp_b': 6, 'pine_jp_c': 5}, '庭園松')):
+        for nm, ob in S.items():
+            if nm.endswith('_far'):
+                add(nm, 'tree', 'far', D(per_ha={'櫻花樹': 6, '楓樹': 1, '庭園松': 3}[desc]), desc + '（遠景用，面數少）', ob)
+            else:
+                add(nm, 'tree', 'roadside', D(per_ha=per[nm]), desc + '（蓬鬆樹冠、烘好明暗）', ob)
     add('bamboo_a', 'tree', 'roadside', D(per_ha=30), '竹林一叢（十二根，撒密一點就是竹林）', bamboo(rnd), h=11)
     add('bamboo_b', 'tree', 'roadside', D(per_ha=40), '小竹叢（六根）', bamboo(rnd, n=6, H=(5.5, 7.5), spread=0.8, name='bamboo_b'), h=7.5)
     add('torii_a', 'landmark', 'roadside', D(per_track=4), '鳥居（7 m，參道入口）', torii(7.0, 4.6))
@@ -1785,11 +1793,28 @@ def theme_sakura():
     add('lantern_stone_a', 'deco', 'roadside', D(per_100m=4), '石燈籠（春日型，火袋發光）', stone_lantern_kasuga())
     add('lantern_stone_b', 'deco', 'roadside', D(per_100m=2), '雪見燈籠（三腳、低矮）', stone_lantern_yukimi())
     add('lantern_paper_a', 'deco', 'roadside', D(per_100m=3), '掛紅提燈的木柱（發光）', paper_lantern_post())
-    add('house_a', 'building', 'roadside', D(per_100m=1), '二層町家（格子門面、暖簾）', machiya())
+    for nm, dens, kw in (('house_a', 1, dict(noren=0, sign=0)),
+                         ('house_c', 0.7, dict(w=7.6, wall='#e9c9a0', wood='#43291f', tile='#4f8a86', noren=1, sign=1)),
+                         ('house_d', 0.7, dict(w=6.2, wall='#fff6e8', wood='#7a4630', tile='#7a6a9c', noren=2, sign=2, umbrella=False)),
+                         ('house_e', 0.4, dict(w=8.2, d=7.0, wall='#f6dfc0', wood='#5a382a', tile='#5f7396', noren=3, sign=3, floors=1))):
+        add(nm, 'building', 'roadside', D(per_100m=dens), '町家（格窗、暖簾、招牌、瓦頂）', SK.machiya(kit, nm, **kw), limit=6000)
     add('house_b', 'building', 'roadside', D(per_100m=0.6), '和風平房（緣側、障子、四坡瓦頂）', hiraya())
     add('shrine_a', 'landmark', 'landmark', D(per_track=1), '神社拜殿（銅綠屋頂、千木鰹木、注連縄）', shrine())
     # 2026-11-17 起換成 AI 生成的模型（Ken 要提升模型質感）；程式畫的 pagoda() 留著備用
-    add('pagoda_a', 'landmark', 'landmark', D(per_track=1), '佛塔（遠景地標，AI 生成）', imp('ai_gen/pagoda_s1.glb', maxtex=1024), h=24)
+    add('pagoda_a', 'landmark', 'landmark', D(per_track=1), '佛塔（遠景地標，AI 生成）', imp('ai_gen/pagoda_s1.glb', maxtex=1024), h=24, limit=9000)
+    add('castle_a', 'landmark', 'landmark', D(per_track=1), '天守（石垣、三層、金鯱）', SK.tenshu(kit))
+    add('shiba_a', 'landmark', 'landmark', D(per_track=1), '招福大柴犬（地標，原創造型；模型高 14 m，擺放時放大）', SK.shiba(kit))
+    add('islet_a', 'landmark', 'landmark', D(per_track=1), '河中島（地標的底）', SK.islet())
+    add('gate_start_a', 'trackside', 'track', D(per_track=1), '起點大門（瓦頂、賽事橫幅、起跑燈）', SK.start_gate(kit), limit=5000)
+    add('stand_a', 'trackside', 'track', D(per_track=2), '桟敷看台（動物觀眾）', SK.stand(), limit=9000)
+    add('chochin_a', 'trackside', 'track', D(per_100m=4), '一排提燈（兩柱一繩）', SK.chochin_row('chochin_a'))
+    for i, c in enumerate('abcd'):
+        add(f'nobori_{c}', 'trackside', 'track', D(per_100m=2), '直式旗', SK.nobori(i, f'nobori_{c}'))
+    add('wallpost_a', 'trackside', 'track', D(per_100m=6), '護牆柱（金色寶珠頂）', SK.giboshi())
+    L5 = [(-2.1, 0, 0.62), (-1.0, 0.05, 0.75), (0.1, -0.05, 0.66), (1.2, 0.05, 0.78), (2.2, 0, 0.6)]
+    for nm, cols in (('azalea_a', ('#a81d5c', '#e8468a', '#ff86b4', '#ffd3e4')), ('azalea_b', ('#6b3fb0', '#a070e0', '#cfa6ff', '#f2e4ff')), ('hedge_a', SK.PINE)):
+        add(nm, 'trackside', 'track', D(per_100m=6), '花叢（杜鵑、樹籬）', SK.shrub(nm, 7, L5, cols, 420, 40 if nm != 'hedge_a' else 0))
+    add('planter_a', 'trackside', 'track', D(per_100m=3), '木花台', SK.shrub('planter_a', 8, L5, ('#b0304a', '#f0586a', '#ff9d8a', '#ffe0c8'), 420, 36, box_=(5.4, 1.3)))
     add('bridge_a', 'landmark', 'roadside', D(per_track=1), '朱紅太鼓橋（12 m，裝飾用，車不能走）', taiko_bridge())
     add('rock_a', 'rock', 'roadside', D(per_ha=10), '青苔石', imp('quaternius/ultimate-nature/FBX/Rock_Moss_3.fbx', sat=1.2), h=1.3)
     add('rock_b', 'rock', 'roadside', D(per_ha=8), '庭石（立石）',

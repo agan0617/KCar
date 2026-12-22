@@ -135,6 +135,7 @@ node tools/sim_walls.mjs summit race sc=1  # 完美自動駕駛在哪一段撞�
 - **賽道**由 Blender 腳本 `tools/blender/build_track2.py` 依每條的 `tools/blender/<id>_layout.json` 產生（格式見 [TRACK_V2.md](tools/blender/TRACK_V2.md)、設計守則見 [TRACK_DESIGN.md](tools/blender/TRACK_DESIGN.md)）：逐點路寬與側傾、護牆可有可無、跳台缺口、加速帶、捷徑、立體交叉與高架（自動做橋與橋墩）、隧道、海與熔岩。同一份 layout 同時輸出模型 `assets/<id>.glb`、中心線 `assets/<id>_path.json`（圈數、名次、電腦走線、小地圖）、碰撞 `assets/<id>_col.json`（地面三角形＋護牆線段），三者永遠對得上
 - **物理**用碰撞資料（[js/collision.js](js/collision.js)）：往下找車子高度以下最高的地面（橋上橋下分得開），地面種類決定減速、加速帶、重生；護牆是線段
 - **場景物件庫**：`tools/blender/build_props.py` 把 CC0 素材（Kenney、Quaternius）整理成 `assets_src/props/<主題>.glb`（統一比例、修色、減面），日式物件（櫻花、鳥居、石燈籠、町家、神社）是程式畫的，五重塔是 AI 生成的（Flux 產參考圖、TRELLIS.2 轉 3D，原檔與提示詞放在素材目錄 `ai_gen\`）；產生器依主題撒（同一件物件共用 mesh），車開得到的範圍內的樹、石頭、房子會加碰撞。來源清單見 [assets_src/props/LICENSE.md](assets_src/props/LICENSE.md)
+- **櫻花古都的樣稿場景**：蓬鬆的樹、町家、天守、看台、旗幟、大柴犬地標在 `tools/blender/sakura_kit.py`（明暗烘在頂點色），貼圖由 `tools/art/make_sakura_tex.py` 畫到 `assets_src/tex/`；起點到第一個彎的路邊佈置與賽事字樣護牆寫在 `sakura_layout.json` 的 `dressing`（格式見 [TRACK_V2.md](tools/blender/TRACK_V2.md)）
 - **天空**是程式畫的卡通天空（`assets/sky/`，每個主題一張 4096×2048 的全景圖）：乾淨的漸層、圓潤成團有三階明暗的雲、地平線一圈遠雲，由 [make_sky.py](tools/art/make_sky.py) 產生（種子固定，重跑結果相同，不用任何照片），環境光照用同一張；**地面、路肩、崖壁、橋、木棧道**用 Poly Haven 照片材質處理成的細節紋路（`assets/tex/`）乘上 Blender 算的頂點色（大片深淺、坡度、磨損帶），兩個尺度混合避免看得出重複；路面是 canvas 畫的邊線與虛線疊在柏油照片上。細節紋路由 `tools/art/make_tex.py` 從原檔產生；各主題的天空、霧、燈光在 [js/themes.js](js/themes.js)
 - 算繪：PBR 材質（車身烤漆是透明漆層），Neutral 色調映射，柔和陰影、車底接觸陰影；
   「高畫質」另有泛光（霓虹、熔岩、車燈）、調色與 4 倍 MSAA，「省電」直接畫。設定裡切換，手機跑不順（連續 4 秒低於 40fps）會自動切到省電
@@ -165,6 +166,7 @@ blender -b --factory-startup -P tools/blender/build_props.py -- [主題...]     
 
 ```
 python tools/art/make_sky.py [主題...]
+python -X utf8 tools/art/make_sakura_tex.py                                                      # 櫻花場景的貼圖（字樣、旗幟、花瓣、屋瓦），改完要重產物件庫與賽道
 ```
 
 App 圖示：`blender -b --factory-startup -P tools\blender\render_icon.py -- . icons\icon-512.png`
