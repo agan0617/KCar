@@ -3,75 +3,32 @@
 //   node --test --test-reporter=tap "test/*.test.mjs"
 //   node --test --test-reporter=tap --test-name-pattern="^sky_sun_matches_sundir$" test/sky.test.mjs   （只跑一支）
 //
-// 要 Python（numpy、Pillow）：重跑腳本、把 JPG 解成像素。每支都先確認量的是「腳本畫出來的那張」，不是別的來源的圖。
-import { test, after } from 'node:test';
+// 要 Python（Pillow）把 JPG 解成像素。圖是不是腳本畫出來的那張，由 test/full/sky.test.mjs 重畫全部來比對（較慢，收工時跑）。
+import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { THEMES } from '../js/themes.js';
+import { readPixels } from './sky_pixels.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const PYTHON = process.env.PYTHON || 'python';
 const SCRIPT = join(root, 'tools/art/make_sky.py');
 const SKY = join(root, 'assets/sky');
 const IDS = Object.keys(THEMES);
 const read = (p) => readFileSync(join(root, p), 'utf8').replace(/\r\n/g, '\n');
 
-let tmp = null;
-after(() => { if (tmp) rmSync(tmp, { recursive: true, force: true }); });
-
-// 重跑腳本（只跑一次，全部主題）：不給任何來源圖
-let made = null;
-function regenerate() {
-  if (!made) {
-    tmp = mkdtempSync(join(tmpdir(), 'kcar-sky-'));
-    const r = spawnSync(PYTHON, ['-I', '-X', 'utf8', SCRIPT, '--out', tmp], { cwd: tmp, encoding: 'utf8' });
-    made = { ok: r.status === 0, err: r.error ? String(r.error) : r.stderr };
-  }
-  assert.ok(made.ok, `make_sky.py 沒跑成功：${made.err}`);
-  return tmp;
-}
-
-// 解成 RGB 像素
-function pixels(file) {
-  const code = 'import sys\nfrom PIL import Image\nim=Image.open(sys.argv[1]).convert("RGB")\nsys.stdout.buffer.write(im.width.to_bytes(4,"little")+im.height.to_bytes(4,"little")+im.tobytes())';
-  const r = spawnSync(PYTHON, ['-I', '-c', code, file], { maxBuffer: 1 << 28 });
-  assert.equal(r.status, 0, `讀不到 ${file}：${r.stderr}`);
-  return { w: r.stdout.readUInt32LE(0), h: r.stdout.readUInt32LE(4), d: r.stdout.subarray(8) };
-}
-
-// 遊戲用的那一張；確認跟腳本重跑的結果相同才拿來量
-const checked = new Map();
+// 遊戲用的那一張（全部一次解完，三支測試共用）。跟腳本重跑的結果相不相同由 test/full/sky.test.mjs 檢查
+let skies = null;
 function cartoonSky(id) {
-  if (!checked.has(id)) {
-    const a = pixels(join(SKY, `${id}.jpg`)), b = pixels(join(regenerate(), `${id}.jpg`));
-    assert.deepEqual([a.w, a.h], [b.w, b.h], `${id}.jpg 的大小跟腳本產生的不同`);
-    let sum = 0, max = 0;
-    for (let i = 0; i < a.d.length; i++) { const e = Math.abs(a.d[i] - b.d[i]); sum += e; if (e > max) max = e; }
-    // 同一台機器逐位元相同；留一點餘裕給不同版本的 JPEG 函式庫
-    assert.ok(sum / a.d.length < 0.2 && max <= 24, `${id}.jpg 不是腳本產生的那張（平均差 ${(sum / a.d.length).toFixed(2)}、最大差 ${max}）`);
-    checked.set(id, a);
+  if (!skies) {
+    const px = readPixels(IDS.map((i) => join(SKY, `${i}.jpg`)));
+    skies = new Map(IDS.map((i, k) => [i, px[k]]));
   }
-  return checked.get(id);
+  return skies.get(id);
 }
 
 const hex = (s) => [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16));
-
-// AC1：13 張都由腳本產生、重跑結果相同、不讀照片，單張 300 KB 以內
-test('sky_images_reproducible_from_script', () => {
-  assert.equal(IDS.length, 13);
-  assert.deepEqual(readdirSync(SKY).sort(), IDS.map((id) => `${id}.jpg`).sort(), 'assets/sky 的檔案跟主題對不起來');
-  const src = readFileSync(SCRIPT, 'utf8');
-  assert.ok(!/np\.load|Image\.open|\.hdr|\.exr/i.test(src), '天空腳本還在讀圖檔');
-  for (const id of IDS) {
-    cartoonSky(id);
-    const kb = statSync(join(SKY, `${id}.jpg`)).size / 1024;
-    assert.ok(kb <= 300, `${id}.jpg 有 ${kb.toFixed(0)} KB，超過 300 KB`);
-  }
-});
 
 // AC2：最左與最右一欄平均色差小於 3；天頂那一列顏色一致（不然抬頭會看到放射狀花紋）
 test('sky_edges_wrap_seamlessly', () => {

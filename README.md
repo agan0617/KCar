@@ -183,8 +183,8 @@ node tools/art/sf_server.mjs                                         # 對照圖
 ## 測試
 
 ```
-node --test --test-reporter=tap "test/*.test.mjs"        # 快速（約 30 秒，天空那支要 Python、numpy、Pillow）：每條賽道跑得完、電腦有在跑、同一個種子結果一樣、天空圖跟腳本與主題對得上
-node --test --test-reporter=tap "test/full/*.test.mjs"   # 完整（約 2～3 分鐘）：每條賽道的 layout 檢查、兩個假玩家連線跑完一場
+node --test --test-reporter=tap "test/*.test.mjs"        # 快速（幾秒，天空那支要 Python、Pillow）：每條賽道跑得完、電腦有在跑、同一個種子結果一樣、天空圖的接縫、霧色、太陽方位跟主題對得上
+node --test --test-reporter=tap "test/full/*.test.mjs"   # 完整（約 2～3 分鐘，要 Python、numpy、Pillow）：每條賽道的 layout 檢查、重畫 13 張天空圖跟 assets/sky/ 比對、兩個假玩家連線跑完一場
 ```
 
 測試名只能用英數字與底線、放在最外層（不包 describe），只跑一支用 `--test-name-pattern="^<名稱>$"`。手感與電腦強度的數字（圈速、名次分布）不寫死在測試裡，看 `tools/sim.mjs` 的輸出判斷。
