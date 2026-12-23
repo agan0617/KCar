@@ -14,6 +14,8 @@ const style = (size, fill = '#ffffff', extra = {}) => new TextStyle({
   ...extra,
 });
 
+const POPUP_RISE = 18; // 彈出文字每秒往上飄幾像素
+
 export function fmtTime(t) {
   if (t == null || !isFinite(t)) return '--:--.--';
   const m = Math.floor(t / 60), s = t - m * 60;
@@ -264,11 +266,11 @@ export class Hud {
     this.tPlace.position.set(22 * s, 128 * s);
     this.tPlaceOf.scale.set(s);
     this.boardPos = { x: 12, y: 206 * s, w: 170 * s, row: 24 * s, s };
-    // 下方中央：速度、集氣條
+    // 下方中央：速度、集氣條。速度靠集氣條左端：正中間是自己車尾的號碼牌（起步時最低），不能壓到
     this.tSpeed.scale.set(s);
     this.tKmh.scale.set(s);
-    this.tSpeed.position.set(W / 2 - 14 * s, H - 54 * s);
-    this.tKmh.position.set(W / 2 + 30 * s, H - 62 * s);
+    this.tSpeed.position.set(W / 2 - 130 * s, H - 54 * s);
+    this.tKmh.position.set(W / 2 - 86 * s, H - 62 * s);
     this.gaugePos = { x: W / 2, y: H - 34 * s, w: 300 * s, s };
     this.meterPos = { x: W / 2, y: H - 150 * s, w: 300 * s, s };
     this.tMeter.scale.set(s);
@@ -304,6 +306,7 @@ export class Hud {
   setRaceVisible(v, touch) {
     this.race.visible = v;
     this.touchLayer.visible = v && touch;
+    if (!v) this.lines.clear(); // 速度線只在 updateRace 重畫，HUD 收起來時要自己清
     if (!v && this.releaseAllTouch) this.releaseAllTouch();
   }
 
@@ -439,7 +442,7 @@ export class Hud {
       const a = p.t < 0.12 ? p.t / 0.12 : 1 - Math.max(0, (p.t - p.life + 0.3) / 0.3);
       p.o.alpha = Math.max(0, a);
       p.o.scale.set(s * (p.t < 0.12 ? 1.4 - p.t / 0.12 * 0.4 : 1));
-      p.o.y = p.y - p.t * 18;
+      p.o.y = p.y - p.t * POPUP_RISE;
       if (p.t >= p.life) { p.o.destroy(); this.popups.splice(i, 1); }
     }
   }
@@ -447,12 +450,33 @@ export class Hud {
   popup(text, color = '#ffffff', size = 44, life = 1.0, dy = 0) {
     const o = new Text({ text, style: style(size, color) });
     o.anchor.set(0.5);
-    const y = this.H * 0.3 + dy * this.scale;
-    o.position.set(this.W / 2, y);
-    this.race.addChild(o);
     // 同一位置只留最新的
     for (const p of this.popups) if (p.dy === dy) p.t = Math.max(p.t, p.life - 0.15);
-    this.popups.push({ o, t: 0, life, y, dy });
+    const y = this.popupY(size, life, dy);
+    o.position.set(this.W / 2, y);
+    this.race.addChild(o);
+    this.popups.push({ o, t: 0, life, y, dy, size });
+  }
+
+  /**
+   * 新的彈出文字放哪個高度：平常就是該類型的高度（dy）；跟還在畫面上的別類文字會疊到，就往旁邊讓開
+   * （該在上面的往上、該在下面的往下，上面放不下才改往下）。大家飄上去的速度一樣，出現時不疊就一路不疊。
+   */
+  popupY(size, life, dy) {
+    const s = this.scale, base = this.H * 0.3 + dy * s;
+    const others = this.popups.filter((p) => p.dy !== dy).map((p) => ({ y: p.y - p.t * POPUP_RISE, size: p.size, dy: p.dy }));
+    const gapTo = (p) => (size + p.size) / 2 * 1.45 * s; // 字高的一半相加，多留的是描邊與剛出現時放大的份
+    const place = (dir) => {
+      let y = base;
+      for (const p of others.sort((a, b) => dir * (a.y - b.y))) {
+        if (Math.abs(y - p.y) < gapTo(p)) y = p.y + dir * gapTo(p);
+      }
+      return y;
+    };
+    const hit = others.find((p) => Math.abs(base - p.y) < gapTo(p));
+    if (!hit) return base;
+    const up = dy < hit.dy ? place(-1) : null;
+    return up != null && up - life * POPUP_RISE - size * 0.6 * s > 0 ? up : place(1);
   }
 
   countdown(text, color = '#ffd23f') {

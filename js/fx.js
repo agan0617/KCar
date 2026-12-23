@@ -139,6 +139,8 @@ export class Wind {
     scene.add(this.lines);
   }
 
+  hide() { this.lines.visible = false; }
+
   update(dt, k, intensity) {
     const fx = Math.sin(k.phi), fz = Math.cos(k.phi);
     const rx = -fz, rz = fx;
