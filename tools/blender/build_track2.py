@@ -2745,6 +2745,82 @@ RIDGES = {
 }
 
 
+def split_foot(vs, cs, fs, us, g, sand):
+    """沿 g(u, w)＝0 這條平滑的線把山腳切成沙灘（g<0）與草地兩塊，交界兩側各用各的顏色，不會漸層糊掉。
+    切點都落在原本的三角形面上，山的形狀不變；線在一格裡再細分，看起來才圓。回傳 (頂點, 面, 每個面角的顏色)。"""
+    vs, out, cols, cut, SUB = list(vs), [], [], {}, 3
+    mix = lambda A, wt: tuple(sum(a[k] * w for a, w in zip(A, wt)) for k in range(len(A[0])))  # noqa: E731
+    gv = [g(*p) for p in us]
+
+    def add(idx, col):
+        out.append(tuple(idx))
+        cols.append(col)
+
+    def crossing(a, b):
+        """交界線跟格線 a-b 的交點（相鄰兩格共用同一點）：(頂點編號, u, w)"""
+        k = (min(a, b), max(a, b))
+        if k not in cut:
+            a, b = k
+            lo, hi = 0.0, 1.0
+            for _ in range(20):
+                t = (lo + hi) / 2
+                q = mix((us[a], us[b]), (1 - t, t))
+                lo, hi = (t, hi) if (g(*q) < 0) == (gv[a] < 0) else (lo, t)
+            t = max(0.03, min(0.97, lo))
+            vs.append(mix((vs[a], vs[b]), (1 - t, t)))
+            cut[k] = (len(vs) - 1, *mix((us[a], us[b]), (1 - t, t)))
+        return cut[k]
+    for f in fs:
+        if len({gv[i] < 0 for i in f}) == 1:
+            add(f, [sand[i] if gv[i] < 0 else cs[i] for i in f])
+            continue
+        for tri in ((f[0], f[1], f[2]), (f[0], f[2], f[3])):
+            low = [i for i in tri if gv[i] < 0]
+            if len(low) in (0, 3):
+                add(tri, [sand[i] if low else cs[i] for i in tri])
+                continue
+            one = low[0] if len(low) == 1 else next(i for i in tri if gv[i] >= 0)  # 自己在一側的那個角
+            j = tri.index(one)
+            b, c = tri[(j + 1) % 3], tri[(j + 2) % 3]
+            P, Q = crossing(one, b), crossing(one, c)
+            (x0, z0), (x1, z1), (x2, z2) = us[one], us[b], us[c]
+            det = (z1 - z2) * (x0 - x2) + (x2 - x1) * (z0 - z2)
+
+            def bary(u, w):
+                r = ((z1 - z2) * (u - x2) + (x2 - x1) * (w - z2)) / det
+                q = ((z2 - z0) * (u - x2) + (x0 - x2) * (w - z2)) / det
+                return r, q, 1 - r - q
+            line = [(P[0], bary(*P[1:]))]
+            for k in range(1, SUB):  # 弦上的點沿梯度推回真正的線上，不推出三角形
+                u, w = mix((P[1:], Q[1:]), (1 - k / SUB, k / SUB))
+                for _ in range(4):
+                    e = 1e-3
+                    gu, gw = (g(u + e, w) - g(u - e, w)) / (2 * e), (g(u, w + e) - g(u, w - e)) / (2 * e)
+                    d = g(u, w) / max(1e-6, gu * gu + gw * gw)
+                    u2, w2 = u - d * gu, w - d * gw
+                    if min(bary(u2, w2)) < 0.03:
+                        break
+                    u, w = u2, w2
+                wt = bary(u, w)
+                vs.append(mix((vs[one], vs[b], vs[c]), wt))
+                line.append((len(vs) - 1, wt))
+            line.append((Q[0], bary(*Q[1:])))
+            T = (one, b, c)
+            grass_c = [mix([cs[i] for i in T], wt) for _, wt in line]
+            sand_c = [mix([sand[i] for i in T], wt) for _, wt in line]
+            solo, rest = (sand, grass_c) if gv[one] < 0 else (cs, sand_c)
+            mine, far = (sand_c, cs) if gv[one] < 0 else (grass_c, sand)
+            n = len(line) - 1
+            for k in range(n):
+                add((one, line[k][0], line[k + 1][0]), [solo[one], mine[k], mine[k + 1]])
+            h = n // 2 + 1
+            for k in range(n):  # 另一側的四邊形：前半接 b、後半接 c
+                e = b if k < h else c
+                add((line[k][0], e, line[k + 1][0]), [rest[k], far[e], rest[k + 1]])
+            add((line[h][0], b, c), [rest[h], far[b], far[c]])
+    return vs, out, cols
+
+
 def ridge_mesh(name, seed, W, D, H_, cols, nx=44, nz=22, foot=None):
     """一座寬厚圓潤的山：主峰加幾個矮的圓丘，用平滑的最大值融成一體；cols＝(山腳, 山腰, 山頂, 色塊)，
     foot＝海面上一圈沙灘的顏色。
@@ -2756,18 +2832,21 @@ def ridge_mesh(name, seed, W, D, H_, cols, nx=44, nz=22, foot=None):
     domes = [(fl * jit(c, 0.03), jit(w0, 0.05), jit(a, 0.04) if a < 1 else 1.0, su, sw) for c, w0, a, su, sw in (  # 圓丘：位置、高度、半徑
         (-0.12, 0.0, 1.0, 0.56, 0.98), (-0.64, 0.10, 0.68, 0.35, 0.84), (0.44, -0.08, 0.80, 0.40, 0.90), (0.76, 0.12, 0.54, 0.23, 0.74))]
 
-    def h(u, w):  # u、w：-1～1
+    def dome(u, w):  # u、w：-1～1；只有圓丘、沒有細碎起伏
         s = 0.0
         for c, w0, a, su, sw in domes:
             q = 1 - ((u - c) / su) ** 2 - ((w - w0) / sw) ** 2
             if q > 0:
                 s += (a * q ** 1.6) ** 6
-        y = s ** (1 / 6)
+        return s ** (1 / 6)
+
+    def h(u, w):
+        y = dome(u, w)
         fold = noise.noise(Vector((u * 5.5, w * 3.2, off)))            # 緩的山坳
         lump = noise.noise(Vector((u * 13, w * 8, off + 7)))           # 樹林一團一團的起伏
         return max(0.0, y * (1 + 0.10 * fold + 0.05 * lump))
     lo, mid, top, pink = cols
-    vs, cs = [], []
+    vs, cs, us, sand = [], [], [], []
     for a in range(nx + 1):
         for b in range(nz + 1):
             u, w = -1 + 2 * a / nx, -1 + 2 * b / nz
@@ -2780,9 +2859,9 @@ def ridge_mesh(name, seed, W, D, H_, cols, nx=44, nz=22, foot=None):
             k = noise.noise(Vector((u * 7, w * 5, off + 31)))
             if k > 0.17 and 0.04 < t < 0.85:
                 c = lerp3(c, pink, min(0.8, (k - 0.17) * 6))
-            if foot and t * H_ < 20:  # 山腳在 y -12，海面在 -0.6
-                c = foot
             f = max(0.78, min(1.12, 1.0 - lap * 6))
+            us.append((u, w))
+            sand.append(tuple(min(1.0, q * f) for q in foot or c))
             cs.append(tuple(min(1.0, q * f) for q in c))
     fs = []
     for a in range(nx):
@@ -2794,13 +2873,17 @@ def ridge_mesh(name, seed, W, D, H_, cols, nx=44, nz=22, foot=None):
     keep = sorted({i for q in fs for i in q})
     at_ = {i: k for k, i in enumerate(keep)}
     vs, cs, fs = [vs[i] for i in keep], [cs[i] for i in keep], [tuple(at_[i] for i in q) for q in fs]
+    if foot:  # 沙灘頂端高 15～31 公尺，沿著山腳緩緩起伏成圓弧（山腳在 y -12，海面在 -0.6）
+        def shore(u, w):
+            return dome(u, w) - (23 + max(-8, min(8, 18 * noise.noise(Vector((u * 6, w * 4, off + 53)))))) / H_
+        vs, fs, corner = split_foot(vs, cs, fs, [us[i] for i in keep], shore, [sand[i] for i in keep])
     me = bpy.data.meshes.new(name)
     me.from_pydata([B(p) for p in vs], [], fs)
     m = bpy.data.materials.get('MountainForest') or mat('MountainForest', '#ffffff', rough=1.0)
     me.materials.append(m)
     me.polygons.foreach_set('use_smooth', [True] * len(fs))
-    at = me.color_attributes.new('Col', 'BYTE_COLOR', 'POINT')
-    for k, c in enumerate(cs):
+    at = me.color_attributes.new('Col', 'BYTE_COLOR', 'CORNER' if foot else 'POINT')
+    for k, c in enumerate([c for f in corner for c in f] if foot else cs):
         at.data[k].color_srgb = (*c, 1.0)
     me.color_attributes.active_color = at
     me.update()
