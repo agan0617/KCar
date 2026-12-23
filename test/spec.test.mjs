@@ -128,8 +128,10 @@ test('spec_drift_release_ends_drift', () => {
 });
 
 const NOT_TAKEN = '—（不走，7.5）';
+const signed = (s) => Number(s.replace('−', '-')); // 規格的負號是「−」
 
 // AC4：7.2 的 d 取 tracks.js 的 ai（沒寫＝星等），實際值表列滿每一條賽道，數字等於 race.js 的 rivalSkill
+// 3.2.5 起表上的極速倍率已經加上「極速調整值」。程式還沒加調整值，所以先減掉再跟 rivalSkill 比；程式加了以後改成直接比
 test('spec_ai_strength_table_matches_rivalSkill', () => {
   const s = section('7.2');
   assert.ok(/<code>ai<\/code>/.test(s) && text(s).includes('沒寫＝星等'), '7.2 沒寫明 d 取 tracks.js 的 ai（沒寫＝星等）');
@@ -144,11 +146,13 @@ test('spec_ai_strength_table_matches_rivalSkill', () => {
   for (const [, name, d, cellsRaw] of rows) {
     const meta = TRACKS.find((m) => m.name === name);
     assert.equal(Number(d), aiLevel(meta), `${name} 的 d 跟 aiLevel 不同`);
-    const cells = cellsRaw.split('</td><td>');
+    const [adjCell, ...cells] = cellsRaw.split('</td><td>');
     assert.equal(cells.length, 6, `${name} 的欄數不對`);
+    const adj = signed(adjCell);
+    assert.ok(Number.isFinite(adj), `${name} 的極速調整值不是數字：${adjCell}`);
     const sk = [0, 1, 2].map((i) => rivalSkill(aiLevel(meta), i));
     const cols = [
-      ['極速倍率', (k) => k.speed], ['甩尾率', (k) => k.drift], ['控角率', (k) => k.angle],
+      ['極速倍率', (k) => k.speed + adj], ['甩尾率', (k) => k.drift], ['控角率', (k) => k.angle],
       ['氮氣率', (k) => k.nitro], ['走線準度', (k) => k.line], ['捷徑率', (k) => Math.max(0, k.line - 0.6) * 2],
     ];
     cols.forEach(([label, f], c) => {
@@ -743,6 +747,7 @@ test('spec_stuck_and_volcano_win_limits', () => {
     'node tools/sim.mjs race beach volcano 200', '「普通」自動駕駛拿第 1 的場次過半',
     '熔岩火山（★5）上「普通」自動駕駛拿第 1 不超過四成（200 場 80 場以內）',
     '7.5 列的三條不走', '雲海絕嶺（★5）走捷徑的比例明顯高於椰林海灘（★1）',
+    'node tools/sim.mjs race beach volcano 200 adj=1',
   ], '13.7 ');
   assert.ok(!s137.includes('拿不到第 1'), '13.7 還寫火山「普通」拿不到第 1');
 });
@@ -840,7 +845,7 @@ test('spec_bot_turnaround_and_time_limit', () => {
   assert.ok(!s137.includes('卡住 3 秒內會自己重生'), '13.7 還寫不分掉頭、3 秒內一律重生');
 });
 
-// AC2：13.6 每條賽道都有卡住上限（每幾場幾次跟 200 場的總數要算得起來）；跳台掉進缺口 1% 以內，標出兩個待修的跳台
+// AC2：13.6 每條賽道都有卡住上限（每幾場幾次跟 200 場的總數要算得起來）；跳台掉進缺口 1% 以內（3.2.5 起沒有待修的跳台）
 test('spec_stuck_limits_all_tracks_and_jump_rate', () => {
   const s = text(section('13.6'));
   has(s, ['電腦車手在每條賽道都跑得完，而且很少卡住', '7.7 的 3 秒與 8 秒兩種都算'], '13.6 ');
@@ -859,24 +864,15 @@ test('spec_stuck_limits_all_tracks_and_jump_rate', () => {
     '掉進缺口的比例在 1% 以內', '比例＝掉進次數 ÷ 印出的飛越次數', '每個跳台分開算，「完美」「普通」也分開算、各 200 場',
   ], '13.6 ');
   assert.ok(!s.includes('標準待定'), '13.6 還有「標準待定」');
-  const fix = /【待修：([^】]+)】/.exec(s);
-  assert.ok(fix, '13.6 沒標出待修的跳台');
-  // 待修跳台的沿線位置跟賽道資料的缺口起點對得上（賽道、第幾個跳台、規格的寫法）
-  for (const [id, nth, label] of [['alpine', 2, '雪峰速降第 2 個'], ['coast', 1, '斷崖海岸']]) {
-    const m = new RegExp(`${label}（沿線約 (\\d+) 公尺）`).exec(fix[1]);
-    assert.ok(m, `13.6 待修的跳台沒寫${label}與沿線位置`);
-    const tr = new Track(readTrackData(root, id));
-    const starts = [...tr.gap.keys()].filter((i) => tr.gap[i] && !tr.gap[(i + tr.n - 1) % tr.n]).map((i) => i * tr.step);
-    assert.ok(Math.abs(starts[nth - 1] - Number(m[1])) <= 5, `${label}寫沿線 ${m[1]} 公尺，賽道資料是 ${starts[nth - 1]}`);
-  }
+  assert.ok(!s.includes('待修'), '13.6 還有標待修的跳台');
 });
 
 // AC3：6.2 參考圈速＝QA 實測各圈（最快一圈捨去小數、最慢一圈進位），寫明量的遊戲版本；第 1 章的圈速範圍＝6.2 的最小到最大
 // 之後重量圈速：把 LAPS 與 LAPS_GAME 換成新的實測值
-const LAPS_GAME = '3.2.1';
+const LAPS_GAME = '3.2.3';
 const LAPS = {
-  beach: [47.1, 42.7, 44.7], sakura: [45.0, 42.5, 38.0], snow: [48.7, 49.7, 46.3], city: [48.7, 46.5, 45.0], volcano: [57.7, 53.3, 52.3],
-  coast: [72.5, 74.2], canyon: [90.2, 86.8], skyway: [84.2, 81.8], alpine: [109.3, 98.6], summit: [104.6, 101.1],
+  beach: [44.9, 42.4, 40.2], sakura: [45.0, 39.7, 45.1], snow: [52.3, 52.6, 48.7], city: [47.6, 46.2, 47.3], volcano: [54.4, 50.7, 50.4],
+  coast: [71.8, 70.2], canyon: [86.8, 86.7], skyway: [83.4, 82.0], alpine: [101.0, 99.2], summit: [104.4, 102.9],
 };
 test('spec_reference_lap_times_measured', () => {
   const rows = trackTable();
@@ -942,4 +938,127 @@ test('spec_3_2_4_implemented_in_3_2_2', () => {
   const row = historyRowOf('3.2.4');
   assert.match(row, /<span class="tag ok">已實作<\/span>/, '3.2.4 的狀態不是「已實作」');
   assert.doesNotMatch(row, /<span class="tag[^"]*">待實作<\/span>/, '3.2.4 那一列還標「待實作」');
+});
+
+// ============================================================ 規格 3.2.5（US-028）：電腦修方向、進捷徑、極速調整值
+const rowOf = (num, name) => {
+  const m = new RegExp(`<tr><td>${name}</td><td>(.*?)</td></tr>`).exec(section(num));
+  assert.ok(m, `${num} 找不到「${name}」這一列`);
+  return text(m[1]);
+};
+
+// AC1：7.3 提早放開方向鍵的算法與兩種使用路段、捷徑上不甩尾又超速才放油門；7.5 入口繼續甩與主動甩的條件
+test('spec_bot_early_release_and_shortcut_drift', async (t) => {
+  await t.test('early_release', () => {
+    const s = rowOf('7.3', '提早放開方向鍵');
+    has(s, [
+      '差 0.04 rad 以內就先放開', '會轉過頭超過 0.04 rad 就按反方向',
+      `最後方向＝車頭方向 ＋ 車頭轉速 ÷ ${P.yawResp}（yawResp）＋ 車頭轉速目標（4.3）÷ ${P.steerResponse}（steerResponse）`,
+      '① 前方 300 公尺內有跳台缺口', '② 決定走捷徑起（7.5，入口前 45～90 公尺），到離開捷徑為止', '其他路段照現在的路線方向修',
+      '空中、甩尾中、回正中（4.6）、車速 3 m/s 以下不用這個算法', '走線準度造成的週期擺動照加',
+    ], '7.3 提早放開方向鍵');
+  });
+  await t.test('throttle_on_shortcut', () => {
+    const s = rowOf('7.3', '油門');
+    has(s, ['一律按油門，含甩尾中', '只有在捷徑上不甩尾、又超過安全車速（7.5）時才放開'], '7.3 油門');
+    has(rowOf('7.3', '放開甩尾'), ['走捷徑時改照 7.5'], '7.3 放開甩尾');
+    const s75 = text(section('7.5'));
+    has(s75, ['不甩尾時超過就放油門'], '7.5 ');
+    assert.ok(!s75.includes('，超過就放油門'), '7.5 還寫不分甩尾、超速就放油門');
+  });
+  await t.test('drift_into_shortcut', () => {
+    const items = [...section('7.5').matchAll(/<li>(.*?)<\/li>/g)].map((m) => text(m[1]));
+    const find = (head) => { const s = items.find((x) => x.startsWith(head)); assert.ok(s, `7.5 沒有「${head}」開頭的一條`); return s; };
+    has(find('決定走時，離入口 30 公尺起改瞄捷徑上的點'), ['路線方向跟捷徑方向差多少', '離車最近的點再往前 12 公尺'], '7.5 方向差');
+    has(find('正在甩尾就繼續甩'), ['直到路線方向對準捷徑才放開', '往彎內還差不到 0.2 rad（約 11°）', '已經轉過頭，就放開'], '7.5 繼續甩');
+    has(find('主動甩'), [
+      '離入口 30 公尺起、到開上捷徑（離捷徑路線 6 公尺內）之前', '沒在甩尾、車速 > 18 m/s、方向差 > 0.6 rad（約 34°）',
+      '不看甩尾率，也不顧甜蜜區間', '櫻花古都不用這一條', '甩尾率設成 0 時', '也不用',
+    ], '7.5 主動甩');
+    for (const [rad, deg] of [[0.2, 11], [0.6, 34]]) assert.equal(Math.round(rad / DEG), deg, `${rad} rad 換算的度數不對`);
+    assert.ok(!items.some((s) => s.includes('收掉甩尾')), '7.5 還寫進捷徑前收掉甩尾');
+  });
+});
+
+// AC2：7.2 的公式含極速調整值；每條賽道的調整值是核准的數字，極速倍率＝0.905 ＋ 0.09t − 0.015i ＋ 調整值
+const SPEED_ADJ = {
+  beach: -0.012, sakura: 0, coast: -0.008, snow: -0.025, canyon: -0.018, city: -0.005, skyway: -0.003, alpine: -0.038, volcano: -0.037, summit: 0,
+};
+test('spec_speed_adjust_column_matches_formula', () => {
+  const s = section('7.2');
+  has(text(s), [
+    '0.905 ＋ 0.09t − 0.015i ＋ 賽道的極速調整值', '每條賽道一個數字，三位對手都加同一個，負的就是變慢', '只影響電腦車的極速',
+    '玩家的車、代駕車（7.8）與完賽後的 0.85 倍都不套用', '追趕機制（7.4）的加減算在調整後的倍率上',
+  ], '7.2 ');
+  assert.ok(s.includes('<th>賽道（d）</th><th>極速調整值</th><th>極速倍率</th>'), '7.2 實際值表沒有「極速調整值」欄');
+  const rows = [...s.matchAll(/<tr><td>([^（<]+)（([\d.]+)）<\/td><td>(.*?)<\/td><\/tr>/g)];
+  assert.equal(rows.length, TRACKS.length, '7.2 實際值表的列數跟 tracks.js 不同');
+  for (const { id, name } of TRACKS) {
+    const [, , d, cells] = rows.find((r) => r[1] === name) ?? assert.fail(`7.2 沒有${name}`);
+    const [adj, speed] = cells.split('</td><td>');
+    assert.equal(signed(adj), SPEED_ADJ[id], `${name}的極速調整值不對`);
+    const shown = speed.split('／');
+    assert.equal(shown.length, 3, `${name}的極速倍率要寫三個數`);
+    shown.forEach((v, i) => {
+      const want = 0.905 + 0.09 * (Number(d) - 1) / 4 - 0.015 * i + SPEED_ADJ[id];
+      assert.ok(Math.abs(Number(v) - want) <= 0.0005 + 1e-9, `${name}極速倍率第 ${i + 1} 位：規格寫 ${v}，公式加調整值是 ${want}`);
+    });
+  }
+});
+
+// AC3：圈速以遊戲 3.2.3（或之後重量的版本）量；6.2 等於 LAPS 的範圍，第 1 章的圈速範圍等於 6.2 的最小到最大，一場的時間也對得上
+test('spec_lap_times_since_3_2_3', () => {
+  const ver = /目前的數字以遊戲 ([\d.]+) 量/.exec(text(section('6.2')))?.[1];
+  assert.ok(ver && cmpVer(ver, '3.2.3') >= 0, `6.2 的圈速以遊戲 ${ver} 量，比 3.2.3 舊`);
+  const cell = text(/<tr><th>一場多長<\/th><td>(.*?)<\/td><\/tr>/.exec(body)[1]);
+  const rows = trackTable();
+  for (const [laps, label] of [[3, '短賽道'], [2, '長賽道']]) {
+    const group = TRACKS.filter((x) => x.laps === laps);
+    const ranges = group.map(({ id, name }) => {
+      const r = rows.find((x) => x[1] === id)[11].split('～').map(Number);
+      assert.deepEqual(r, [Math.floor(Math.min(...LAPS[id])), Math.ceil(Math.max(...LAPS[id]))], `6.2 ${name}的參考圈速跟實測不同`);
+      return r;
+    });
+    const m = new RegExp(`${label}一圈約 (\\d+)～(\\d+) 秒、一場約 ([\\d.]+)～([\\d.]+) 分鐘`).exec(cell);
+    assert.ok(m, `第 1 章沒寫${label}的圈速與一場時間：${cell}`);
+    assert.deepEqual([Number(m[1]), Number(m[2])], [Math.min(...ranges.map((r) => r[0])), Math.max(...ranges.map((r) => r[1]))], `第 1 章${label}的圈速範圍跟 6.2 不同`);
+    const total = group.map(({ id }) => LAPS[id].reduce((a, b) => a + b) / 60);
+    assert.ok(Math.min(...total) >= Number(m[3]) - 0.25 && Math.max(...total) <= Number(m[4]) + 0.25, `第 1 章${label}一場的時間跟實測 ${total.map((x) => x.toFixed(2))} 分鐘對不上`);
+  }
+});
+
+// AC4：13.6 沒有待修、待確認的標記，椰林海灘與櫻花古都的上限定案；甩尾時機比多場平均、只列兩條賽道；13.7 用 adj=1 量
+test('spec_jump_stuck_timing_and_win_rate_rules', () => {
+  const s = text(section('13.6'));
+  for (const w of ['待修', '待確認', '捷徑查完再定']) assert.ok(!s.includes(w), `13.6 還有「${w}」`);
+  assert.match(s, /椰林海灘、櫻花古都：各 200 場，平均每 5 場不超過 1 次（200 場 40 次以內）。(?!【)/, '13.6 椰林海灘與櫻花古都的上限還標暫定');
+  has(s, [
+    '圈速落在 6.2 參考圈速附近，且比「不甩尾」快', '比多場平均，不用單獨一場判定',
+    '早 15 公尺、早 8 公尺、準時、晚 6 公尺、晚 12 公尺五種，每種至少 50 場', '橫向位置 ±2 公尺、走線 ±1 公尺、起跑車速 0～3 m/s',
+    '五種時機用同一組起跑條件', '斷崖海岸：準時最快。', '熔岩火山：準時比兩種太早都快，而且不比兩種太晚慢', '95% 誤差範圍內',
+    '其他八條還沒用這個方法量過，不列標準',
+  ], '13.6 ');
+  assert.equal(TRACKS.length - 2, 8, '賽道數變了，13.6「其他八條」要跟著改');
+  assert.ok(!s.includes('時機太早或太晚」都快'), '13.6 還寫每條賽道都要準時最快');
+  has(text(section('13.7')), [
+    'node tools/sim.mjs race beach volcano 200 adj=1', '讓模擬玩家的極速也加上同一條賽道的極速調整值（7.2）', '這一條只判過不過，場數不代表真人的難度',
+  ], '13.7 ');
+});
+
+// AC5：版本歷史有 3.2.5 一列（2026-12-23、遊戲版本 3.2.3），狀態跟著 js/version.js；頂部、頁尾、最上面一列一致
+test('spec_version_3_2_5', () => {
+  const top = meta('規格版本');
+  assert.ok(cmpVer(top, '3.2.5') >= 0, `頂部規格版本 ${top} 比 3.2.5 舊`);
+  const rows = historyRows();
+  assert.deepEqual(footer(), { spec: top, date: meta('最後更新') }, '頁尾跟頂部不一致');
+  assert.equal(rows[0].spec, top, '版本歷史最上面一列跟頂部不同');
+  const at = rows.findIndex((r) => r.spec === '3.2.5');
+  assert.ok(at >= 0, '版本歷史沒有 3.2.5 那一列');
+  assert.deepEqual(rows[at], { spec: '3.2.5', date: '2026-12-23', game: '3.2.3' });
+  for (const r of rows.slice(at + 1)) assert.ok(cmpVer('3.2.5', r.spec) > 0, `3.2.5 不比 ${r.spec} 新`);
+  const row = historyRowOf('3.2.5');
+  const status = /<span class="tag[^"]*">([^<]+)<\/span>/.exec(row)?.[1];
+  assert.equal(status, cmpVer(VERSION, '3.2.3') < 0 ? '待實作' : '已實作', '3.2.5 的狀態跟 js/version.js 對不上');
+  assert.match(row, /<\/td><td>1、6\.2、7\.2、7\.3、7\.5、7\.7、13\.6、13\.7<\/td><td>/, '3.2.5 那一列的章節不對');
+  has(text(row), ['電腦車手不再掉下跳台、捷徑走得完，極速調低維持難度', '櫻花古都不主動甩'], '3.2.5 那一列');
 });

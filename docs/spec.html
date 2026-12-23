@@ -171,7 +171,7 @@ footer{margin-top:48px;color:var(--muted);font-size:13px}
   <h1>KCar 企劃規格</h1>
   <p class="sub">抓進彎時機、控甩尾角度的 3D 卡丁車競速網頁遊戲</p>
   <dl class="meta">
-    <dt>規格版本</dt><dd>3.2.4</dd>
+    <dt>規格版本</dt><dd>3.2.5</dd>
     <dt>對應遊戲版本</dt><dd>3.2.2（<code>js/version.js</code>）</dd>
     <dt>最後更新</dt><dd>2026-12-23</dd>
     <dt>負責人</dt><dd>Ken</dd>
@@ -220,7 +220,7 @@ footer{margin-top:48px;color:var(--muted);font-size:13px}
   </ul>
 </td></tr>
 <tr><th>內容量</th><td>10 條賽道（難度 ★1～★5）、4 種模式（競賽、計時賽、自由練習、多人連線）</td></tr>
-<tr><th>一場多長</th><td>競賽與計時賽的圈數照賽道設定（6.1）：5 條短賽道一圈約 1.7～2.2 公里、跑 3 圈；5 條長賽道一圈約 3.1～4.4 公里、跑 2 圈。技巧熟練時，短賽道一圈約 38～58 秒、一場約 2～3 分鐘；長賽道一圈約 72～110 秒、一場約 2.5～4 分鐘（都要再加 3 秒倒數）。各賽道參考圈速見 6.2。</td></tr>
+<tr><th>一場多長</th><td>競賽與計時賽的圈數照賽道設定（6.1）：5 條短賽道一圈約 1.7～2.2 公里、跑 3 圈；5 條長賽道一圈約 3.1～4.4 公里、跑 2 圈。技巧熟練時，短賽道一圈約 39～55 秒、一場約 2～3 分鐘；長賽道一圈約 70～105 秒、一場約 2.5～4 分鐘（都要再加 3 秒倒數）。各賽道參考圈速見 6.2。</td></tr>
 <tr><th>單位</th><td>遊戲內 1 單位＝1 公尺；速度單位是公尺／秒（m/s），儀表顯示換算後的 km/h（換算見 8.1）；時間一律是秒。</td></tr>
 </tbody>
 </table></div>
@@ -882,19 +882,19 @@ footer{margin-top:48px;color:var(--muted);font-size:13px}
 <div class="table-wrap"><table>
 <thead><tr><th>賽道</th><th>代號</th><th>難度</th><th>主題</th><th class="num">一圈（m）</th><th class="num">圈數</th><th class="num">路面半寬（m）</th><th class="num">高低差（m）</th><th class="num">每圈總爬升（m）</th><th class="num">跳台</th><th class="num">捷徑省（m）</th><th class="num">參考圈速（秒）</th></tr></thead>
 <tbody>
-<tr><td>椰林海灘</td><td><code>beach</code></td><td>★</td><td>熱帶海島（白天）</td><td class="num">1716.7</td><td class="num">3</td><td class="num">7.5～10</td><td class="num">7.9</td><td class="num">12.1</td><td class="num">1</td><td class="num">約 42</td><td class="num">42～48</td></tr>
-<tr><td>櫻花古都</td><td><code>sakura</code></td><td>★★</td><td>春天和風（傍晚）</td><td class="num">1807.1</td><td class="num">3</td><td class="num">7～8.5</td><td class="num">14.2</td><td class="num">14.5</td><td class="num">0</td><td class="num">約 27</td><td class="num">38～45</td></tr>
-<tr><td>雪國山道</td><td><code>snow</code></td><td>★★★</td><td>雪山（陰天）</td><td class="num">2085.6</td><td class="num">3</td><td class="num">6.5～10</td><td class="num">41.4</td><td class="num">42.7</td><td class="num">1</td><td class="num">約 219</td><td class="num">46～50</td></tr>
-<tr><td>霓虹夜城</td><td><code>city</code></td><td>★★★★</td><td>夜晚城市</td><td class="num">1919.8</td><td class="num">3</td><td class="num">7～9</td><td class="num">16.4</td><td class="num">16.8</td><td class="num">0</td><td class="num">約 25</td><td class="num">45～49</td></tr>
-<tr><td>熔岩火山</td><td><code>volcano</code></td><td>★★★★★</td><td>火山（火燒雲）</td><td class="num">2153.4</td><td class="num">3</td><td class="num">5.5～7</td><td class="num">29.3</td><td class="num">36.6</td><td class="num">2</td><td class="num">約 132</td><td class="num">52～58</td></tr>
-<tr><td>斷崖海岸</td><td><code>coast</code></td><td>★★★</td><td>海岸懸崖（午後）</td><td class="num">3093.8</td><td class="num">2</td><td class="num">5.5～10</td><td class="num">55.1</td><td class="num">58</td><td class="num">1</td><td class="num">約 70、17</td><td class="num">72～75</td></tr>
-<tr><td>楓紅峽谷</td><td><code>canyon</code></td><td>★★★</td><td>秋天峽谷（白天）</td><td class="num">3535.0</td><td class="num">2</td><td class="num">5.5～10</td><td class="num">62.0</td><td class="num">67</td><td class="num">1</td><td class="num">約 54</td><td class="num">86～91</td></tr>
-<tr><td>天際高架</td><td><code>skyway</code></td><td>★★★★</td><td>夜晚城市高架</td><td class="num">3686.5</td><td class="num">2</td><td class="num">5～10</td><td class="num">51.8</td><td class="num">53</td><td class="num">1</td><td class="num">約 169</td><td class="num">81～85</td></tr>
-<tr><td>雪峰速降</td><td><code>alpine</code></td><td>★★★★</td><td>雪山（晴天）</td><td class="num">4144.6</td><td class="num">2</td><td class="num">5.5～10</td><td class="num">109.4</td><td class="num">117</td><td class="num">2</td><td class="num">約 64、28</td><td class="num">98～110</td></tr>
-<tr><td>雲海絕嶺</td><td><code>summit</code></td><td>★★★★★</td><td>高山（清晨雲海）</td><td class="num">4398.7</td><td class="num">2</td><td class="num">5.5～10</td><td class="num">140.2</td><td class="num">142</td><td class="num">1</td><td class="num">約 31</td><td class="num">101～105</td></tr>
+<tr><td>椰林海灘</td><td><code>beach</code></td><td>★</td><td>熱帶海島（白天）</td><td class="num">1716.7</td><td class="num">3</td><td class="num">7.5～10</td><td class="num">7.9</td><td class="num">12.1</td><td class="num">1</td><td class="num">約 42</td><td class="num">40～45</td></tr>
+<tr><td>櫻花古都</td><td><code>sakura</code></td><td>★★</td><td>春天和風（傍晚）</td><td class="num">1807.1</td><td class="num">3</td><td class="num">7～8.5</td><td class="num">14.2</td><td class="num">14.5</td><td class="num">0</td><td class="num">約 27</td><td class="num">39～46</td></tr>
+<tr><td>雪國山道</td><td><code>snow</code></td><td>★★★</td><td>雪山（陰天）</td><td class="num">2085.6</td><td class="num">3</td><td class="num">6.5～10</td><td class="num">41.4</td><td class="num">42.7</td><td class="num">1</td><td class="num">約 219</td><td class="num">48～53</td></tr>
+<tr><td>霓虹夜城</td><td><code>city</code></td><td>★★★★</td><td>夜晚城市</td><td class="num">1919.8</td><td class="num">3</td><td class="num">7～9</td><td class="num">16.4</td><td class="num">16.8</td><td class="num">0</td><td class="num">約 25</td><td class="num">46～48</td></tr>
+<tr><td>熔岩火山</td><td><code>volcano</code></td><td>★★★★★</td><td>火山（火燒雲）</td><td class="num">2153.4</td><td class="num">3</td><td class="num">5.5～7</td><td class="num">29.3</td><td class="num">36.6</td><td class="num">2</td><td class="num">約 132</td><td class="num">50～55</td></tr>
+<tr><td>斷崖海岸</td><td><code>coast</code></td><td>★★★</td><td>海岸懸崖（午後）</td><td class="num">3093.8</td><td class="num">2</td><td class="num">5.5～10</td><td class="num">55.1</td><td class="num">58</td><td class="num">1</td><td class="num">約 70、17</td><td class="num">70～72</td></tr>
+<tr><td>楓紅峽谷</td><td><code>canyon</code></td><td>★★★</td><td>秋天峽谷（白天）</td><td class="num">3535.0</td><td class="num">2</td><td class="num">5.5～10</td><td class="num">62.0</td><td class="num">67</td><td class="num">1</td><td class="num">約 54</td><td class="num">86～87</td></tr>
+<tr><td>天際高架</td><td><code>skyway</code></td><td>★★★★</td><td>夜晚城市高架</td><td class="num">3686.5</td><td class="num">2</td><td class="num">5～10</td><td class="num">51.8</td><td class="num">53</td><td class="num">1</td><td class="num">約 169</td><td class="num">82～84</td></tr>
+<tr><td>雪峰速降</td><td><code>alpine</code></td><td>★★★★</td><td>雪山（晴天）</td><td class="num">4144.6</td><td class="num">2</td><td class="num">5.5～10</td><td class="num">109.4</td><td class="num">117</td><td class="num">2</td><td class="num">約 64、28</td><td class="num">99～101</td></tr>
+<tr><td>雲海絕嶺</td><td><code>summit</code></td><td>★★★★★</td><td>高山（清晨雲海）</td><td class="num">4398.7</td><td class="num">2</td><td class="num">5.5～10</td><td class="num">140.2</td><td class="num">142</td><td class="num">1</td><td class="num">約 31</td><td class="num">102～105</td></tr>
 </tbody>
 </table></div>
-<div class="note">「參考圈速」是無頭模擬（<code>node tools/sim.mjs tt</code>）中完美自動駕駛（每彎甩尾、時機剛好、全程在甜蜜區間）跑完全程的圈速範圍，給驗收時對照量級用，不是硬性目標。目前的數字以遊戲 3.2.1 量，每條賽道跑一場。高低差＝中心線最高點減最低點。長賽道有兩條捷徑時「捷徑省」依序列出。</div>
+<div class="note">「參考圈速」是無頭模擬（<code>node tools/sim.mjs tt</code>）中完美自動駕駛（每彎甩尾、時機剛好、全程在甜蜜區間）跑完全程的圈速範圍，給驗收時對照量級用，不是硬性目標。目前的數字以遊戲 3.2.3 量，每條賽道跑一場。高低差＝中心線最高點減最低點。長賽道有兩條捷徑時「捷徑省」依序列出。</div>
 
 
 <h3 id="trk-beach">6.3 椰林海灘（★）</h3>
@@ -1067,7 +1067,7 @@ footer{margin-top:48px;color:var(--muted);font-size:13px}
 <div class="table-wrap"><table>
 <thead><tr><th>參數</th><th>意義</th><th>公式</th></tr></thead>
 <tbody>
-<tr><td>極速倍率</td><td>乘在基本極速 40 m/s 上</td><td>0.905 ＋ 0.09t − 0.015i</td></tr>
+<tr><td>極速倍率</td><td>乘在基本極速 40 m/s 上</td><td>0.905 ＋ 0.09t − 0.015i ＋ 賽道的極速調整值</td></tr>
 <tr><td>甩尾率</td><td>遇到該甩、但還不到「一定甩」的彎，會甩的機率（7.3）</td><td>0.88 ＋ 0.12t − 0.03i</td></tr>
 <tr><td>控角率</td><td>甩尾中要修正方向時，優先把側滑角留在甜蜜區間的機率（7.3）</td><td>0.35 ＋ 0.6t − 0.1i</td></tr>
 <tr><td>氮氣率</td><td>有氮氣時每秒判一次會用的機率</td><td>0.7 ＋ 0.3t</td></tr>
@@ -1076,20 +1076,21 @@ footer{margin-top:48px;color:var(--muted);font-size:13px}
 <tr><td>偏好車道</td><td>離中心線的橫向位置，避免疊成一線</td><td>Mochi −2.2 m（左）、Azuki +2.2 m（右）、Kinako 0</td></tr>
 </tbody>
 </table></div>
-<p>各賽道的實際值（Mochi／Azuki／Kinako）：</p>
+<p>極速調整值：每條賽道一個數字，三位對手都加同一個，負的就是變慢。例如 −0.010 是極速慢 0.4 m/s（基本極速 40 m/s 的 1%）。只影響電腦車的極速；玩家的車、代駕車（7.8）與完賽後的 0.85 倍都不套用。追趕機制（7.4）的加減算在調整後的倍率上。</p>
+<p>各賽道的實際值（Mochi／Azuki／Kinako；極速倍率已經加上調整值）：</p>
 <div class="table-wrap"><table>
-<thead><tr><th>賽道（d）</th><th>極速倍率</th><th>甩尾率</th><th>控角率</th><th>氮氣率</th><th>走線準度</th><th>捷徑率</th></tr></thead>
+<thead><tr><th>賽道（d）</th><th>極速調整值</th><th>極速倍率</th><th>甩尾率</th><th>控角率</th><th>氮氣率</th><th>走線準度</th><th>捷徑率</th></tr></thead>
 <tbody>
-<tr><td>椰林海灘（1）</td><td>0.905／0.890／0.875</td><td>0.88／0.85／0.82</td><td>0.35／0.25／0.15</td><td>0.70</td><td>0.70／0.64／0.58</td><td>0.20／0.08／0</td></tr>
-<tr><td>櫻花古都（2）</td><td>0.928／0.913／0.898</td><td>0.91／0.88／0.85</td><td>0.50／0.40／0.30</td><td>0.775</td><td>0.775／0.715／0.655</td><td>0.35／0.23／0.11</td></tr>
-<tr><td>斷崖海岸（3）</td><td>0.950／0.935／0.920</td><td>0.94／0.91／0.88</td><td>0.65／0.55／0.45</td><td>0.85</td><td>0.85／0.79／0.73</td><td>—（不走，7.5）</td></tr>
-<tr><td>雪國山道（3）</td><td>0.950／0.935／0.920</td><td>0.94／0.91／0.88</td><td>0.65／0.55／0.45</td><td>0.85</td><td>0.85／0.79／0.73</td><td>0.50／0.38／0.26</td></tr>
-<tr><td>楓紅峽谷（3.3）</td><td>0.957／0.942／0.927</td><td>0.949／0.919／0.889</td><td>0.695／0.595／0.495</td><td>0.8725</td><td>0.8725／0.8125／0.7525</td><td>0.545／0.425／0.305</td></tr>
-<tr><td>霓虹夜城（4）</td><td>0.973／0.958／0.943</td><td>0.97／0.94／0.91</td><td>0.80／0.70／0.60</td><td>0.925</td><td>0.925／0.865／0.805</td><td>0.65／0.53／0.41</td></tr>
-<tr><td>天際高架（4.2）</td><td>0.977／0.962／0.947</td><td>0.976／0.946／0.916</td><td>0.83／0.73／0.63</td><td>0.94</td><td>0.94／0.88／0.82</td><td>0.68／0.56／0.44</td></tr>
-<tr><td>雪峰速降（4.4）</td><td>0.982／0.967／0.952</td><td>0.982／0.952／0.922</td><td>0.86／0.76／0.66</td><td>0.955</td><td>0.955／0.895／0.835</td><td>0.71／0.59／0.47</td></tr>
-<tr><td>熔岩火山（5）</td><td>0.995／0.980／0.965</td><td>1.00／0.97／0.94</td><td>0.95／0.85／0.75</td><td>1.00</td><td>1.00／0.94／0.88</td><td>—（不走，7.5）</td></tr>
-<tr><td>雲海絕嶺（5）</td><td>0.995／0.980／0.965</td><td>1.00／0.97／0.94</td><td>0.95／0.85／0.75</td><td>1.00</td><td>1.00／0.94／0.88</td><td>0.80／0.68／0.56</td></tr>
+<tr><td>椰林海灘（1）</td><td>−0.012</td><td>0.893／0.878／0.863</td><td>0.88／0.85／0.82</td><td>0.35／0.25／0.15</td><td>0.70</td><td>0.70／0.64／0.58</td><td>0.20／0.08／0</td></tr>
+<tr><td>櫻花古都（2）</td><td>0</td><td>0.928／0.913／0.898</td><td>0.91／0.88／0.85</td><td>0.50／0.40／0.30</td><td>0.775</td><td>0.775／0.715／0.655</td><td>0.35／0.23／0.11</td></tr>
+<tr><td>斷崖海岸（3）</td><td>−0.008</td><td>0.942／0.927／0.912</td><td>0.94／0.91／0.88</td><td>0.65／0.55／0.45</td><td>0.85</td><td>0.85／0.79／0.73</td><td>—（不走，7.5）</td></tr>
+<tr><td>雪國山道（3）</td><td>−0.025</td><td>0.925／0.910／0.895</td><td>0.94／0.91／0.88</td><td>0.65／0.55／0.45</td><td>0.85</td><td>0.85／0.79／0.73</td><td>0.50／0.38／0.26</td></tr>
+<tr><td>楓紅峽谷（3.3）</td><td>−0.018</td><td>0.939／0.924／0.909</td><td>0.949／0.919／0.889</td><td>0.695／0.595／0.495</td><td>0.8725</td><td>0.8725／0.8125／0.7525</td><td>0.545／0.425／0.305</td></tr>
+<tr><td>霓虹夜城（4）</td><td>−0.005</td><td>0.968／0.953／0.938</td><td>0.97／0.94／0.91</td><td>0.80／0.70／0.60</td><td>0.925</td><td>0.925／0.865／0.805</td><td>0.65／0.53／0.41</td></tr>
+<tr><td>天際高架（4.2）</td><td>−0.003</td><td>0.974／0.959／0.944</td><td>0.976／0.946／0.916</td><td>0.83／0.73／0.63</td><td>0.94</td><td>0.94／0.88／0.82</td><td>0.68／0.56／0.44</td></tr>
+<tr><td>雪峰速降（4.4）</td><td>−0.038</td><td>0.944／0.929／0.914</td><td>0.982／0.952／0.922</td><td>0.86／0.76／0.66</td><td>0.955</td><td>0.955／0.895／0.835</td><td>0.71／0.59／0.47</td></tr>
+<tr><td>熔岩火山（5）</td><td>−0.037</td><td>0.958／0.943／0.928</td><td>1.00／0.97／0.94</td><td>0.95／0.85／0.75</td><td>1.00</td><td>1.00／0.94／0.88</td><td>—（不走，7.5）</td></tr>
+<tr><td>雲海絕嶺（5）</td><td>0</td><td>0.995／0.980／0.965</td><td>1.00／0.97／0.94</td><td>0.95／0.85／0.75</td><td>1.00</td><td>1.00／0.94／0.88</td><td>0.80／0.68／0.56</td></tr>
 </tbody>
 </table></div>
 <p>設計目標：簡單賽道上打得好的玩家能贏；熔岩火山最難，「普通」自動駕駛多半贏不了（13.7）；雲海絕嶺不特別要求。強度公式的係數在規格 2.0 實作後依 13.7 的模擬驗收再校準。</p>
@@ -1099,11 +1100,12 @@ footer{margin-top:48px;color:var(--muted);font-size:13px}
 <thead><tr><th>行為</th><th>規格</th></tr></thead>
 <tbody>
 <tr><td>瞄準點</td><td>沿中心線往前看 8 ＋ 車速 ×（0.4 ＋ 0.08 ×（1 − 走線準度））公尺，加上自己的車道偏移；轉向誤差超過 0.04 rad 才按方向。走線準度不滿 1 時方向誤差會加上 ±（1 − 走線準度）× 0.06 rad 的週期擺動。</td></tr>
+<tr><td>提早放開方向鍵</td><td>車頭有慣性，放開方向鍵後還會再轉一點。所以在下面兩種路段，不甩尾修方向時，改看「現在放開，車頭最後會停在哪個方向」：停下來的方向跟瞄準點差 0.04 rad 以內就先放開，會轉過頭超過 0.04 rad 就按反方向。最後方向＝車頭方向 ＋ 車頭轉速 ÷ 9（<code>yawResp</code>）＋ 車頭轉速目標（4.3）÷ 10（<code>steerResponse</code>）。<br>使用路段：① 前方 300 公尺內有跳台缺口；② 決定走捷徑起（7.5，入口前 45～90 公尺），到離開捷徑為止。其他路段照現在的路線方向修。空中、甩尾中、回正中（4.6）、車速 3 m/s 以下不用這個算法。走線準度造成的週期擺動照加。</td></tr>
 <tr><td>判斷要不要甩</td><td>看前方 8 公尺到（28 ＋ 車速 × 0.45）公尺之間的賽道轉角。車速 &gt; 18 m/s、不在捷徑上時：轉角 &gt; 1.2 rad（約 69°）一定甩；0.75～1.2 rad（約 43°～69°）以甩尾率決定甩不甩。甩就是按住甩尾＋彎的方向（油門照按）。決定不甩就先不甩，直到前方轉角小於 0.3 rad；這段期間轉角變成大於 1.2 rad，就改成甩。甩尾率設成 0 時（只有模擬工具的「不甩尾」對照這樣設）完全不甩。</td></tr>
 <tr><td>甩尾中</td><td>預估要的路線轉速，換算成內切或外拉：需要比基準多（換算值 &gt; 0.3）就壓彎內、少（&lt; −0.4）就往外拉；換算值 &gt; 1.6 且走線準度 &gt; 0.7 時點煞。每次起甩時以控角率決定這次甩尾要不要顧甜蜜區間：要顧時，側滑角低於下限 ＋ 2° 就不外拉（改不按）、高於上限 − 2° 就不點煞（改內切），撞牆風險由走線準度承擔。</td></tr>
-<tr><td>放開甩尾</td><td>前方轉角 &lt; 0.35 rad 且路線跟 25 公尺外的賽道方向差 &lt; 0.25 rad 時放開。</td></tr>
+<tr><td>放開甩尾</td><td>前方轉角 &lt; 0.35 rad 且路線跟 25 公尺外的賽道方向差 &lt; 0.25 rad 時放開。走捷徑時改照 7.5。</td></tr>
 <tr><td>小噴</td><td>放開甩尾時依甩尾分自動觸發（4.8），不另外決策。</td></tr>
-<tr><td>油門</td><td>一律按油門，含甩尾中（在捷徑上超過安全車速時放開）。</td></tr>
+<tr><td>油門</td><td>一律按油門，含甩尾中。只有在捷徑上不甩尾、又超過安全車速（7.5）時才放開。</td></tr>
 <tr><td>空中</td><td>沒打算甩尾時不按方向（空中路線不會變，壓方向只會把車頭轉歪、落地斜著衝出去）。決定甩尾以後到放開甩尾之前（含起甩小跳離地的那一下），照「判斷要不要甩」與「甩尾中」的規則按方向，在空中也一樣。</td></tr>
 <tr><td>氮氣</td><td>有氮氣、前方轉角 &lt; 0.2 rad 時，每 1 秒判一次，以氮氣率決定使用。</td></tr>
 <tr><td>閃車</td><td>每 0.5 秒檢查一次：前方 0～12 公尺內、橫向差 2.2 公尺內有車，就往左或右（隨機）換 3 公尺，夾在路面半寬 −2 公尺內；沒擋到時每次以 20% 往偏好車道靠回；車道超出半寬 −1.5 公尺時拉回。</td></tr>
@@ -1122,8 +1124,10 @@ footer{margin-top:48px;color:var(--muted);font-size:13px}
 <ul>
   <li>電腦不走三條捷徑：熔岩火山的窄石橋（6.7）、斷崖海岸的兩條（燈塔草坡小徑、漁村巷弄，6.8）。經過入口照主線開。其他捷徑照下列規則。玩家不受影響。</li>
   <li>離捷徑入口 45～90 公尺之間判一次，以捷徑率決定走不走；過了入口後，下一圈再判一次。</li>
-  <li>決定走時若正在甩尾：離入口 30 公尺內收掉甩尾，直線開進捷徑。</li>
-  <li>捷徑上瞄準捷徑路線上前方一段距離的點：彎的地方看近（5 ＋ 車速 × 0.18 公尺），直的地方看遠（主線前視距離（7.3）與「近 ＋ max(0, 捷徑路面半寬 − 3) × 6 公尺」取小的，所以窄捷徑看不遠），兩者依前方 25 公尺的方向變化（弧度）÷ 0.35 調配，0.35 以上就完全看近；依前方 25 公尺的彎度限制車速（側向加速度約 28 m/s²），超過就放油門。</li>
+  <li>決定走時，離入口 30 公尺起改瞄捷徑上的點（下面「捷徑上瞄準」那條）。以下兩條的「方向差」，是現在的路線方向跟捷徑方向差多少；捷徑方向取捷徑路線上離車最近的點再往前 12 公尺處。</li>
+  <li>正在甩尾就繼續甩，直到路線方向對準捷徑才放開：往彎內還差不到 0.2 rad（約 11°），或已經轉過頭，就放開。甩尾中的按法照 7.3。</li>
+  <li>主動甩：離入口 30 公尺起、到開上捷徑（離捷徑路線 6 公尺內）之前，沒在甩尾、車速 &gt; 18 m/s、方向差 &gt; 0.6 rad（約 34°）時，就往捷徑的方向甩。這次不看甩尾率，也不顧甜蜜區間；放開的時機同上一條。櫻花古都不用這一條。甩尾率設成 0 時（7.3 的「不甩尾」對照）也不用。</li>
+  <li>捷徑上瞄準捷徑路線上前方一段距離的點：彎的地方看近（5 ＋ 車速 × 0.18 公尺），直的地方看遠（主線前視距離（7.3）與「近 ＋ max(0, 捷徑路面半寬 − 3) × 6 公尺」取小的，所以窄捷徑看不遠），兩者依前方 25 公尺的方向變化（弧度）÷ 0.35 調配，0.35 以上就完全看近；依前方 25 公尺的彎度限制車速（側向加速度約 28 m/s²），不甩尾時超過就放油門。</li>
   <li>已經開上捷徑後偏離捷徑路線超過 15 公尺（例如被撞開）就放棄，回主線；開到捷徑尾端回主線。</li>
 </ul>
 
@@ -1132,7 +1136,7 @@ footer{margin-top:48px;color:var(--muted);font-size:13px}
 
 <h3>7.7 卡住與重生</h3>
 <ul>
-  <li>比賽中 3 秒內前進不到 6 公尺就自己重生（4.17）。撞牆後正在掉頭的車會先倒退，不當成卡住：每倒退超過 6 公尺，就從倒退後的位置重新計時。</li>
+  <li>比賽中 3 秒內前進不到 6 公尺就自己重生（4.17）。撞牆後正在掉頭的車會先倒退，不當成卡住：每倒退超過 6 公尺，就從倒退後的位置重新計時。倒退量從重新計時後到過的最前面量，不是從開始計時的位置量。</li>
   <li>總時間上限：不管是不是在掉頭，連續 8 秒沒有超過之前到過的最遠位置，就重生。</li>
   <li>兩個時間都這樣量：在主線上看沿主線的累計距離；開上捷徑後看沿捷徑前進的距離；開上、離開捷徑時重新計算，重生（不論原因）後也重新計算。倒數中不計。</li>
   <li>重生（不論原因）後清掉甩尾、捷徑的打算，放開甩尾、方向、煞車。</li>
@@ -1639,13 +1643,20 @@ footer{margin-top:48px;color:var(--muted);font-size:13px}
     <ul style="list-style:none">
       <li>斷崖海岸、楓紅峽谷、天際高架、雪峰速降、雲海絕嶺：各 200 場，平均每 5 場不超過 1 次（200 場 40 次以內）。</li>
       <li>熔岩火山：200 場，平均每 10 場不超過 3 次（200 場 60 次以內）。</li>
-      <li>椰林海灘、櫻花古都：各 200 場，平均每 5 場不超過 1 次（200 場 40 次以內）。【暫定，實作後重量再定】</li>
-      <li>雪國山道、霓虹夜城：各 200 場，平均每 5 場不超過 2 次（200 場 80 次以內）。【暫定，捷徑查完再定】</li>
+      <li>椰林海灘、櫻花古都：各 200 場，平均每 5 場不超過 1 次（200 場 40 次以內）。</li>
+      <li>雪國山道、霓虹夜城：各 200 場，平均每 5 場不超過 2 次（200 場 80 次以內）。【暫定，實作後重量再定】</li>
     </ul>
   </li>
-  <li>電腦車手飛越跳台時，掉進缺口的比例在 1% 以內。用 <code>node tools/sim.mjs race &lt;賽道&gt; 200</code> 量，比例＝掉進次數 ÷ 印出的飛越次數（四台車合計；飛越次數包含掉下去的）。每個跳台分開算，「完美」「普通」也分開算、各 200 場，每一個都要過。【待修：雪峰速降第 2 個（沿線約 1474 公尺）與斷崖海岸（沿線約 2410 公尺）目前超過 1%】</li>
+  <li>電腦車手飛越跳台時，掉進缺口的比例在 1% 以內。用 <code>node tools/sim.mjs race &lt;賽道&gt; 200</code> 量，比例＝掉進次數 ÷ 印出的飛越次數（四台車合計；飛越次數包含掉下去的）。每個跳台分開算，「完美」「普通」也分開算、各 200 場，每一個都要過。</li>
   <li>長賽道在手機（觸控裝置）高畫質下維持 40 fps 以上，不自動降到省電。</li>
-  <li><code>node tools/sim.mjs tt</code> 每條賽道「每彎時機剛好、全程在綠區」的圈速落在 6.2 參考圈速附近，且比「不甩尾」與「每彎甩但時機太早或太晚」都快。【待確認：「時機剛好要比太早、太晚都快」在斷崖海岸與熔岩火山是否成立，由 QA 多跑幾場】</li>
+  <li><code>node tools/sim.mjs tt</code> 每條賽道「每彎時機剛好、全程在綠區」的圈速落在 6.2 參考圈速附近，且比「不甩尾」快。</li>
+  <li>甩尾時機用計時賽模擬，比多場平均，不用單獨一場判定。起甩點分早 15 公尺、早 8 公尺、準時、晚 6 公尺、晚 12 公尺五種，每種至少 50 場。每場的起跑條件有小差異：橫向位置 ±2 公尺、走線 ±1 公尺、起跑車速 0～3 m/s；五種時機用同一組起跑條件。比整場時間的平均：
+    <ul style="list-style:none">
+      <li>斷崖海岸：準時最快。</li>
+      <li>熔岩火山：準時比兩種太早都快，而且不比兩種太晚慢（平均就算較慢，也在 95% 誤差範圍內）。</li>
+      <li>其他八條還沒用這個方法量過，不列標準。</li>
+    </ul>
+  </li>
 </ul>
 
 <h3>13.7 電腦車手（第 7 章）</h3>
@@ -1653,7 +1664,7 @@ footer{margin-top:48px;color:var(--muted);font-size:13px}
   <li>競賽中電腦會甩尾、小噴、放氮氣，且有時走捷徑（7.5 列的三條不走）；經過捷徑入口時，雲海絕嶺（★5）走捷徑的比例明顯高於椰林海灘（★1）。</li>
   <li>玩家大幅落後時電腦會被追上一些（追趕機制），玩家大幅領先時電腦略慢。</li>
   <li>電腦撞牆後停住不動，約 3 秒會自己重生；正在掉頭的不會馬上拉回，但連續 8 秒沒超過之前到過的最遠位置也會重生（7.7）。</li>
-  <li><code>node tools/sim.mjs race beach volcano 200</code>：椰林海灘（★1）上「普通」自動駕駛拿第 1 的場次過半；熔岩火山（★5）上「普通」自動駕駛拿第 1 不超過四成（200 場 80 場以內），且與最快電腦的平均時間差為正（電腦較快）。</li>
+  <li><code>node tools/sim.mjs race beach volcano 200 adj=1</code>：椰林海灘（★1）上「普通」自動駕駛拿第 1 的場次過半；熔岩火山（★5）上「普通」自動駕駛拿第 1 不超過四成（200 場 80 場以內），且與最快電腦的平均時間差為正（電腦較快）。<code>adj=1</code> 是讓模擬玩家的極速也加上同一條賽道的極速調整值（7.2），因為模擬玩家跟電腦用同一套開法。這一條只判過不過，場數不代表真人的難度。</li>
 </ul>
 
 <h3>13.8 介面與設定（第 8 章）</h3>
@@ -1719,6 +1730,9 @@ footer{margin-top:48px;color:var(--muted);font-size:13px}
 <div class="table-wrap"><table>
 <thead><tr><th>規格版本</th><th>日期</th><th>遊戲版本</th><th>狀態</th><th>章節</th><th>改了什麼、為什麼</th></tr></thead>
 <tbody>
+<tr><td>3.2.5</td><td>2026-12-23</td><td>3.2.3</td><td><span class="tag warn">待實作</span></td><td>1、6.2、7.2、7.3、7.5、7.7、13.6、13.7</td><td>
+  <p><strong>電腦車手不再掉下跳台、捷徑走得完，極速調低維持難度</strong>（Ken 2026-12-23 決定）。跳台前與捷徑上提早放開方向鍵，不再左右擺盪（7.3）；進捷徑時甩到對準才放開，方向差太多就主動甩，櫻花古都不主動甩（7.5）。電腦因此變快，所以極速加上每條賽道的調整值（7.2），13.7 的勝率改成模擬玩家也套用調整值來量，場數標準不變。7.7 寫明倒退量從哪裡量，遊戲不變。13.6 兩個跳台拿掉待修，椰林海灘與櫻花古都的卡住上限定案，甩尾時機改用多場平均。捷徑上放油門的時機寫清楚：甩尾中照踩（7.3、7.5）。參考圈速以遊戲 3.2.3 重量（1、6.2）。</p>
+</td></tr>
 <tr><td>3.2.4</td><td>2026-12-23</td><td>3.2.2</td><td><span class="tag ok">已實作</span></td><td>1、6.2、6.12、7.2、7.7、13.6、13.7</td><td>
   <p><strong>電腦車手掉頭不再被當成卡住，待定數字定案</strong>（Ken 2026-12-23 決定）。撞牆後正在掉頭的車不拉回，加 8 秒總時間上限（7.7、13.7）。13.6 熔岩火山卡住上限收緊到 200 場 60 次，加上四條短賽道的上限，跳台掉進缺口的比例定為 1% 以內；13.7 火山「普通」拿第 1 的上限定案為四成。7.2 設計目標照實測改寫，6.12 雲海絕嶺改寫成最長的一條；參考圈速以遊戲 3.2.1 重量（1、6.2）。</p>
 </td></tr>
@@ -1790,7 +1804,7 @@ footer{margin-top:48px;color:var(--muted);font-size:13px}
 </table></div>
 </section>
 
-<footer>KCar 企劃規格 · 規格版本 3.2.4（現行）· 2026-12-23</footer>
+<footer>KCar 企劃規格 · 規格版本 3.2.5（現行）· 2026-12-23</footer>
 </main>
 </div>
 </body>
