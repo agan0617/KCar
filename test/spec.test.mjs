@@ -16,6 +16,7 @@ import { VERSION } from '../js/version.js';
 import { P } from '../js/tuning.js';
 import { Track } from '../js/track.js';
 import { readTrackData } from '../server/load_track.mjs';
+import { THEMES } from '../js/themes.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const html = readFileSync(join(root, 'docs/spec.html'), 'utf8');
@@ -634,4 +635,61 @@ test('spec_3_2_0_and_3_2_1_implemented_in_3_1_0', () => {
     assert.ok(cmpVer(r.spec, '3.2.1') > 0, `版本歷史 ${r.spec} 還是待實作`);
     assert.ok(cmpVer(r.game, VERSION) > 0, `${r.spec} 標待實作，但遊戲已經是 ${VERSION}`);
   }
+});
+
+// ============================================================ US-020：升版號 3.2.0（椰林海灘新場景、櫻花古都後段、車與雪地小修，規格 3.2.2）
+// 之後還會升版：目前版本只檢查不比 3.2.0 舊，其餘跟 js/version.js 比；3.2.0（遊戲）只在規格 3.2.2 自己那一列檢查。
+
+// AC1：js/version.js 升到 3.2.0；頂部對應遊戲版本、12.4 寫的目前版本號與首頁顯示都跟它一致
+test('version_3_2_0_matches_spec', () => {
+  assert.ok(cmpVer(VERSION, '3.2.0') >= 0, `js/version.js 的 ${VERSION} 比 3.2.0 舊`);
+  assert.equal(meta('對應遊戲版本'), VERSION, '頂部對應遊戲版本跟 js/version.js 不同');
+  const s124 = text(section('12.4'));
+  assert.ok(s124.includes(`（目前 ${VERSION}）`), `12.4 寫的目前版本號不是 ${VERSION}`);
+  assert.ok(s124.includes(`「v${VERSION}」`), `12.4 寫的首頁版本號不是 v${VERSION}`);
+});
+
+// AC2：版本歷史有 3.2.2 一列（2026-12-23、遊戲版本 3.2.0、已實作），排在所有舊版上面；頂部、頁尾、最上面一列一致
+test('spec_version_3_2_2', () => {
+  const top = meta('規格版本');
+  assert.ok(cmpVer(top, '3.2.2') >= 0, `頂部規格版本 ${top} 比 3.2.2 舊`);
+  const rows = historyRows();
+  assert.deepEqual(footer(), { spec: top, date: meta('最後更新') }, '頁尾跟頂部不一致');
+  assert.equal(rows[0].spec, top, '版本歷史最上面一列跟頂部不同');
+  assert.equal(rows[0].date, meta('最後更新'), '版本歷史最上面一列的日期跟頂部不同');
+  const at = rows.findIndex((r) => r.spec === '3.2.2');
+  assert.ok(at >= 0, '版本歷史沒有 3.2.2 那一列');
+  assert.deepEqual(rows[at], { spec: '3.2.2', date: '2026-12-23', game: '3.2.0' });
+  for (const r of rows.slice(at + 1)) assert.ok(cmpVer('3.2.2', r.spec) > 0, `3.2.2 不比 ${r.spec} 新`);
+  const row = historyRowOf('3.2.2');
+  assert.match(row, /<span class="tag ok">已實作<\/span>/, '3.2.2 的狀態不是「已實作」');
+  assert.match(row, /<\/td><td>8\.1、13\.11<\/td><td>/, '3.2.2 那一列的章節不是 8.1、13.11');
+  for (const w of ['椰林海灘換成新場景做法', 'mountainFog']) assert.ok(text(row).includes(w), `3.2.2 那一列沒寫「${w}」`);
+});
+
+// AC3：13.11 的 mountainFog 名單就是程式裡真的設了的賽道（天空與霧用 layout 的 look，沒寫就用 theme）；
+// 斷崖海岸只有 Blender 物件共用椰林海灘的主題，天空與霧是自己的 coast 設定
+test('spec_mountain_fog_track_list', () => {
+  const m = /<li><strong>天空與霧、遠景<\/strong>([\s\S]*?)<\/li>/.exec(section('13.11'));
+  assert.ok(m, '13.11 沒有「天空與霧、遠景」');
+  const s = text(m[1]);
+  const list = /設了 mountainFog 的賽道（目前是([^）]+)）/.exec(s);
+  assert.ok(list, '13.11 沒列出設了 mountainFog 的賽道');
+  const lookOf = (id) => { const d = readTrackData(root, id); return THEMES[d.look] ? d.look : d.theme; };
+  const names = TRACKS.filter((t) => THEMES[lookOf(t.id)].mountainFog !== undefined).map((t) => t.name);
+  for (const n of ['櫻花古都', '雪國山道', '椰林海灘']) assert.ok(names.includes(n), `js/themes.js 的${n}沒設 mountainFog`);
+  assert.deepEqual(list[1].split('、').sort(), names.sort(), '13.11 的名單跟 js/themes.js 設了 mountainFog 的賽道不同');
+  assert.equal(readTrackData(root, 'coast').theme, 'beach', '斷崖海岸的物件主題不是椰林海灘的 beach');
+  assert.equal(lookOf('coast'), 'coast', '斷崖海岸的天空與霧不是自己的 coast 設定');
+  const coast = s.slice(s.indexOf('斷崖海岸'));
+  for (const w of ['斷崖海岸的 Blender 物件', '共用椰林海灘的主題', '場景重做時兩條一起量', '自己的 coast 設定', '沒設 mountainFog']) {
+    assert.ok(coast.includes(w), `13.11 的斷崖海岸沒寫「${w}」`);
+  }
+});
+
+// 8.1：車速、集氣條的位置照 js/hud.js（BUG-004 之後車速移到集氣條左端上方）
+test('spec_hud_speed_and_gauge_position', () => {
+  const s = section('8.1');
+  assert.ok(s.includes('<tr><td>車速</td><td>集氣條左端上方</td>'), '8.1 車速的位置不是「集氣條左端上方」');
+  assert.ok(s.includes('<tr><td>集氣條</td><td>畫面下方中央</td>'), '8.1 集氣條的位置不是「畫面下方中央」');
 });
