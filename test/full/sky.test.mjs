@@ -2,7 +2,7 @@
 //
 //   node --test --test-reporter=tap test/full/sky.test.mjs
 //
-// 要 Python（numpy、Pillow）。make_sky.py 自己會同時畫幾張（最多 8 張），這裡不再另外開。
+// 要 Python（numpy、Pillow）。make_sky.py 自己會同時畫幾張（預設 2 張，用環境變數 KCAR_SKY_WORKERS 改），這裡不再另外開。
 // 天空圖本身的檢查（接縫、霧色、太陽方位）在 test/sky.test.mjs，直接量 assets/sky/ 的圖。
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

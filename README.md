@@ -164,10 +164,10 @@ blender -b --factory-startup -P tools/blender/build_props.py -- [主題...]     
 遠山被霧染得跟天空同色時，在同一個檔的主題加 `mountainFog`（0～1，遠山吃霧的比例，不寫＝1；現在 sakura、snow、beach 用 0.35），霧色與霧距離不用動。遠山本身的顏色在 `tools/blender/build_track2.py`（一般主題是 THEMES 的 mountains，雪國是 MOUNTAIN_LOOK，櫻花與海灘是 RIDGES），改完要重產那條賽道。
 `testbed_layout.json` 是用到所有功能的測試賽道（不在遊戲清單裡）。
 
-重畫天空（要 `pip install numpy pillow`；改了地平線顏色或太陽方位，要一起改 [js/themes.js](js/themes.js) 的 `horizon`、`sunDir`，測試會檢查）：
+重畫天空（要 `pip install numpy pillow`；改了地平線顏色或太陽方位，要一起改 [js/themes.js](js/themes.js) 的 `horizon`、`sunDir`，測試會檢查）。同時開幾個程序用 `--workers N` 設定，沒給時看環境變數 `KCAR_SKY_WORKERS`，都沒有就用預設 2 個，不超過 CPU 數；每個程序約用 0.8 GB 記憶體，記憶體夠再開多。完整測試也會重畫，要改就設環境變數：
 
 ```
-python tools/art/make_sky.py [主題...]
+python tools/art/make_sky.py [--workers N] [主題...]
 python -X utf8 tools/art/make_sakura_tex.py                                                      # 櫻花場景的貼圖（字樣、旗幟、花瓣、屋瓦），改完要重產物件庫與賽道
 python -X utf8 tools/art/make_beach_tex.py                                                       # 椰林海灘的護牆字樣、旗與招牌（assets_src/tex/beach_*.png）
 ```
