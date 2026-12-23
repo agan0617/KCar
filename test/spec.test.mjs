@@ -131,7 +131,7 @@ const NOT_TAKEN = '—（不走，7.5）';
 const signed = (s) => Number(s.replace('−', '-')); // 規格的負號是「−」
 
 // AC4：7.2 的 d 取 tracks.js 的 ai（沒寫＝星等），實際值表列滿每一條賽道，數字等於 race.js 的 rivalSkill
-// 3.2.5 起表上的極速倍率已經加上「極速調整值」。程式還沒加調整值，所以先減掉再跟 rivalSkill 比；程式加了以後改成直接比
+// 極速調整值那一欄等於 tracks.js 的 speedAdj（沒寫＝0）；表上的極速倍率已經加上調整值，直接跟 rivalSkill 算出的比
 test('spec_ai_strength_table_matches_rivalSkill', () => {
   const s = section('7.2');
   assert.ok(/<code>ai<\/code>/.test(s) && text(s).includes('沒寫＝星等'), '7.2 沒寫明 d 取 tracks.js 的 ai（沒寫＝星等）');
@@ -149,10 +149,10 @@ test('spec_ai_strength_table_matches_rivalSkill', () => {
     const [adjCell, ...cells] = cellsRaw.split('</td><td>');
     assert.equal(cells.length, 6, `${name} 的欄數不對`);
     const adj = signed(adjCell);
-    assert.ok(Number.isFinite(adj), `${name} 的極速調整值不是數字：${adjCell}`);
-    const sk = [0, 1, 2].map((i) => rivalSkill(aiLevel(meta), i));
+    assert.equal(adj, meta.speedAdj ?? 0, `${name} 的極速調整值跟 tracks.js 不同：${adjCell}`);
+    const sk = [0, 1, 2].map((i) => rivalSkill(aiLevel(meta), i, meta.speedAdj));
     const cols = [
-      ['極速倍率', (k) => k.speed + adj], ['甩尾率', (k) => k.drift], ['控角率', (k) => k.angle],
+      ['極速倍率', (k) => k.speed], ['甩尾率', (k) => k.drift], ['控角率', (k) => k.angle],
       ['氮氣率', (k) => k.nitro], ['走線準度', (k) => k.line], ['捷徑率', (k) => Math.max(0, k.line - 0.6) * 2],
     ];
     cols.forEach(([label, f], c) => {

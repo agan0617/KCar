@@ -27,7 +27,7 @@ function rng(seed) {
 // 跟 tools/sim.mjs 的 run() 同一套：倒數 3 秒，然後跑到玩家完賽
 function run(meta, mode, seed, playerSkill = {}) {
   const track = new Track(readTrackData(root, meta.id));
-  const race = new Race(track, { mode, laps: meta.laps, difficulty: aiLevel(meta), rng: rng(seed), playerSkill });
+  const race = new Race(track, { mode, laps: meta.laps, difficulty: aiLevel(meta), speedAdj: meta.speedAdj, rng: rng(seed), playerSkill });
   let t = 0;
   while (t < 3) { race.step(DT, null, false); t += DT; }
   while (race.player.finishT == null && race.clock < MAX_CLOCK) race.step(DT, null, true);
