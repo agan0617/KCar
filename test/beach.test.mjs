@@ -2,7 +2,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { THEMES } from '../js/themes.js';
+import { readPixels } from './sky_pixels.mjs';
 
 const at = (p) => new URL(`../${p}`, import.meta.url);
 const json = (p) => JSON.parse(readFileSync(at(p), 'utf8'));
@@ -238,4 +240,46 @@ test('beach_landmark_within_budget', () => {
   assert.ok(glb.bytes <= 8_000_000, `beach.glb ${glb.bytes} bytes，上限 8,000,000`);
   const others = readdirSync(at('assets/')).filter((f) => f.endsWith('.glb') && !/^(beach|kart|testbed)/.test(f)).map((f) => loadGlb(`assets/${f}`).total);
   assert.ok(glb.total <= Math.max(...others) * 1.3, `總面數 ${glb.total}，上限 ${Math.max(...others) * 1.3}`);
+});
+
+/** 護牆貼圖橘色區塊裡，跟底色不同的每一塊連在一起的圖形（貼著範圍邊緣的是分隔斜紋，不算） */
+function coralShapes({ w, d }) {
+  const X0 = 1440, X1 = w - 1, Y0 = 10, Y1 = 104; // 上面是黃邊、下面是海浪
+  const px = (x, y) => d.subarray((y * w + x) * 3, (y * w + x) * 3 + 3);
+  const ink = (x, y) => { const c = px(x, y); return Math.hypot(c[0] - 255, c[1] - 107, c[2] - 74) > 60; };
+  const seen = new Set(), out = [];
+  for (let y = Y0; y <= Y1; y++) for (let x = X0; x <= X1; x++) {
+    if (seen.has(y * w + x) || !ink(x, y)) continue;
+    const o = { x0: x, x1: x, y0: y, y1: y, n: 0, yellow: [] }, todo = [[x, y]];
+    seen.add(y * w + x);
+    while (todo.length) {
+      const [a, b] = todo.pop(), c = px(a, b);
+      o.n++;
+      o.x0 = Math.min(o.x0, a); o.x1 = Math.max(o.x1, a); o.y0 = Math.min(o.y0, b); o.y1 = Math.max(o.y1, b);
+      if (Math.hypot(c[0] - 255, c[1] - 201, c[2] - 51) < 30) o.yellow.push(a);
+      for (const [e, f] of [[a + 1, b], [a - 1, b], [a, b + 1], [a, b - 1]]) {
+        if (e < X0 || e > X1 || f < Y0 || f > Y1 || seen.has(f * w + e) || !ink(e, f)) continue;
+        seen.add(f * w + e);
+        todo.push([e, f]);
+      }
+    }
+    out.push(o);
+  }
+  const edge = (o) => o.x0 === X0 || o.x1 === X1 || o.y0 === Y0 || o.y1 === Y1;
+  return out.filter((o) => !edge(o) && o.n >= 8);
+}
+
+test('beach_wall_sun_clear_of_splash', () => {
+  const file = at('assets_src/tex/beach_wall.png');
+  const b = readFileSync(at('assets/beach.glb')), img = glb.g.images.find((i) => i.name === 'beach_wall'), v = glb.g.bufferViews[img.bufferView];
+  const o = 28 + b.readUInt32LE(12) + (v.byteOffset || 0);
+  assert.ok(b.subarray(o, o + v.byteLength).equals(readFileSync(file)), 'beach.glb 裡的護牆字樣不是現在這張 beach_wall.png，要重產賽道');
+  const shapes = coralShapes(readPixels([fileURLToPath(file)])[0]);
+  const ys = shapes.flatMap((s) => s.yellow);
+  assert.ok(ys.length > 100, '橘色區塊裡要有完整的太陽（黃色光芒不能碰到分隔斜紋）');
+  const sun = [Math.min(...ys), Math.max(...ys)];
+  const letters = shapes.filter((s) => s.x1 > sun[1] + 1); // 太陽的圓心在光芒範圍內
+  const left = Math.min(...letters.map((s) => s.x0));
+  assert.ok(left - sun[1] >= 8, `sun overlaps SPLASH：太陽到 x=${sun[1]}，字從 x=${left} 開始，中間至少要隔 8 像素`);
+  assert.equal(letters.length, 8, 'S、P、L、A、S、H 六個字母加驚嘆號兩塊，每塊都要獨立、完整，不能碰到兩側的分隔斜紋');
 });
