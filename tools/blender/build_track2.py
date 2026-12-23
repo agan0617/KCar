@@ -903,70 +903,106 @@ log(f'road/curb/verge built (verge verts={len(verge.v)})')
 
 # ================================================================ 護牆、護欄
 walls_mb = MB('Walls')
-# 樣稿路段（layout 的 dressing.zone，公尺，可以是負的＝起點線前）：護牆換成有賽事字樣、有厚度的版本。
+# 精細佈置（layout 的 dressing.walls）：主線的護牆換成有賽事字樣、有厚度的版本，一段路一款字樣。
 # 只換畫面：內側面還在同一條線上，碰撞照原本的 col_wall
 DRESS = LAYOUT.get('dressing') or {}
-ZONE = DRESS.get('zone')
 BANNER_PROF = [(0.0, -0.7), (0.0, 0.06), (0.0, 0.76), (-0.07, 0.76), (-0.07, 0.88), (0.0, 0.99), (0.16, 1.06), (0.54, 1.06), (0.70, 0.99),
                (0.70, 0.76), (0.70, -0.7)]
-BANNER_LEN = 16.0  # 字樣一輪的長度（公尺）
-banner = {'v': [], 'f': [], 'uv': [], 'col': [], 'fm': [], 'key': {}}
+BANNER_SHADE = [0.45, 0.55, 1.0, 0.5, 0.9, 1.0, 1.0, 1.0, 1.0, 0.8, 0.4]
+BANNER_LEN = 16.0  # 字樣一輪大約多長（公尺）；每一段取整數輪，接縫才不會切到字
+banner = {'v': [], 'f': [], 'uv': [], 'col': [], 'fm': [], 'key': {}, 'mats': []}
 
 
-def zone_s(s, pad=0.0):
-    """沿線距離在不在樣稿路段裡；在的話回傳可以是負數的距離（起點線前），不在回傳 None。"""
-    if not ZONE:
-        return None
-    for v in (s, s - MAIN.length):
-        if ZONE[0] - pad <= v <= ZONE[1] + pad:
-            return v
-    return None
+def banner_sections():
+    """dressing.walls：[{to, tex, cap}]，從起點線開始一段接一段，最後一段到終點。"""
+    out, i0 = [], 0
+    for w in DRESS.get('walls', []):
+        i1 = min(N, round(w['to'] / MAIN.step)) if 'to' in w else N
+        s0, s1 = i0 * MAIN.step, i1 * MAIN.step
+        out.append({'i0': i0, 'i1': i1, 's0': s0, 'len': (s1 - s0) / max(1, round((s1 - s0) / BANNER_LEN)), 'tex': w['tex'],
+                    'cap': tuple(int(w['cap'][k:k + 2], 16) / 255 for k in (1, 3, 5))})
+        i0 = i1
+    if out and i0 != N:
+        raise SystemExit('dressing.walls 沒有排滿一圈')
+    return out
+
+
+BANNERS = banner_sections()
+
+
+def banner_mat(name):
+    if name not in banner['mats']:
+        banner['mats'].append(name)
+    return banner['mats'].index(name)
+
+
+def banner_part(pa, pb, sa, sb, side, sec, ka, kb, outside=False):
+    """沿線兩個斷面（pa、pb：斷面座標 → 位置，沿線距離 sa < sb）之間的一段護牆：下緣暗、字樣面、往內突出的圓頂蓋。
+    沿線方向共用頂點（平滑），斷面方向不共用（保留稜線）。outside：外側也看得到（橋），外側面一樣印字。"""
+    ua, ub = ((s - sec['s0']) / sec['len'] * -side for s in (sa, sb))  # 從路上看，字都是由左往右
+    m_text = banner_mat('WallBanner' + ('' if sec['tex'] == 'wall' else '_' + sec['tex'].replace('wall_', '')))
+    m_cap = banner_mat('WallBannerCap')
+    P, S = BANNER_PROF, BANNER_SHADE
+    parts = [(P[k], P[k + 1], S[k], S[k + 1], 1 if k == 1 else 0, 2 <= k <= 8) for k in range(len(P) - 1)]
+    if outside:
+        parts[-1:] = [((0.70, 0.76), (0.70, 0.06), 1.0, 0.62, -1, False), ((0.70, 0.06), P[-1], 0.55, 0.4, 0, False)]
+    for k, (p, q, h0, h1, text, cap) in enumerate(parts):
+        if text:
+            h0, h1 = sorted((0.62, 1.0), reverse=text < 0)
+        v0, v1 = (0.0, 1.0) if text > 0 else (1.0, 0.0)
+        base = (1.0, 1.0, 1.0) if text else (sec['cap'] if cap else (0.93, 0.89, 0.84))
+        ids = []
+        for a, (pt, key, u, pp, v, h) in enumerate(((pa, ka, ua, p, v0, h0), (pa, ka, ua, q, v1, h1), (pb, kb, ub, q, v1, h1), (pb, kb, ub, p, v0, h0))):
+            kk = (side, sec['i0'], key, k, a in (1, 2), outside)
+            if kk not in banner['key']:
+                banner['key'][kk] = len(banner['v'])
+                banner['v'].append(pt(pp))
+                banner['uv'].append((u * text, v) if text else (0.0, 0.0))
+                banner['col'].append(tuple(c * h for c in base))
+            ids.append(banner['key'][kk])
+        banner['f'].append(tuple(ids if side > 0 else ids[::-1]))
+        banner['fm'].append(m_text if text else m_cap)
+
+
+def banner_end(pt, side, sec, rev):
+    """護牆斷頭的封口。"""
+    b0 = len(banner['v'])
+    for p, h in zip(BANNER_PROF, BANNER_SHADE):
+        banner['v'].append(pt(p))
+        banner['uv'].append((0.0, 0.0))
+        banner['col'].append(tuple(c * h for c in sec['cap']))
+    ids = list(range(b0, len(banner['v'])))
+    banner['f'].append(tuple(ids[::-1] if (side < 0) != rev else ids))
+    banner['fm'].append(banner_mat('WallBannerCap'))
+
+
+def banner_at(st, ii, side):
+    """主線第 ii 個取樣的護牆斷面：斷面座標 → 位置。"""
+    ow = st.eo(ii)
+    y = st.plane_y(ii, side * ow)
+    return lambda p: (st.S[ii][0] + st.R[ii][0] * side * (ow + p[0]), y + p[1], st.S[ii][2] + st.R[ii][2] * side * (ow + p[0]))
+
+
+def banner_sec(i):
+    return next(b for b in BANNERS if b['i0'] <= i < b['i1'])
 
 
 def banner_seg(st, i, side):
-    """樣稿路段的一段護牆：下緣暗、字樣面、往內突出的圓頂蓋。"""
-    j = st.nxt(i)
-    s0 = zone_s(st.s[i], 5.0)
-    s1 = s0 + st.step
-    n = len(BANNER_PROF)
-    shade = [0.45, 0.55, 1.0, 0.5, 0.9, 1.0, 1.0, 1.0, 1.0, 0.8, 0.4]
-
-    def pt(ii, k):
-        px, py = BANNER_PROF[k]
-        ow = st.eo(ii)
-        o = side * (ow + px)
-        return (st.S[ii][0] + st.R[ii][0] * o, st.plane_y(ii, side * ow) + py, st.S[ii][2] + st.R[ii][2] * o)
-    for k in range(n - 1):  # 沿線方向共用頂點（平滑），斷面方向不共用（保留稜線）
-        text = k == 1
-        cap = 2 <= k <= 8
-        q = [pt(i, k), pt(i, k + 1), pt(j, k + 1), pt(j, k)]
-        u0, u1 = side * -s0 / BANNER_LEN, side * -s1 / BANNER_LEN  # 從路上看，字都是由左往右
-        uv = [(u0, 0.0), (u0, 1.0), (u1, 1.0), (u1, 0.0)] if text else [(0.0, 0.0)] * 4
-        base = (1.0, 1.0, 1.0) if text else ((0.86, 0.16, 0.19) if cap else (0.93, 0.89, 0.84))
-        sh = [0.62, 1.0, 1.0, 0.62] if text else [shade[k], shade[k + 1], shade[k + 1], shade[k]]
-        idx = [0, 1, 2, 3] if side > 0 else [3, 2, 1, 0]
-        ids = []
-        for a in range(4):
-            key = (side, i if a < 2 else j, k, a in (1, 2))
-            if key not in banner['key']:
-                banner['key'][key] = len(banner['v'])
-                banner['v'].append(q[a])
-                banner['uv'].append(uv[a])
-                banner['col'].append(tuple(c * sh[a] for c in base))
-            ids.append(banner['key'][key])
-        banner['f'].append(tuple(ids[a] for a in idx))
-        banner['fm'].append(0 if text else 1)
+    sec, j = banner_sec(i), st.nxt(i)
+    banner_part(banner_at(st, i, side), banner_at(st, j, side), st.s[i], st.s[i] + st.step, side, sec, i, i + 1,
+                outside=bool(st.bridge[i] and st.bridge[j]))
 
 
 def banner_build():
     if not banner['f']:
         return
     import sakura_kit as SK
-    m0, m1 = SK._mat('WallBanner', 'wall', 0.55), SK._mat('WallBannerCap', None, 0.45)
     me = bpy.data.meshes.new('WallBanner')
     me.from_pydata([B(p) for p in banner['v']], [], banner['f'])
-    me.materials.append(m0)
-    me.materials.append(m1)
+    for name in banner['mats']:
+        tex = None if name == 'WallBannerCap' else name.replace('WallBanner', 'wall')
+        m = SK._mat(name, tex, 0.55 if tex else 0.45)
+        me.materials.append(m)
     me.polygons.foreach_set('material_index', banner['fm'])
     me.polygons.foreach_set('use_smooth', [True] * len(banner['f']))
     me.uv_layers.new(name='UVMap').data.foreach_set('uv', [c for f in banner['f'] for a in f for c in banner['uv'][a]])
@@ -976,7 +1012,7 @@ def banner_build():
     me.color_attributes.active_color = at
     me.update()
     bpy.context.scene.collection.objects.link(bpy.data.objects.new('WallBanner', me))
-    log(f'banner wall: {len(banner["f"]) // (len(BANNER_PROF) - 1)} segments')
+    log(f'banner wall: {len(banner["f"])} faces, {banner["mats"]}')
 
 
 rails_mb = MB('Rails')
@@ -1023,10 +1059,10 @@ for st in STRIPS:
                 o = side * (ow + px)
                 return mb.V(key + (ii, k), (s[0] + r[0] * o, y, s[2] + r[2] * o))
             nk = len(prof) if wk == 'rail' else len(prof) - 1
+            fancy = bool(BANNERS) and st is MAIN and wk == 'wall'
             for i in segs:
                 j = st.nxt(i)
                 mside = m_wall_a if (i // 2) % 2 == 0 else m_wall_b
-                fancy = st is MAIN and wk == 'wall' and zone_s(st.s[i]) is not None
                 if fancy:
                     banner_seg(st, i, side)
                 for k in range(0 if fancy else nk):
@@ -1050,6 +1086,7 @@ for st in STRIPS:
                 for ii, rev, prev_seg in ((segs[0], False, (segs[0] - 1) % st.n if st.closed else segs[0] - 1),
                                           (st.nxt(segs[-1]), True, st.nxt(segs[-1]))):
                     ends = [lambda k, ii=ii: wp(ii, k)]
+                    b_last = banner_at(st, ii, side) if fancy else None
                     flare = (prev_seg is not None and 0 <= prev_seg < st.n and st.drawn[prev_seg]
                              and wall_kind(st, prev_seg, side) is None and not st.gap[prev_seg]
                              and not st.bridge[prev_seg] and not st.tunnel[prev_seg])
@@ -1069,7 +1106,19 @@ for st in STRIPS:
                                 return mb.V(key + ('flare', ii, fi, k), (bx[0] + r[0] * side * px, bx[1] + py, bx[2] + r[2] * side * px))
                             last = ends[-1]
                             nk2 = len(prof) if wk == 'rail' else len(prof) - 1
-                            for k in range(nk2):
+                            if fancy:  # 斜收段也印字：沿線距離照實際長度接下去
+                                sec = banner_sec(segs[-1] if rev else segs[0])
+
+                                def fpt(p, bx=bx):
+                                    return (bx[0] + r[0] * side * p[0], bx[1] + p[1], bx[2] + r[2] * side * p[0])
+                                s_end = (st.s[segs[-1]] + st.step) if rev else st.s[segs[0]]
+                                da, db = (3.54 * fi * dirn, 3.54 * (fi + 1) * dirn)
+                                A = (b_last, s_end + da, ('end', ii, rev, fi) if fi else (segs[-1] + 1 if rev else segs[0]))
+                                Z = (fpt, s_end + db, ('end', ii, rev, fi + 1))
+                                (p0, s0, k0), (p1, s1, k1) = (A, Z) if rev else (Z, A)
+                                banner_part(p0, p1, s0, s1, side, sec, k0, k1, outside=True)
+                                b_last = fpt
+                            for k in range(0 if fancy else nk2):
                                 k2 = (k + 1) % len(prof)
                                 a, b, c, d = last(k), last(k2), fp(k2), fp(k)
                                 if (side < 0) != rev:
@@ -1078,11 +1127,15 @@ for st in STRIPS:
                             col_wall(prev_in, bx, yb - 0.5, yb + (WALL_H if wk == 'wall' else RAIL_H))
                             prev_in = bx
                             ends.append(fp)
+                    if fancy:
+                        banner_end(b_last, side, banner_sec(segs[-1] if rev else segs[0]), rev)
+                        continue
                     ring = [ends[-1](k) for k in range(len(prof))]
                     if (side < 0) != rev:
                         ring.reverse()
                     mb.face(ring, m_wall_top if wk == 'wall' else m_rail)
-walls_mb.build()
+if walls_mb.f:
+    walls_mb.build()
 banner_build()
 rails_mb.build()
 log(f'walls: {nwall} segments, rail posts {posts.count}')
@@ -2704,7 +2757,7 @@ def mountains_ridge():
             ins[k % 3].put(kinds[k % 3], (cx + math.cos(a) * rr, -12, cz + math.sin(a) * rr), yaw=yaw, scale=(s, s * rnd.uniform(0.9, 1.05), s))
 
 
-# ---------------------------------------------------------------- 樣稿路段的路邊佈置（layout 的 dressing）
+# ---------------------------------------------------------------- 路邊的精細佈置（layout 的 dressing）
 def dressing():
     """dressing.items：{kind, s, side, off, yaw, scale}。s＝沿線公尺（負的在起點線前），side＝-1 左／1 右，
     off＝離護牆外緣幾公尺（到物件中心），yaw＝正面朝路再轉幾度；或直接給 x、z、y（河中島這類不靠路邊的）。
@@ -2745,20 +2798,93 @@ def dressing():
         if rv_at(x, z) < 0 and 'x' not in it and not behind_wall(x, z):
             add_inside_col(e, x, y, z, sc, yaw)
         n_ += 1
-    if L('wallpost_a') and ZONE:  # 護牆柱：每 16 公尺一根，跟字樣的接縫對齊
-        s = math.ceil(ZONE[0] / BANNER_LEN) * BANNER_LEN
-        while s <= ZONE[1]:
+    for sec in BANNERS if L('wallpost_a') else []:  # 護牆柱：每一輪字樣一根，跟接縫對齊
+        for k in range(round((sec['i1'] - sec['i0']) * MAIN.step / sec['len'])):
             for side in (-1, 1):
-                p, t, rr, a, eo = at_s(MAIN, s % MAIN.length, 0.36, side)
+                p, t, rr, a, eo = at_s(MAIN, sec['s0'] + k * sec['len'], 0.36, side)
                 if walled(a, side):
                     put(L('wallpost_a'), p[0], MAIN.plane_y(a, side * eo), p[2], yaw_face(-side * rr[0], -side * rr[2]))
-            s += BANNER_LEN
     log(f'dressing: {n_} items')
 
 
+LOW_GREEN = ('azalea_a', 'azalea_b', 'hedge_a', 'planter_a')
+THIN = ('nobori_a', 'nobori_b', 'nobori_c', 'nobori_d', 'chochin_a', 'lantern_stone_a')
+
+
+def row_spot(e, x, z, yaw, w, d):
+    """排列佈置的這個位置能不能放：整個底面都在車開不到的地方、不壓到路和水、不跟已經擺好的東西重疊。"""
+    for a, b in ((0, 0), (-1, -1), (1, -1), (1, 1), (-1, 1)):
+        px, pz = loc2w(x, z, yaw, a * w / 2, b * d / 2)
+        if track_margin(px, pz, 30) < -0.15 or hz_margin(px, pz) < 0.3 or in_pit(px, pz):
+            return False
+        if rv_at(px, pz) < 0.5 and not behind_wall(px, pz):
+            return False
+    hs = [gh(x + a, z + b) for a, b in ((-2, 0), (2, 0), (0, -2), (0, 2))]
+    if max(hs) - min(hs) > 2.4:  # 陡坡（橋頭的土堤）上會半埋半浮
+        return False
+    for e2, x2, y2, z2, yaw2, s2 in PLACED:
+        s2 = s2 if not hasattr(s2, '__len__') else s2[0]
+        if (x2 - x) ** 2 + (z2 - z) ** 2 > 24 ** 2 or e2['name'] == 'wallpost_a':
+            continue
+        if (e['name'] in LOW_GREEN and e2['name'] in THIN) or (e2['name'] in LOW_GREEN and e['name'] in THIN):
+            continue  # 旗桿、燈柱從花叢裡伸出來
+        w2, d2 = (0.9, 0.9) if e2['cat'] == 'tree' else (e2['size'][0] * s2, e2['size'][1] * s2)  # 樹只算樹幹，樹冠可以蓋過去
+        w1, d1 = (0.9, 0.9) if e['cat'] == 'tree' else (w, d)
+        if e['cat'] == 'tree' and e2['cat'] == 'tree' and (x2 - x) ** 2 + (z2 - z) ** 2 < 25:
+            return False
+        for (ax, az, ay, aw, ad), (bx, bz, by, bw, bd) in (((x, z, yaw, w1, d1), (x2, z2, yaw2, w2, d2)), ((x2, z2, yaw2, w2, d2), (x, z, yaw, w1, d1))):
+            for q in (-1, -0.5, 0, 0.5, 1):
+                for v in (-1, 0, 1):
+                    px, pz = loc2w(bx, bz, by, q * bw / 2, v * bd / 2)
+                    c, s = math.cos(ay), math.sin(ay)
+                    lx, lz = (px - ax) * c - (pz - az) * s, (px - ax) * s + (pz - az) * c
+                    if abs(lx) < aw / 2 and abs(lz) < ad / 2:
+                        return False
+    return True
+
+
+def dressing_rows():
+    """dressing.rows：一整排的佈置，等其他東西都擺好才排，所以不會動到原本的樹與碰撞。
+    {side, from, to, step, off, kind: [輪流放], yaw, scale, on}。on＝"wall" 站在護牆頂（橋上用）、
+    "fence" 放到開放路肩外面、車開不到的地方。位置被占了就前後挪，挪不出來就空著。"""
+    n_, miss = 0, []
+    for row in DRESS.get('rows', []):
+        side, k = row['side'], 0
+        s = row['from']
+        while s <= row['to']:
+            e = L(row['kind'][k % len(row['kind'])])
+            sc = row.get('scale', 1.0)
+            w, d, h = (v * sc for v in e['size'])
+            done = False
+            for ds in (0, 1.5, -1.5, 3, -3, 4.5, -4.5):
+                offs = [row['off']] if row.get('on') != 'fence' else [6 + 2 * q for q in range(26)]
+                for off in offs:
+                    p, t, rr, a, eo = at_s(MAIN, (s + ds) % MAIN.length, 0.7 + off, side)
+                    yaw = yaw_face(-side * rr[0], -side * rr[2]) + math.radians(row.get('yaw', 0))
+                    if row.get('on') == 'wall':
+                        put(e, p[0], MAIN.plane_y(a, side * eo) + 1.0, p[2], yaw, sc)
+                    elif row_spot(e, p[0], p[2], yaw, w, d):
+                        big = e['cat'] in ('building', 'landmark') or e['name'] == 'stand_a'
+                        put(e, p[0], ground_y(p[0], p[2], w, d) if big else gh(p[0], p[2]) - 0.03, p[2], yaw, sc)
+                    else:
+                        continue
+                    done = True
+                    break
+                if done:
+                    break
+            if done:
+                n_ += 1
+            else:
+                miss.append(f'{e["name"]}@{s:.0f}{"L" if side < 0 else "R"}')
+            k += 1
+            s += row['step']
+    if DRESS.get('rows'):
+        log(f'dressing rows: {n_} items, no room for {len(miss)}: {" ".join(miss)}')
+
+
 def contact_shade():
-    """物件貼地處與牆腳的柔邊陰影（透明貼片，合成一個 mesh），只做樣稿路段附近。"""
-    if not ZONE:
+    """物件貼地處與牆腳的柔邊陰影（透明貼片，合成一個 mesh），只做路邊看得清楚的那些。"""
+    if not BANNERS:
         return
     import sakura_kit as SK
     vs, fs, uvs = [], [], []
@@ -2775,9 +2901,8 @@ def contact_shade():
             for j in range(n):
                 a = b0 + i * (n + 1) + j
                 fs.append((a, a + 1, a + n + 2, a + n + 1))
-    near = [MAIN.pos_at_s(s % MAIN.length) for s in range(int(ZONE[0]) - 40, int(ZONE[1]) + 80, 10)]
     for e, x, y, z, yaw, sc in PLACED:
-        if min((x - q[0]) ** 2 + (z - q[2]) ** 2 for q in near) > 60 ** 2 or e['cat'] == 'rock' or abs(y - gh(x, z)) > 1.2:
+        if track_margin(x, z, 45) > 28 or e['cat'] == 'rock' or abs(y - gh(x, z)) > 1.2:
             continue
         s = sc if not hasattr(sc, '__len__') else sc[0]
         w, d, h = (v * s for v in e['size'])
@@ -2855,6 +2980,7 @@ if THEME != 'volcano' or not HAS_THEME_LIB:
         mountains_ridge()
     else:
         mountains(TH['mountains'])
+dressing_rows()
 contact_shade()
 props.build()
 ptris = sum(PSTAT[k] * LIB[k]['tris'] for k in PSTAT)
@@ -2878,6 +3004,9 @@ if not NIGHT and not (THEME == 'sakura' and HAS_THEME_LIB):  # 有天空圖時�
 os.makedirs(OUTDIR, exist_ok=True)
 glb = os.path.join(OUTDIR, TRACK + '.glb')
 export_glb(glb)
+if DRESS:  # 有精細佈置的賽道東西多，存成小一點的格式（KHR_mesh_quantization）
+    from glb_slim import slim
+    log('slim: %d -> %d bytes' % slim(glb))
 
 
 def r3(v):
