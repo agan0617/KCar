@@ -169,6 +169,190 @@ test('bot_stuck_uses_shortcut_progress', async (t) => {
   });
 });
 
+// ------------------------------------------------------------ 規格 3.2.4：掉頭不算卡住，但 8 秒沒超過最遠位置就重生
+const TURN_V = 12; // 掉頭、來回時的車速（m/s）
+
+/**
+ * 在一條線上（主線或捷徑）移動車子。put(m) 把車擺在 m 公尺處；
+ * go(to) 以 v 開到 to，回傳途中有沒有重生；swing(near, far, secs) 在 near、far 之間來回，回傳幾秒後重生（沒重生是 Infinity）
+ */
+function rider(kart, driver, put, m) {
+  const count = () => kart.respawns || 0;
+  const q = { kart, driver, m };
+  const tick = (to, v) => {
+    const d = to - q.m, step = v * TICK;
+    q.m = Math.abs(d) <= step ? to : q.m + Math.sign(d) * step;
+    put(q.m);
+    kart.spd = v;
+    driver.think(TICK);
+  };
+  q.go = (to, v = TURN_V) => { const n = count(); while (q.m !== to && count() === n) tick(to, v); return count() > n; };
+  q.swing = (near, far, secs) => {
+    const n = count();
+    let to = far;
+    for (let i = 1; i <= Math.round(secs / TICK); i++) {
+      if (q.m === to) to = to === far ? near : far;
+      tick(to, TURN_V);
+      if (count() > n) return i * TICK;
+    }
+    return Infinity;
+  };
+  q.stop = (secs) => {
+    const n = count();
+    kart.spd = 0;
+    for (let i = 1; i <= Math.round(secs / TICK); i++) { driver.think(TICK); if (count() > n) return i * TICK; }
+    return Infinity;
+  };
+  return q;
+}
+
+/** 主線上，位置用累計距離（從 start 起算） */
+function mainRider(track, start = 100) {
+  const kart = new Kart(track);
+  kart.place(start, 0);
+  kart.dist = start;
+  const driver = new AutoDriver(kart, { shortcut: 0 }, () => 0.5);
+  driver.think(TICK, [], false); // 跟比賽一樣先經過倒數
+  return rider(kart, driver, (m) => onMain(kart, m), start);
+}
+
+/** 熔岩火山的石橋上，位置用沿捷徑的距離（從入口起算），先開到 m */
+function bridgeRider(track, m) {
+  const sc = track.shortcuts[0];
+  const { kart, driver, takes } = approach(track, sc, { shortcut: 1 });
+  assert.ok(takes, '指定一定走捷徑，卻沒打算走石橋');
+  const q = rider(kart, driver, (x) => onShortcut(kart, sc, x), 0);
+  assert.equal(q.go(m), false, '沿石橋往前開就重生了');
+  assert.ok(driver.st.scOn, '沒開上石橋');
+  return q;
+}
+
+const about8 = (s, what) => assert.ok(s >= 7.8 && s <= 8.3, `${what}：${s.toFixed(2)} 秒重生，應該約 8 秒`);
+const about3 = (s, what) => assert.ok(s >= 2.4 && s <= 3.2, `${what}：${s.toFixed(2)} 秒重生，應該約 3 秒`);
+
+test('bot_turnaround_is_not_stuck', async (t) => {
+  const track = loadTrack('volcano');
+  await t.test('reverse_20m_then_forward', () => {
+    const q = mainRider(track);
+    q.go(160);
+    assert.equal(q.go(140), false, '倒退 20 m 時重生了');
+    assert.equal(q.go(190), false, '掉頭後往前開時重生了');
+    assert.equal(q.driver.stuckN || 0, 0);
+  });
+  await t.test('stop_after_reversing_restarts_3s', () => {
+    // 倒退 20 m 後停住：從倒退後的位置重新計時，約 3 秒重生，不用等 8 秒
+    const q = mainRider(track);
+    q.go(160);
+    q.go(140);
+    about3(q.stop(9), '倒退後停住');
+    assert.equal(q.driver.stuckN, 1);
+  });
+});
+
+test('bot_no_gain_8s_respawns', async (t) => {
+  const track = loadTrack('volcano');
+  await t.test('swing_behind_farthest', () => {
+    const q = mainRider(track);
+    q.go(160);
+    about8(q.swing(152, 142, 20), '在最遠位置後方 8～18 m 來回');
+    assert.equal(q.driver.stuckN, 1, '卡住次數沒有加 1');
+  });
+  await t.test('swing_from_any_position', () => {
+    // 計時起點落在來回範圍的哪裡都一樣：最遠位置每次差 0.5 m
+    for (let far = 160; far < 167; far += 0.5) {
+      const q = mainRider(track);
+      q.go(far);
+      about8(q.swing(far - 8, far - 18, 20), `最遠 ${far} m，在後方 8～18 m 來回`);
+    }
+  });
+  await t.test('small_gain_restarts_8s', () => {
+    // 來回 6 秒後只超過最遠位置 1 m，8 秒就要重新算
+    const q = mainRider(track);
+    q.go(160);
+    assert.equal(q.swing(152, 142, 6), Infinity, '還不到 8 秒就重生');
+    assert.equal(q.go(161), false);
+    about8(q.swing(153, 143, 20), '超過最遠位置 1 m 之後再來回');
+    assert.equal(q.driver.stuckN, 1);
+  });
+});
+
+test('bot_stuck_timers_on_shortcut', async (t) => {
+  const track = loadTrack('volcano'), sc = track.shortcuts[0];
+  await t.test('reverse_20m_then_forward', () => {
+    const q = bridgeRider(track, 120);
+    assert.equal(q.go(100), false, '在石橋上倒退 20 m 時重生了');
+    assert.ok(q.driver.st.scOn, '倒退 20 m 還在石橋上，不該當成離開捷徑');
+    assert.equal(q.go(150), false, '在石橋上掉頭後往前開時重生了');
+    assert.equal(q.driver.stuckN || 0, 0);
+  });
+  await t.test('stop_after_reversing_restarts_3s', () => {
+    const q = bridgeRider(track, 120);
+    q.go(100);
+    about3(q.stop(9), '在石橋上倒退後停住');
+  });
+  await t.test('swing_behind_farthest', () => {
+    const q = bridgeRider(track, 120);
+    about8(q.swing(112, 102, 20), '在石橋上最遠位置後方 8～18 m 來回');
+    assert.equal(q.driver.stuckN, 1, '卡住次數沒有加 1');
+  });
+  // 石橋上來回約 7 秒後離開，兩個時間都從頭算
+  const leave = () => {
+    const b = bridgeRider(track, 120);
+    assert.equal(b.swing(112, 102, 7), Infinity, '在石橋上還不到 8 秒就重生');
+    const m = sc.to + 100;
+    onMain(b.kart, m);
+    const q = rider(b.kart, b.driver, (x) => onMain(b.kart, x), m);
+    b.driver.think(TICK); b.driver.think(TICK); // 發現已離開捷徑
+    assert.ok(!b.driver.st.scOn, '已經回到主線');
+    return { q, m };
+  };
+  await t.test('leaving_restarts_8s', () => {
+    const { q, m } = leave();
+    about8(q.swing(m - 8, m - 18, 20), '離開捷徑後在主線來回');
+    assert.equal(q.driver.stuckN, 1);
+  });
+  await t.test('leaving_restarts_3s', () => {
+    const { q } = leave();
+    const s = q.stop(9);
+    assert.ok(s > 2.9 && s < 3.2, `離開捷徑後停住 ${s.toFixed(2)} 秒重生，應該重新算約 3 秒`);
+  });
+});
+
+test('bot_respawn_restarts_stuck_timers', async (t) => {
+  const track = loadTrack('volcano');
+  await t.test('after_7s_without_gain', () => {
+    const q = mainRider(track);
+    q.go(160);
+    assert.equal(q.swing(152, 142, 7), Infinity, '還不到 8 秒就重生');
+    q.go(142);
+    q.kart.respawn(); // 掉進熔岩或缺口也是呼叫這個
+    q.m = q.kart.lastS;
+    // 慢慢開（5 m/s），要 3 秒多才會超過舊的最遠位置：舊的 8 秒沒清掉就會接著重生
+    assert.equal(q.go(200, 5), false, '重生後正常往前開，接著又重生');
+    assert.equal(q.driver.stuckN || 0, 0, '別的原因重生不算卡住');
+  });
+  await t.test('after_stop_restarts_3s', () => {
+    // 停 2.5 秒後因別的原因重生，再停 1 秒才起步：舊的 3 秒沒清掉就會接著重生
+    const q = mainRider(track);
+    q.go(160);
+    assert.equal(q.stop(2.4), Infinity);
+    q.kart.respawn();
+    q.m = q.kart.lastS;
+    assert.equal(q.stop(1), Infinity, '重生後停 1 秒又重生');
+    assert.equal(q.go(200), false);
+  });
+  await t.test('after_respawn_on_shortcut', () => {
+    // 從石橋掉進熔岩，重生在主線：照樣重新計算
+    const b = bridgeRider(track, 120);
+    assert.equal(b.swing(112, 102, 7), Infinity, '在石橋上還不到 8 秒就重生');
+    b.kart.respawn();
+    const n = b.kart.respawns, s = b.kart.lastS;
+    const q = rider(b.kart, b.driver, (x) => onMain(b.kart, x), s);
+    assert.equal(q.go(s + 60, 5), false, '重生後正常往前開，接著又重生');
+    assert.equal(b.kart.respawns, n);
+  });
+});
+
 // ------------------------------------------------------------ AC3：不走的三條捷徑
 test('bot_skips_three_shortcuts', () => {
   const NOT_TAKEN = ['volcano', 'coast'];

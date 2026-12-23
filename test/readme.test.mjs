@@ -67,6 +67,16 @@ test('readme_drift_tip_matches_spec_8_7', () => {
 });
 
 // AC3（全部測試全過）的一部分：整份 README 都不再有「點煞會掉出綠區」這種不分方向的說法
+// 規格 6.12：雲海絕嶺是最長的一條；最難的是熔岩火山（7.2）
+test('readme_summit_is_longest_not_hardest', () => {
+  const rows = readme.split('\n').filter((l) => /^\| [^|]+ \| ★+ \| [\d.]+ km \|/.test(l)).map((l) => l.split('|').map((c) => c.trim()));
+  const summit = rows.find((c) => c[1] === '雲海絕嶺');
+  assert.ok(summit, 'README 賽道表找不到雲海絕嶺');
+  assert.ok(!summit.join().includes('最難'), `雲海絕嶺還寫「最難」：${summit[5]}`);
+  assert.ok(summit[5].startsWith('最長：'), `雲海絕嶺沒寫「最長」：${summit[5]}`);
+  assert.equal(Math.max(...rows.map((c) => parseFloat(c[3]))), parseFloat(summit[3]), '賽道表裡有比雲海絕嶺更長的');
+});
+
 test('readme_no_unconditional_brake_out_of_zone', () => {
   const bad = readme.split('\n').filter((l) => /點煞會掉出綠區/.test(l));
   assert.deepEqual(bad, [], 'README 不應寫點煞一定掉出綠區（規格 8.7：外拉＋點煞仍在綠區）');
