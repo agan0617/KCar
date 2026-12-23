@@ -1,7 +1,8 @@
 // 無頭模擬：用自動駕駛跑賽道，檢查操控參數與電腦強度合不合理。
 //
 //   node tools/sim.mjs tt [賽道…]           計時賽：自動駕駛「每彎甩、顧甜蜜區間」「每彎甩、不顧」「不甩尾」三種的圈速與小噴段數
-//   node tools/sim.mjs race [賽道…] [N=5]   競賽：玩家自動駕駛分「完美」與「普通玩家」兩種，各跑 N 場，看名次分布與時間差
+//   node tools/sim.mjs race [賽道…] [N=5]   競賽：玩家自動駕駛分「完美」與「普通玩家」兩種，各跑 N 場，看名次分布與時間差、
+//                                          卡住重生、每條捷徑走上去幾次、跳台飛越與掉進缺口幾次
 //   參數覆寫：在最後加 driftTurn=0.9 driftSlip=20 這種；sc=0／sc=1 指定自動駕駛不走／一定走捷徑
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -31,6 +32,49 @@ const GOOD_PLAYER = { speed: 1, drift: 0.9, angle: 0.45, nitro: 0.9, line: 0.85,
 const NO_DRIFT = { drift: 0 };
 const NO_ANGLE = { angle: 0 }; // 每彎都甩，但不顧甜蜜區間（照走線需要外拉、點煞）
 
+/** 競賽統計：每台車經過捷徑入口／走上去幾次、飛越跳台／掉進缺口幾次。每個物理步之後呼叫 step() */
+class RaceStats {
+  constructor(race) {
+    const tr = race.track;
+    this.race = race;
+    this.shortcuts = (tr.shortcuts || []).map((sc) => ({ sc, pass: race.racers.map(() => 0), take: race.racers.map(() => 0) }));
+    this.jumps = [];
+    for (let i = 0; i < tr.n; i++) {
+      if (!tr.gap[i] || tr.gap[i - 1]) continue;
+      let j = i;
+      while (j < tr.n && tr.gap[j]) j++;
+      this.jumps.push({ from: i * tr.step, to: j * tr.step, fly: 0, fall: 0 });
+    }
+    this.cars = race.racers.map((r) => ({ s: r.kart.lastS, respawns: r.kart.respawns || 0, on: null, jump: null }));
+  }
+
+  step() {
+    const L = this.race.track.length;
+    this.race.racers.forEach((r, i) => {
+      const k = r.kart, st = r.driver.st, c = this.cars[i];
+      const on = st.scOn ? st.sc : null;
+      for (const q of this.shortcuts) {
+        // 每圈算一次：累計距離過了入口，或已經開上捷徑（入口前幾公尺就可能算開上）
+        const took = on === q.sc && c.on !== on;
+        if (k.dist >= q.sc.from + q.pass[i] * L || (took && k.dist >= q.sc.from + q.pass[i] * L - 30)) q.pass[i]++;
+        if (took) q.take[i] = Math.min(q.take[i] + 1, q.pass[i]);
+      }
+      c.on = on;
+      // 跳台：開過缺口起點算飛越一次，落到對面之前掉落算掉進缺口；重生時被移過缺口的不算飛越
+      const respawned = (k.respawns || 0) !== c.respawns;
+      if (respawned) {
+        if (c.jump && k.events.some((e) => e.type === 'fall')) c.jump.fall++;
+        c.jump = null;
+      } else {
+        const j = this.jumps.find((g) => c.s < g.from && k.lastS >= g.from && k.lastS < g.to);
+        if (j) { j.fly++; c.jump = j; } else if (c.jump && !k.air && k.lastS >= c.jump.to) c.jump = null;
+      }
+      c.respawns = k.respawns || 0;
+      c.s = k.lastS;
+    });
+  }
+}
+
 function run(meta, mode, playerSkill, seed) {
   const track = new Track(readTrackData(root, meta.id));
   const race = new Race(track, { mode, laps: meta.laps, difficulty: aiLevel(meta), rng: rng(seed), playerSkill });
@@ -39,15 +83,17 @@ function run(meta, mode, playerSkill, seed) {
   const tiers = [0, 0, 0, 0];
   // 倒數 3 秒
   while (t < 3) { race.step(dt, null, false); t += dt; }
+  const stats = mode === 'race' ? new RaceStats(race) : null;
   while (race.player.finishT == null && race.clock < 900) {
     race.step(dt, null, true);
+    if (stats) stats.step();
     for (const e of race.player.kart.events) {
       if (e.type === 'wall') walls++;
       else if (e.type === 'driftEnd') tiers[e.tier]++;
     }
     race.player.kart.events.length = 0;
   }
-  return { race, walls, tiers };
+  return { race, walls, tiers, stats };
 }
 
 if (cmd === 'tt') {
@@ -129,10 +175,15 @@ if (cmd === 'tt') {
     for (const [label, sk] of [['完美', {}], ['普通', GOOD_PLAYER]]) {
       const places = [0, 0, 0, 0];
       const gaps = [];
-      let stuck = 0;
+      let stuck = 0, sum = null; // sum：各場的捷徑、跳台次數加總
       for (let i = 0; i < N; i++) {
-        const { race } = run(meta, 'race', sk, 100 + i);
+        const { race, stats } = run(meta, 'race', { ...sk, ...SC }, 100 + i);
         for (const r of race.racers) if (r.driver) stuck += r.driver.stuckN || 0;
+        if (!sum) sum = stats;
+        else {
+          stats.shortcuts.forEach((q, j) => q.pass.forEach((_, c) => { sum.shortcuts[j].pass[c] += q.pass[c]; sum.shortcuts[j].take[c] += q.take[c]; }));
+          stats.jumps.forEach((g, j) => { sum.jumps[j].fly += g.fly; sum.jumps[j].fall += g.fall; });
+        }
         const order = race.racers.map((r) => ({ name: r.name, t: race.estimateFinish(r) })).sort((x, y) => x.t - y.t);
         const pi = order.findIndex((o) => o.name === race.player.name);
         places[pi]++;
@@ -140,7 +191,14 @@ if (cmd === 'tt') {
         gaps.push(race.player.finishT - best.t);
       }
       const avg = gaps.reduce((s, g) => s + g, 0) / N;
-      console.log(`${meta.id.padEnd(8)} ★${meta.difficulty} 玩家=${label}  名次分布 1:${places[0]} 2:${places[1]} 3:${places[2]} 4:${places[3]}  與最強電腦差 ${avg >= 0 ? '+' : ''}${avg.toFixed(1)}s  卡住重生共 ${stuck} 次`);
+      console.log(`${meta.id.padEnd(8)} ★${meta.difficulty} 玩家=${label}  名次分布 1:${places[0]} 2:${places[1]} 3:${places[2]} 4:${places[3]}  與最強電腦差 ${avg >= 0 ? '+' : ''}${avg.toFixed(1)}s  卡住重生共 ${stuck} 次，每場平均 ${(stuck / N).toFixed(2)} 次（四台合計）`);
+      const add = (a) => a.reduce((x, y) => x + y, 0);
+      sum.shortcuts.forEach((q, j) => {
+        const cars = sum.race.racers.map((r, c) => ({ name: r.isPlayer ? '玩家' : r.name, isPlayer: r.isPlayer, take: q.take[c], pass: q.pass[c] }));
+        const bots = cars.filter((c) => !c.isPlayer);
+        console.log(`${''.padEnd(9)}捷徑${j + 1}（${q.sc.from.toFixed(0)} m）走上去／經過入口  ${cars.map((c) => `${c.name} ${c.take}/${c.pass}`).join('  ')}  電腦合計 ${add(bots.map((c) => c.take))}/${add(bots.map((c) => c.pass))}`);
+      });
+      sum.jumps.forEach((g, j) => console.log(`${''.padEnd(9)}跳台${j + 1}（${g.from.toFixed(0)} m）飛越 ${g.fly} 次，其中掉進缺口 ${g.fall} 次`));
     }
   }
 }
