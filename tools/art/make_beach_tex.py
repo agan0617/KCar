@@ -52,8 +52,8 @@ def wall():
     for x in (846, 1366):
         hibiscus(d, k(x), k(60), k(46), PINK)
     text(d, (k(1106), k(56)), '椰林海灘', k(94), NAVY)
-    text(d, (k(1740), k(58)), 'SPLASH!', k(90), WHITE)
-    sun(d, k(1540), k(62), k(34), SUN, WHITE)
+    sun(d, k(1557), k(60), k(30), SUN, WHITE)  # 太陽到 1587、字從 1601 開始；兩側斜紋之間只有約 440 像素，字再大就會疊到
+    text(d, (k(1773), k(58)), 'SPLASH!', k(78), WHITE)
     for x0, cs in ((700, (SUN, WHITE, CORAL)), (1410, (TEAL, SUN, CORAL)), (1950, (SUN, WHITE, TEAL))):  # 分隔的斜紋
         for i, c in enumerate(cs):
             x = x0 + i * 30
