@@ -22,6 +22,10 @@ const wrap = (a) => {
 // 電腦不走捷徑的賽道（規格 7.5）：熔岩火山的窄石橋、斷崖海岸的燈塔草坡小徑與漁村巷弄。用賽道資料的 name 認。
 export const NO_SHORTCUT = new Set(['熔岩火山', '斷崖海岸']);
 const SHARP_TURN = 1.2; // 前方轉角超過這個（rad）一定甩（規格 7.3）
+// 卡住判斷（規格 7.7）
+const STUCK_DIST = 6;   // 前進超過這麼多公尺才算有前進；倒退超過這麼多就從倒退後的位置重新計時
+const STUCK_TIME = 3;   // 這麼多秒內前進不到 STUCK_DIST 就重生
+const NO_GAIN_TIME = 8; // 連續這麼多秒沒超過之前到過的最遠位置就重生
 
 export const PERFECT_SKILL = { speed: 1, drift: 1, angle: 1, nitro: 1, line: 1, lane: 0 };
 
@@ -32,7 +36,7 @@ export class AutoDriver {
     this.rng = rng;
     this.keys = new Set();
     this.edges = new Set();
-    this.st = { drifting: false, dir: 0, t0: 0, care: false, nitroWait: 0, stuck: 0, progD: kart.dist, progSc: null, laneT: 0 };
+    this.st = { drifting: false, dir: 0, t0: 0, care: false, nitroWait: 0, stuck: 0, noGain: 0, progD: kart.dist, progTop: kart.dist, progMax: kart.dist, progSc: null, laneT: 0 };
     this.lane = this.skill.lane;
     this.t = 0;
     this.decide = 0;
@@ -53,6 +57,22 @@ export class AutoDriver {
     if (v) this.keys.add(a); else this.keys.delete(a);
   }
 
+  /** 卡住的兩個時間都從這個位置重新計算；sc：正開在哪條捷徑上（主線是 null） */
+  restartStuck(prog, sc) {
+    const st = this.st;
+    st.stuck = 0; st.noGain = 0;
+    st.progD = prog; st.progTop = prog; st.progMax = prog; st.progSc = sc;
+  }
+
+  /** 剛重生（卡住、掉進熔岩或缺口）：甩尾、捷徑的狀態全部清掉，不然會帶著舊方向再開進去；卡住的時間重新計算 */
+  afterRespawn() {
+    const k = this.kart, st = this.st;
+    st.respawns = k.respawns;
+    st.drifting = false; st.sc = null; st.scWait = false; st.scOn = false; st.skipCorner = false;
+    for (const a of ['drift', 'left', 'right', 'down']) this.set(a, false);
+    this.restartStuck(k.dist, null);
+  }
+
   /** 每個物理步呼叫一次（決策 60Hz）；others：其他車（閃車用） */
   think(dt, others = [], control = true) {
     this.edges.clear();
@@ -63,19 +83,26 @@ export class AutoDriver {
     const k = this.kart, tr = k.track, sk = this.skill, st = this.st;    const headAt = (s) => { const p = tr.pointAt(s); return Math.atan2(p.tx, p.tz); };
     const s = k.lastS, v = Math.max(5, k.spd);
 
-    // 卡住（撞牆停下、倒退）就重生
+    // 上次決策後因別的原因重生（掉進熔岩或缺口）：先重新計算，不然舊的時間會讓它接著又重生
+    if ((k.respawns || 0) !== (st.respawns || 0)) this.afterRespawn();
+
+    // 卡住就重生：一直沒前進（撞牆停下），或太久沒超過之前的最遠位置（來回撞牆）。撞牆後掉頭會先倒退，不算卡住
     // 看「往前進了多少」而不是車速：貼著牆磨的時候車速會在 1～3 m/s 跳來跳去，車速判斷抓不到
     // 開上捷徑後看沿捷徑的距離（捷徑跟主線不平行，主線進度可能好幾秒不動）；開上、離開時重新計算
     const progSc = st.sc && st.scOn ? st.sc : null;
     const prog = progSc ? st.scI * progSc.spacing : k.dist;
-    if (!control || progSc !== st.progSc || prog > st.progD + 6) { st.stuck = 0; st.progD = prog; st.progSc = progSc; }
-    else st.stuck += 1 / 60;
-    if (st.stuck > 3) { k.respawn(); st.stuck = 0; st.progD = k.dist; st.progSc = null; this.stuckN = (this.stuckN || 0) + 1; }
-    // 剛重生（卡住、掉進熔岩或缺口）：甩尾、捷徑的狀態全部清掉，不然會帶著舊方向再開進去
-    if ((k.respawns || 0) !== (st.respawns || 0)) {
-      st.respawns = k.respawns;
-      st.drifting = false; st.sc = null; st.scWait = false; st.scOn = false; st.skipCorner = false;
-      for (const a of ['drift', 'left', 'right', 'down']) this.set(a, false);
+    if (!control || progSc !== st.progSc) this.restartStuck(prog, progSc);
+    else {
+      // progD 是計時起點、progTop 是起算後到過的最前面：倒退要從最前面量，從起點量的話來回開的車會時好時壞
+      st.progTop = Math.max(st.progTop, prog);
+      if (prog > st.progD + STUCK_DIST || prog < st.progTop - STUCK_DIST) { st.stuck = 0; st.progD = prog; st.progTop = prog; }
+      else st.stuck += 1 / 60;
+      if (prog > st.progMax) { st.noGain = 0; st.progMax = prog; } else st.noGain += 1 / 60;
+      if (st.stuck > STUCK_TIME || st.noGain > NO_GAIN_TIME) {
+        k.respawn();
+        this.stuckN = (this.stuckN || 0) + 1;
+        this.afterRespawn();
+      }
     }
 
     // 換線：前方 12m 內同一線有車就往旁邊閃
@@ -117,7 +144,8 @@ export class AutoDriver {
     if (st.sc && !st.scWait) {
       const sc = st.sc, P3 = sc.pts, n = P3.length / 3;
       let bi = st.scI, bd = Infinity;
-      for (let i = st.scI; i < Math.min(n, st.scI + 30); i++) {
+      // 也往回找：在捷徑上掉頭時位置要跟著退，不然看不出在倒退，退遠了還會被當成離開捷徑
+      for (let i = Math.max(0, st.scI - 10); i < Math.min(n, st.scI + 30); i++) {
         const d = (P3[i * 3] - k.x) ** 2 + (P3[i * 3 + 2] - k.z) ** 2;
         if (d < bd) { bd = d; bi = i; }
       }
