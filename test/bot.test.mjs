@@ -1,0 +1,260 @@
+// 電腦車手的駕駛規則（規格 7.3 急彎一定甩、7.5 不走的捷徑、7.7 卡住判斷）與 sim.mjs race 的輸出。
+// 多半不跑整場：車的位置、車速由測試直接擺，只看 AutoDriver 按了什麼、選了什麼。
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+import { Track } from '../js/track.js';
+import { Kart } from '../js/kart.js';
+import { AutoDriver } from '../js/bot.js';
+import { rivalSkill } from '../js/race.js';
+import { readTrackData } from '../server/load_track.mjs';
+import { TRACKS, aiLevel } from '../js/tracks.js';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const TICK = 1 / 60; // 電腦每秒決策 60 次
+const loadTrack = (id) => new Track(readTrackData(root, id));
+
+// ------------------------------------------------------------ AC1：急彎一定甩
+// 假賽道：1000 m 之前朝正前方，之後轉 angle 弧度。車停在 s＝985，看的是 993～1026.5 m 之間的轉角，剛好是 angle
+function cornerDriver({ angle, spd = 30, skill = {}, roll = 0.999 }) {
+  const c = { angle };
+  const track = {
+    length: 1e6, halfWidth: 6, shortcuts: null,
+    pointAt: (s) => { const a = s < 1000 ? 0 : c.angle; return { x: 0, y: 0, z: s, tx: Math.sin(a), tz: Math.cos(a) }; },
+    project: (x, z, hint, out) => Object.assign(out || {}, { s: z, d: x, i: 0, y: 0, grade: 0, tx: 0, tz: 1, hw: 6 }),
+  };
+  const kart = new Kart(track);
+  kart.place(985, 0);
+  kart.spd = spd;
+  const driver = new AutoDriver(kart, { drift: 0.9, ...skill }, () => roll);
+  return { c, driver, think: () => { driver.think(TICK); return driver.input.driftHeld; } };
+}
+
+test('bot_sharp_turn_always_drifts', async (t) => {
+  for (const sign of [1, -1]) {
+    const side = sign > 0 ? '左彎' : '右彎';
+    await t.test(`sharp_${sign > 0 ? 'left' : 'right'}`, () => {
+      const q = cornerDriver({ angle: sign * 1.25 });
+      assert.equal(q.think(), true, `${side} 1.25 rad：亂數決定不甩，還是要甩`);
+      assert.equal(q.driver.input.steer, -sign, `${side} 要往彎內按`);
+    });
+    await t.test(`medium_${sign > 0 ? 'left' : 'right'}`, () => {
+      for (const a of [0.8, 1.0, 1.15]) assert.equal(cornerDriver({ angle: sign * a }).think(), false, `${side} ${a} rad：亂數決定不甩就不甩`);
+      assert.equal(cornerDriver({ angle: sign * 1.0, roll: 0 }).think(), true, `${side} 1.0 rad：亂數決定甩就甩`);
+      assert.equal(cornerDriver({ angle: sign * 0.7, roll: 0 }).think(), false, `${side} 0.7 rad：不到 0.75 不用甩`);
+    });
+    await t.test(`tightening_${sign > 0 ? 'left' : 'right'}`, () => {
+      const q = cornerDriver({ angle: sign * 1.0 });
+      assert.equal(q.think(), false);
+      q.c.angle = sign * 1.15;
+      assert.equal(q.think(), false, '還沒超過 1.2 rad，維持不甩');
+      q.c.angle = sign * 1.3;
+      assert.equal(q.think(), true, `${side}從 1.0 變成 1.3 rad：改成甩`);
+    });
+  }
+  await t.test('decision_kept_until_straight', () => {
+    // 決定不甩之後，就算下一次亂數會甩，也要等前方轉角小於 0.3 rad 才重新決定
+    let roll = 0.999;
+    const q = cornerDriver({ angle: 1.0 });
+    q.driver.rng = () => roll;
+    q.think();
+    roll = 0;
+    assert.equal(q.think(), false);
+    q.c.angle = 0.2; q.think();
+    q.c.angle = 1.0;
+    assert.equal(q.think(), true);
+  });
+  await t.test('drift_rate_zero_never_drifts', () => {
+    for (const roll of [0, 0.999]) {
+      const q = cornerDriver({ angle: 1.5, skill: { drift: 0 }, roll });
+      for (let i = 0; i < 30; i++) assert.equal(q.think(), false, '甩尾率 0：再急的彎也不甩');
+    }
+  });
+  await t.test('slow_car_does_not_drift', () => {
+    assert.equal(cornerDriver({ angle: 1.5, spd: 17 }).think(), false, '車速不到 18 m/s 不甩');
+  });
+});
+
+// ------------------------------------------------------------ 共用：把車擺在主線或捷徑上，不跑物理
+function onMain(kart, s) {
+  const tr = kart.track, p = tr.pointAt(s);
+  kart.dist += s - kart.lastS;
+  Object.assign(kart, { x: p.x, y: p.y, z: p.z, lastS: s });
+  kart.h = kart.phi = Math.atan2(p.tx, p.tz);
+}
+
+function onShortcut(kart, sc, m) {
+  const f = Math.min(m / sc.spacing, sc.pts.length / 3 - 1.001), i = Math.floor(f), u = f - i;
+  const at = (a) => sc.pts[i * 3 + a] + (sc.pts[(i + 1) * 3 + a] - sc.pts[i * 3 + a]) * u;
+  Object.assign(kart, { x: at(0), y: at(1), z: at(2) });
+  kart.h = kart.phi = Math.atan2(sc.pts[(i + 1) * 3] - sc.pts[i * 3], sc.pts[(i + 1) * 3 + 2] - sc.pts[i * 3 + 2]);
+}
+
+/** 從入口前 100 m 沿主線開到入口；回傳駕駛，看它有沒有打算走捷徑（st.sc） */
+function approach(track, sc, skill, roll = 0) {
+  const kart = new Kart(track);
+  kart.place(sc.from - 100, 0);
+  kart.spd = 30;
+  const driver = new AutoDriver(kart, skill, () => roll);
+  driver.think(TICK, [], false); // 跟比賽一樣先經過倒數
+  for (let s = sc.from - 100; s < sc.from; s += 30 * TICK) { onMain(kart, s); driver.think(TICK); }
+  return { kart, driver, takes: driver.st.sc === sc };
+}
+
+// ------------------------------------------------------------ AC2：卡住判斷
+test('bot_stuck_uses_shortcut_progress', async (t) => {
+  const track = loadTrack('volcano'), sc = track.shortcuts[0];
+  const len = sc.spacing * (sc.pts.length / 3 - 1);
+  const V = 12; // 沿石橋 12 m/s，主線進度（dist）固定不動
+  const enter = () => {
+    const q = approach(track, sc, { shortcut: 1 });
+    assert.ok(q.takes, '指定一定走捷徑，卻沒打算走石橋');
+    q.kart.spd = V;
+    q.ride = (from, to) => { for (let m = from; m < to; m += V * TICK) { onShortcut(q.kart, sc, m); q.driver.think(TICK); } };
+    return q;
+  };
+  /** 車不動，回傳幾秒後重生（最多等 6 秒） */
+  const waitRespawn = (q) => {
+    const n = q.kart.respawns || 0;
+    q.kart.spd = 0;
+    for (let i = 1; i <= 360; i++) { q.driver.think(TICK); if ((q.kart.respawns || 0) > n) return i * TICK; }
+    return Infinity;
+  };
+
+  await t.test('moving_on_bridge_is_not_stuck', () => {
+    const q = enter(), secs = (len - 10) / V;
+    assert.ok(secs > 6, `石橋太短，測不到 3 秒的判斷（${secs.toFixed(1)} 秒）`);
+    q.ride(0, len - 10);
+    assert.equal(q.kart.respawns || 0, 0, '沿石橋穩定前進，不該重生');
+  });
+  await t.test('stopped_on_bridge_respawns', () => {
+    const q = enter();
+    q.ride(0, len / 2);
+    assert.equal(q.kart.respawns || 0, 0, '還在前進就重生了');
+    const s = waitRespawn(q);
+    // 停下前最多有 6 m（0.5 秒）還沒算進「有前進」
+    assert.ok(s > 2.4 && s < 3.2, `停在石橋上 ${s.toFixed(2)} 秒後重生，應該約 3 秒`);
+    assert.equal(q.driver.stuckN, 1, '卡住次數沒有加 1');
+  });
+  await t.test('leaving_shortcut_restarts_count', () => {
+    // 橋上停 2 秒後離開捷徑（被撞到主線上）：重新計算，再停約 3 秒才重生
+    const q = enter();
+    q.ride(0, len / 2);
+    for (let i = 0; i < 120; i++) q.driver.think(TICK);
+    assert.equal(q.kart.respawns || 0, 0);
+    onMain(q.kart, sc.to + 60);
+    const s = waitRespawn(q);
+    assert.ok(s > 2.9 && s < 3.2, `離開捷徑後 ${s.toFixed(2)} 秒重生，應該重新算約 3 秒`);
+  });
+  await t.test('takeover_mid_race_is_not_stuck', () => {
+    // 多人連線的代駕車（7.8）比賽中途才接手，沒經過倒數：一直往前開就不該重生
+    const kart = new Kart(track);
+    kart.place(100, 0);
+    kart.spd = 30;
+    const driver = new AutoDriver(kart, {}, () => 0.5);
+    for (let s = 100; s < 280; s += 30 * TICK) { onMain(kart, s); driver.think(TICK); }
+    assert.equal(kart.respawns || 0, 0);
+  });
+  await t.test('main_line_and_countdown', () => {
+    const kart = new Kart(track);
+    kart.place(100, 0);
+    const driver = new AutoDriver(kart, {}, () => 0.5);
+    for (let i = 0; i < 600; i++) driver.think(TICK, [], false);
+    assert.equal(kart.respawns || 0, 0, '倒數中不計');
+    const s = waitRespawn({ kart, driver });
+    assert.ok(s > 2.9 && s < 3.2, `主線上停住 ${s.toFixed(2)} 秒後重生，應該約 3 秒`);
+  });
+});
+
+// ------------------------------------------------------------ AC3：不走的三條捷徑
+test('bot_skips_three_shortcuts', () => {
+  const NOT_TAKEN = ['volcano', 'coast'];
+  let skipped = 0;
+  for (const meta of TRACKS) {
+    const track = loadTrack(meta.id), d = aiLevel(meta), skip = NOT_TAKEN.includes(meta.id);
+    const drivers = [
+      ...[0, 1, 2].map((i) => [`電腦 ${i + 1}`, rivalSkill(d, i)]),
+      ['代駕車', rivalSkill(Math.min(5, d + 1), 1)], // server.mjs 給真人座位的代駕
+      ['自動駕駛（完美）', {}],
+    ];
+    for (const sc of track.shortcuts || []) {
+      const where = `${meta.name} ${sc.from.toFixed(0)} m 的捷徑`;
+      if (skip) skipped++;
+      for (const [who, skill] of drivers) {
+        const rate = Math.max(0, (skill.line ?? 1) - 0.6) * 2;
+        assert.equal(approach(track, sc, skill, 0).takes, !skip && rate > 0, `${where}，${who}，亂數 0`);
+        if (skip || rate <= 0) continue;
+        assert.ok(approach(track, sc, skill, rate - 0.01).takes, `${where}，${who}：亂數小於捷徑率 ${rate.toFixed(2)} 要走`);
+        assert.ok(!approach(track, sc, skill, rate + 0.01).takes, `${where}，${who}：亂數大於捷徑率 ${rate.toFixed(2)} 不走`);
+      }
+      assert.ok(approach(track, sc, { shortcut: 1 }, 0.999).takes, `${where}：sc=1 一定走`);
+      assert.ok(!approach(track, sc, { shortcut: 0 }, 0).takes, `${where}：sc=0 不走`);
+    }
+  }
+  assert.equal(skipped, 3, '電腦不走的捷徑應該剛好三條');
+});
+
+// ------------------------------------------------------------ AC4：sim.mjs race 的輸出
+function simRace(...args) {
+  const r = spawnSync(process.execPath, [join(root, 'tools', 'sim.mjs'), 'race', ...args], { encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr);
+  // 每組（賽道 × 完美／普通）一行名次，後面跟著縮排的捷徑、跳台
+  const groups = [];
+  for (const line of r.stdout.split(/\r?\n/).filter(Boolean)) {
+    if (!/^\s/.test(line)) groups.push({ id: line.split(/\s/)[0], head: line, shortcuts: [], jumps: [] });
+    else if (line.includes('捷徑')) groups.at(-1).shortcuts.push(line);
+    else if (line.includes('跳台')) groups.at(-1).jumps.push(line);
+    else assert.fail(`看不懂的輸出：${line}`);
+  }
+  return groups;
+}
+
+function parseShortcut(line) {
+  assert.match(line, /^\s+捷徑\d（\d+ m）走上去／經過入口 /);
+  const n = Object.fromEntries([...line.matchAll(/(Mochi|Azuki|Kinako|玩家|電腦合計) (\d+)\/(\d+)/g)].map((m) => [m[1], [+m[2], +m[3]]]));
+  assert.deepEqual(Object.keys(n).sort(), ['Mochi', 'Azuki', 'Kinako', '玩家', '電腦合計'].sort(), `少了哪台車：${line}`);
+  for (const [who, [take, pass]] of Object.entries(n)) assert.ok(take <= pass, `${who} 走上去比經過入口還多：${line}`);
+  for (const i of [0, 1]) assert.equal(n['電腦合計'][i], n.Mochi[i] + n.Azuki[i] + n.Kinako[i], `電腦合計不對：${line}`);
+  return n;
+}
+
+test('sim_race_prints_stuck_shortcut_jump_counts', () => {
+  const groups = simRace('volcano', 'city', '1');
+  assert.deepEqual(groups.map((g) => g.id), ['city', 'city', 'volcano', 'volcano']);
+  for (const g of groups) {
+    const track = loadTrack(g.id), laps = TRACKS.find((m) => m.id === g.id).laps;
+    const m = /卡住重生共 (\d+) 次，每場平均 (\d+\.\d\d) 次（四台合計）$/.exec(g.head);
+    assert.ok(m, `沒印每場平均卡住重生次數：${g.head}`);
+    assert.equal(+m[2], +m[1], '只跑 1 場，平均要等於總次數');
+    assert.equal(g.shortcuts.length, track.shortcuts.length, `${g.id} 的捷徑行數不對`);
+    for (const line of g.shortcuts) {
+      const n = parseShortcut(line);
+      assert.equal(n['玩家'][1], laps, `玩家跑 ${laps} 圈，經過入口次數不對：${line}`);
+      if (g.id === 'volcano') for (const [who, [take]] of Object.entries(n)) assert.equal(take, 0, `${who} 走了火山石橋`);
+    }
+    assert.equal(g.jumps.length, g.id === 'volcano' ? 2 : 0, `${g.id} 的跳台行數不對`);
+    for (const line of g.jumps) {
+      const j = /^\s+跳台\d（\d+ m）飛越 (\d+) 次，其中掉進缺口 (\d+) 次$/.exec(line);
+      assert.ok(j, `跳台的格式不對：${line}`);
+      assert.ok(+j[1] >= laps, `四台車跑 ${laps} 圈，飛越次數太少：${line}`);
+      assert.ok(+j[2] <= +j[1], `掉進缺口比飛越還多：${line}`);
+    }
+  }
+});
+
+test('sim_race_sc1_player_takes_every_shortcut', () => {
+  for (const g of simRace('volcano', '1', 'sc=1')) {
+    const n = parseShortcut(g.shortcuts[0]);
+    assert.ok(n['玩家'][0] > 0, 'sc=1：玩家的自動駕駛要走火山石橋');
+    assert.equal(n['電腦合計'][0], 0, 'sc=1 只管玩家的自動駕駛，電腦照規格不走');
+  }
+});
+
+test('readme_lists_shortcuts_not_taken', () => {
+  const line = readFileSync(join(root, 'README.md'), 'utf8').split(/\r?\n/).find((l) => l.startsWith('電腦車手用跟玩家同一套物理'));
+  assert.ok(line, 'README 找不到介紹電腦車手的那段');
+  for (const w of ['熔岩火山的窄石橋', '斷崖海岸的燈塔草坡小徑與漁村巷弄', '三條不走']) assert.ok(line.includes(w), `README 沒寫「${w}」`);
+});

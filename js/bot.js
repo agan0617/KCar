@@ -9,6 +9,7 @@
 //   nitro     有氮氣就會用的機率（每秒判一次）
 //   line      走線準度：越低越常偏離理想路線、彎前判斷越晚
 //   lane      偏好的橫向位置（公尺，右正），避免四台車疊成一條線
+//   shortcut  捷徑率（不填＝由 line 算）；1＝一定走，連 NO_SHORTCUT 的也走（模擬工具的 sc=1）
 
 import { P } from './tuning.js';
 
@@ -17,6 +18,10 @@ const wrap = (a) => {
   while (a < -Math.PI) a += 2 * Math.PI;
   return a;
 };
+
+// 電腦不走捷徑的賽道（規格 7.5）：熔岩火山的窄石橋、斷崖海岸的燈塔草坡小徑與漁村巷弄。用賽道資料的 name 認。
+export const NO_SHORTCUT = new Set(['熔岩火山', '斷崖海岸']);
+const SHARP_TURN = 1.2; // 前方轉角超過這個（rad）一定甩（規格 7.3）
 
 export const PERFECT_SKILL = { speed: 1, drift: 1, angle: 1, nitro: 1, line: 1, lane: 0 };
 
@@ -27,7 +32,7 @@ export class AutoDriver {
     this.rng = rng;
     this.keys = new Set();
     this.edges = new Set();
-    this.st = { drifting: false, dir: 0, t0: 0, care: false, nitroWait: 0, stuck: 0, laneT: 0 };
+    this.st = { drifting: false, dir: 0, t0: 0, care: false, nitroWait: 0, stuck: 0, progD: kart.dist, progSc: null, laneT: 0 };
     this.lane = this.skill.lane;
     this.t = 0;
     this.decide = 0;
@@ -60,10 +65,12 @@ export class AutoDriver {
 
     // 卡住（撞牆停下、倒退）就重生
     // 看「往前進了多少」而不是車速：貼著牆磨的時候車速會在 1～3 m/s 跳來跳去，車速判斷抓不到
-    if (!control) { st.stuck = 0; st.progD = k.dist; }
-    else if (k.dist > (st.progD ?? k.dist) + 6) { st.stuck = 0; st.progD = k.dist; }
+    // 開上捷徑後看沿捷徑的距離（捷徑跟主線不平行，主線進度可能好幾秒不動）；開上、離開時重新計算
+    const progSc = st.sc && st.scOn ? st.sc : null;
+    const prog = progSc ? st.scI * progSc.spacing : k.dist;
+    if (!control || progSc !== st.progSc || prog > st.progD + 6) { st.stuck = 0; st.progD = prog; st.progSc = progSc; }
     else st.stuck += 1 / 60;
-    if (st.stuck > 3) { k.respawn(); st.stuck = 0; st.progD = k.dist; this.stuckN = (this.stuckN || 0) + 1; }
+    if (st.stuck > 3) { k.respawn(); st.stuck = 0; st.progD = k.dist; st.progSc = null; this.stuckN = (this.stuckN || 0) + 1; }
     // 剛重生（卡住、掉進熔岩或缺口）：甩尾、捷徑的狀態全部清掉，不然會帶著舊方向再開進去
     if ((k.respawns || 0) !== (st.respawns || 0)) {
       st.respawns = k.respawns;
@@ -89,7 +96,7 @@ export class AutoDriver {
     const look = 8 + v * (0.4 + 0.08 * (1 - sk.line));
     // 捷徑：入口前 45～90m 決定走不走（走線越準越常走）；入口前 30m 起瞄捷徑上的點，到出口再回主線
     const L = tr.length;
-    if (!st.sc && tr.shortcuts) {
+    if (!st.sc && tr.shortcuts && (sk.shortcut === 1 || !NO_SHORTCUT.has(tr.name))) {
       for (const sc of tr.shortcuts) {
         let dIn = sc.from - s;
         if (dIn < -L / 2) dIn += L; else if (dIn > L / 2) dIn -= L;
@@ -145,9 +152,12 @@ export class AutoDriver {
     const ent = sk.entry || 0;
     const turnIn = ent ? wrap(headAt(s + 28 + v * 0.45 + ent) - headAt(s + 8 + ent)) : turnAhead;
 
-    if (!onSc && !k.drift && !st.drifting && Math.abs(turnIn) > 0.75 && k.spd > 18 && !st.skipCorner) {
-      if (this.rng() < sk.drift) {
+    // 很急的彎一定甩（不甩會直直撞上彎底的牆），先前決定不甩的也改成甩；甩尾率 0（模擬的「不甩尾」對照）完全不甩
+    const sharp = Math.abs(turnIn) > SHARP_TURN && sk.drift > 0;
+    if (!onSc && !k.drift && !st.drifting && Math.abs(turnIn) > 0.75 && k.spd > 18 && (sharp || !st.skipCorner)) {
+      if (sharp || this.rng() < sk.drift) {
         st.drifting = true;
+        st.skipCorner = false;
         st.dir = turnIn < 0 ? 1 : -1;
         st.t0 = this.t;
         st.care = this.rng() < (sk.angle ?? 1);
