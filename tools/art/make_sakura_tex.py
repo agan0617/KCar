@@ -5,7 +5,7 @@
   sakura_foliage.png  葉／花的紋路（灰階、可拼接）：樹冠、花叢共用，顏色由頂點色決定
   sakura_card.png     一小叢花瓣（透明底）：貼在樹冠外緣，輪廓才蓬鬆
   sakura_roof.png     本瓦葺屋瓦（灰階、可拼接）
-  sakura_wall.png     護牆內側的賽事字樣（16 公尺一輪、左右可拼接）
+  sakura_wall.png     護牆內側的賽事字樣（16 公尺一輪、左右可拼接）；sakura_wall_river／hill／torii 是別的路段用的配色與字樣
   sakura_signs.png    旗幟、暖簾、招牌、橫幅的圖集（格子位置見 tools/blender/sakura_kit.py 的 SIGN）
   sakura_shade.png    物件貼地處的柔邊陰影（透明底）
 字型：Noto Sans／Serif TC（SIL OFL），只用來畫成圖，字型檔不進 repo。
@@ -105,9 +105,19 @@ def roof(n=128):
     Image.fromarray((im * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(.6)).convert('RGB').save(f'{OUT}/sakura_roof.png', optimize=True)
 
 
-def wall():
+# 護牆字樣：檔名 → (字樣一, 字樣二, 字樣三), 三塊底色, 三塊字色, 標誌色, 斜紋色
+WALLS = {
+    'wall': (('KOMUGI GP', '櫻花古都', 'SAKURA'), (WHITE, RED, NAVY), (RED, WHITE, WHITE), PINK, (RED, GOLD, NAVY, PINK)),
+    'wall_river': (('RIVERSIDE', '城下河岸', 'HANAMI'), (NAVY, WHITE, '#3a8fb7'), (WHITE, NAVY, WHITE), PINK, (PINK, WHITE, NAVY, PINK)),
+    'wall_hill': (('PAGODA HILL', '五重塔坂', 'KOMUGI'), ('#2f6b4f', '#fff1cf', DEEP), ('#ffe9b8', '#2f6b4f', WHITE), GOLD, (GOLD, WHITE, DEEP, GOLD)),
+    'wall_torii': (('TORII ROAD', '千本鳥居', 'DRIFT'), ('#e2582a', '#2b2530', GOLD), (WHITE, GOLD, '#8f2a14'), WHITE, (WHITE, GOLD, '#e2582a', WHITE)),
+}
+
+
+def wall(name):
+    (t1, t2, t3), (b1, b2, b3), (c1, c2, c3), mark, sl = WALLS[name]
     S, w, h = 2, 2048, 128
-    im = Image.new('RGB', (w * S, h * S), WHITE)
+    im = Image.new('RGB', (w * S, h * S), b1 if name != 'wall' else WHITE)
     d = ImageDraw.Draw(im)
     k = lambda v: int(v * S)  # noqa: E731
 
@@ -118,21 +128,21 @@ def wall():
         for i in range(n):
             x = x0 + i * 32
             d.polygon([(k(x), h * S), (k(x + 16), h * S), (k(x + 44), 0), (k(x + 28), 0)], fill=c0 if i % 2 == 0 else c1)
-    panel(0, 768, WHITE)
-    emblem(d, k(92), k(66), k(50), PINK, WHITE)
-    text(d, (k(415), k(62)), 'KOMUGI GP', k(92), RED)
-    slash(706, 5, RED, GOLD)
-    panel(860, 1500, RED)
-    text(d, (k(1180), k(60)), '櫻花古都', k(96), WHITE)
+    panel(0, 768, b1)
+    emblem(d, k(92), k(66), k(50), mark, b1)
+    text(d, (k(415), k(62)), t1, k(92 if len(t1) < 11 else 78), c1)
+    slash(706, 5, sl[0], sl[1])
+    panel(860, 1500, b2)
+    text(d, (k(1180), k(60)), t2, k(96), c2)
     for x in (926, 1434):
         petals(d, k(x), k(66), k(40), PINK, GOLD)
-    slash(1486, 4, NAVY, PINK)
-    panel(1640, 2048, NAVY)
-    text(d, (k(1882), k(62)), 'SAKURA', k(72), WHITE)
-    paw(d, k(1692), k(60), k(27), GOLD)
+    slash(1486, 4, sl[2], sl[3])
+    panel(1640, 2048, b3)
+    text(d, (k(1882), k(62)), t3, k(72), c3)
+    paw(d, k(1692), k(60), k(27), GOLD if b3 != GOLD else c3)
     for y0, y1, c in ((0, 7, GOLD), (h - 9, h, DEEP)):
         d.rectangle((0, k(y0), w * S, k(y1)), fill=c)
-    im.resize((w, h), Image.LANCZOS).quantize(48, dither=Image.Dither.NONE).save(f'{OUT}/sakura_wall.png', optimize=True)
+    im.resize((w, h), Image.LANCZOS).quantize(48, dither=Image.Dither.NONE).save(f'{OUT}/sakura_{name}.png', optimize=True)
 
 
 def signs():
@@ -201,6 +211,8 @@ def shade(n=64):
 
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
-    for fn in (foliage, card, roof, wall, signs, shade):
+    for fn in (foliage, card, roof, signs, shade):
         fn()
+    for name in WALLS:
+        wall(name)
     print({f: os.path.getsize(f'{OUT}/{f}') // 1024 for f in sorted(os.listdir(OUT))})
