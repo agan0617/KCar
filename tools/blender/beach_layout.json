@@ -753,5 +753,39 @@
    "d": 32,
    "rot": 0
   }
- ]
-}
+ ],
+ "dressing": {
+  "note": "起點到第一個彎（沿線 0～320 公尺）的精細佈置（US-019），格式見 TRACK_V2.md。沒有會動到撒樹與碰撞的 items、clear。",
+  "walls": [
+   {"tex": "wall", "cap": "#0fa3b1"}
+  ],
+  "cut": [
+   {"side": -1, "from": -4, "to": 212, "off": 13},
+   {"side": 1, "from": -4, "to": 212, "off": 13}
+  ],
+  "late": [
+   {"kind": "octopus_a", "x": 222, "z": -10, "y": -1.4, "yaw": 90, "scale": 3.0}
+  ],
+  "rows": [
+   {"side": -1, "from": 14, "to": 40, "step": 13, "off": 5.4, "kind": ["stand_a"]},
+   {"side": -1, "from": 50, "to": 200, "step": 30, "off": 5.6, "kind": ["shack_a", "lounge_a", "shack_c", "lounge_b", "shack_b"]},
+   {"side": -1, "from": 65, "to": 200, "step": 30, "off": 3.6, "kind": ["surf_a", "surf_b"]},
+   {"side": 1, "from": 20, "to": 200, "step": 36, "off": 5.6, "kind": ["shack_d", "lounge_b", "shack_b", "stand_a", "shack_a"]},
+   {"side": 1, "from": 38, "to": 200, "step": 36, "off": 4.8, "kind": ["lounge_a", "surf_b", "lounge_b", "surf_a"]},
+   {"side": -1, "from": 45, "to": 200, "step": 40, "off": 1.0, "kind": ["bunting_a"]},
+   {"side": 1, "from": 30, "to": 200, "step": 40, "off": 1.0, "kind": ["bunting_a"]},
+   {"side": -1, "from": 12, "to": 204, "step": 16, "off": 1.0, "kind": ["nobori_a", "nobori_b", "nobori_c", "nobori_d"]},
+   {"side": 1, "from": 14, "to": 204, "step": 16, "off": 1.0, "kind": ["nobori_c", "nobori_d", "nobori_a", "nobori_b"]},
+   {"side": -1, "from": 8, "to": 204, "step": 7, "off": 1.3, "kind": ["bloom_a", "bloom_b"]},
+   {"side": 1, "from": 8, "to": 204, "step": 7, "off": 1.3, "kind": ["bloom_b", "bloom_a"]},
+   {"side": -1, "from": 8, "to": 204, "step": 12, "off": 10, "kind": ["palm_b", "palm_c", "palm_a"]},
+   {"side": 1, "from": 8, "to": 204, "step": 12, "off": 10, "kind": ["palm_a", "palm_b", "palm_c"]},
+   {"side": -1, "from": 209, "to": 322, "step": 4.6, "off": 1.5, "kind": ["bloom_low_a", "bloom_low_b"], "on": "open"},
+   {"side": 1, "from": 209, "to": 322, "step": 4.6, "off": 1.5, "kind": ["bloom_low_b", "bloom_low_a"], "on": "open"},
+   {"side": -1, "from": 212, "to": 322, "step": 8, "off": 4.6, "kind": ["toys_a", "toys_c", "toys_d", "toys_b"], "on": "open"},
+   {"side": 1, "from": 214, "to": 322, "step": 8, "off": 4.6, "kind": ["toys_c", "toys_b", "toys_a", "toys_d"], "on": "open"},
+   {"side": -1, "from": 214, "to": 318, "step": 12, "off": 0, "kind": ["shack_a", "nobori_a", "lounge_a", "surf_a", "nobori_c", "shack_c", "nobori_b", "lounge_b"], "on": "fence"},
+   {"side": 1, "from": 214, "to": 318, "step": 12, "off": 0, "kind": ["shack_b", "nobori_b", "lounge_b", "surf_b", "nobori_d", "shack_d", "nobori_a", "lounge_a"], "on": "fence"}
+  ]
+ }
+}

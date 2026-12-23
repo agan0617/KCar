@@ -30,6 +30,20 @@ SIGN = {**{f'nobori{i}': (i * 128 + 1, 1, 126, 382) for i in range(4)},
         'chochin': (513, 385, 254, 126), 'crest': (769, 385, 254, 126)}
 
 
+PREFIX = 'sakura'  # 貼圖檔名的開頭；別的主題用 use() 換
+
+
+def use(theme, **colors):
+    """別的賽道共用這裡的看台、旗、燈籠串、護牆：貼圖改讀 assets_src/tex/<theme>_*.png（沒有的沿用 sakura_），
+    colors 換配色（VERM 柱子、GOLD 點綴、DARK 深色）。"""
+    globals().update(PREFIX=theme, **colors)
+
+
+def tex_file(tex):
+    p = os.path.join(TEX, f'{PREFIX}_{tex}.png')
+    return p if os.path.exists(p) else os.path.join(TEX, f'sakura_{tex}.png')
+
+
 def lin(c):
     return np.array([_lin(v) for v in hexc(c)])
 
@@ -57,7 +71,7 @@ def _mat(name, tex=None, rough=0.8, alpha=None, emit=0.0, vcol=True):
     col = None
     if tex:
         t = nt.nodes.new('ShaderNodeTexImage')
-        t.image = bpy.data.images.load(os.path.join(TEX, f'sakura_{tex}.png'), check_existing=True)
+        t.image = bpy.data.images.load(tex_file(tex), check_existing=True)
         col = t.outputs['Color']
         if emit:
             nt.links.new(col, p.inputs['Emission Color'])

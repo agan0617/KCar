@@ -19,7 +19,7 @@ export const THEMES = {
   // 天空：大晴天，鮮豔的藍，少量白雲
   beach: {
     env: 0.6, exposure: 1.0, bloom: [0.3, 0.4, 1.0],
-    skyTop: '#41abf5', horizon: '#c4f0fb', fog: [480, 1900],
+    skyTop: '#41abf5', horizon: '#c4f0fb', fog: [480, 1900], mountainFog: 0.35,
     hemi: ['#e6f7ff', '#e2cf9a', 1.45], sun: ['#fff5dc', 2.9], sunDir: [0.55, 0.68, 0.48],
     ground: { base: '#f0d595', dots: ['rgba(255,240,200,0.6)', 'rgba(215,180,110,0.5)', 'rgba(250,225,160,0.5)'], tex: 'sand' },
     road: { base: '#757b88', speck: [100, 150], edge: '#ffffff', center: 'rgba(255,255,255,0.85)' },
