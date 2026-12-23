@@ -171,9 +171,9 @@ footer{margin-top:48px;color:var(--muted);font-size:13px}
   <h1>KCar 企劃規格</h1>
   <p class="sub">抓進彎時機、控甩尾角度的 3D 卡丁車競速網頁遊戲</p>
   <dl class="meta">
-    <dt>規格版本</dt><dd>3.2.1</dd>
-    <dt>對應遊戲版本</dt><dd>3.1.0（<code>js/version.js</code>）</dd>
-    <dt>最後更新</dt><dd>2026-12-22</dd>
+    <dt>規格版本</dt><dd>3.2.2</dd>
+    <dt>對應遊戲版本</dt><dd>3.2.0（<code>js/version.js</code>）</dd>
+    <dt>最後更新</dt><dd>2026-12-23</dd>
     <dt>負責人</dt><dd>Ken</dd>
     <dt>狀態</dt><dd><span class="tag ok">現行</span></dd>
   </dl>
@@ -1159,8 +1159,8 @@ footer{margin-top:48px;color:var(--muted);font-size:13px}
 <tr><td>排行</td><td>名次下方（只有競賽與多人）</td><td>四列「名次　名字」，前面是車手顏色圓點；玩家那列黃字</td></tr>
 <tr><td>暫停鈕</td><td>右上角</td><td>圓形暫停圖示，點了進暫停選單</td></tr>
 <tr><td>小地圖</td><td>暫停鈕下方</td><td>北朝上的賽道輪廓、黃色起終點線、玩家是指向車頭方向的紅色三角形、其他車是各自顏色的圓點。邊長＝min(190 × 縮放, 畫面高 × 0.36)</td></tr>
-<tr><td>車速</td><td>下方中央</td><td>大字數字＋「km/h」。顯示值＝實際速度（m/s）× 3.6 × 1.8 後四捨五入（極速 40 m/s 顯示 259）；氮氣中藍字、其他噴射中橘字</td></tr>
-<tr><td>集氣條</td><td>車速下方</td><td>橫條顯示集氣進度；右邊兩個圓代表氮氣（有＝亮藍、沒有＝暗）；氮氣作用中集氣條下多一條細條顯示剩餘時間</td></tr>
+<tr><td>車速</td><td>集氣條左端上方</td><td>大字數字＋「km/h」。顯示值＝實際速度（m/s）× 3.6 × 1.8 後四捨五入（極速 40 m/s 顯示 259）；氮氣中藍字、其他噴射中橘字</td></tr>
+<tr><td>集氣條</td><td>畫面下方中央</td><td>橫條顯示集氣進度；右邊兩個圓代表氮氣（有＝亮藍、沒有＝暗）；氮氣作用中集氣條下多一條細條顯示剩餘時間</td></tr>
 <tr><td>甩尾表</td><td>畫面下方、車速上方（甩尾中，以及甩尾結束後 0.6 秒）</td><td>見下方說明</td></tr>
 <tr><td>逆向警告</td><td>畫面上方中央</td><td>紅字「逆向！」（4.18）</td></tr>
 <tr><td>對手名牌</td><td>對手車頂上方</td><td>對手名字（該車顏色），距離鏡頭 90 公尺內才顯示，65～90 公尺逐漸淡出</td></tr>
@@ -1552,7 +1552,7 @@ footer{margin-top:48px;color:var(--muted);font-size:13px}
 </ul>
 <h3>12.4 版本號</h3>
 <ul>
-  <li>遊戲版本號在 <code>js/version.js</code>（目前 3.1.0），首頁右下角顯示「v3.1.0」。改了遊戲就跳一號。</li>
+  <li>遊戲版本號在 <code>js/version.js</code>（目前 3.2.0），首頁右下角顯示「v3.2.0」。改了遊戲就跳一號。</li>
   <li>多人連線握手時比對 client 與 server 的版本號與協議版本，不同就拒絕（9.9）。</li>
   <li>改了 <code>style.css</code> 時，<code>index.html</code> 裡引用它的 <code>?v=</code> 參數也要改，避免讀到舊快取。</li>
 </ul>
@@ -1688,7 +1688,7 @@ footer{margin-top:48px;color:var(--muted);font-size:13px}
   <li><strong>天空風格</strong>（怎麼看：十條賽道各進一次自由練習，在起跑線截圖）：天空是乾淨飽和的漸層，雲圓潤成團、數得出兩到三階明暗，沒有一張看起來像照片。</li>
   <li><strong>天空的主題</strong>（怎麼看：同上的十張截圖，對照 11.2〈各賽道的天空〉）：每條賽道的時段、天氣、顏色都跟表上一致；除了霓虹夜城與天際高架，沒有兩條賽道用同一張天空。</li>
   <li><strong>天空的太陽與陰影</strong>（怎麼量：天空圖最亮處的方位跟 <code>js/themes.js</code> 陽光方向 <code>sunDir</code> 的方位比，夜晚的主題不量）：相差小於 10 度；遊戲裡車子的影子倒向太陽的反方向。</li>
-  <li><strong>天空與霧、遠景</strong>（怎麼量：天空圖地平線的平均顏色跟 <code>js/themes.js</code> 的霧色 <code>horizon</code> 比）：紅、綠、藍平均相差小於 12（滿分 255）。設了 <code>mountainFog</code> 的賽道（目前是櫻花古都，接著是雪國山道）：照遊戲的霧算完後，遠山山腰（山高 35%～65% 那一段的平均）的顏色跟 <code>horizon</code> 相差至少 40（紅、綠、藍各 0～255，算直線距離：三色差的平方相加再開根號）；沒設的賽道：遊戲裡遠山淡進天空，沒有硬邊。</li>
+  <li><strong>天空與霧、遠景</strong>（怎麼量：天空圖地平線的平均顏色跟 <code>js/themes.js</code> 的霧色 <code>horizon</code> 比）：紅、綠、藍平均相差小於 12（滿分 255）。設了 <code>mountainFog</code> 的賽道（目前是櫻花古都、雪國山道、椰林海灘）：照遊戲的霧算完後，遠山山腰（山高 35%～65% 那一段的平均）的顏色跟 <code>horizon</code> 相差至少 40（紅、綠、藍各 0～255，算直線距離：三色差的平方相加再開根號）；沒設的賽道：遊戲裡遠山淡進天空，沒有硬邊。斷崖海岸的 Blender 物件（樹、遠山這些模型）共用椰林海灘的主題，場景重做時兩條一起量；但遊戲裡的天空與霧用 <code>js/themes.js</code> 自己的 <code>coast</code> 設定，沒設 <code>mountainFog</code>，所以照沒設的賽道量。</li>
   <li><strong>天空的接縫</strong>（怎麼量：天空圖最左與最右一欄像素比顏色）：平均相差小於 3（滿分 255）；自由練習原地轉一圈，看不到接縫與色階斷層。</li>
   <li><strong>天空下的清晰度</strong>（怎麼看：十條賽道各跑一圈，高畫質與省電各看一次）：畫面明亮鮮豔，路面邊線、護牆、對手的車都一眼看得出來，夜晚、陰天、火山也一樣。</li>
 </ul>
@@ -1707,6 +1707,10 @@ footer{margin-top:48px;color:var(--muted);font-size:13px}
 <div class="table-wrap"><table>
 <thead><tr><th>規格版本</th><th>日期</th><th>遊戲版本</th><th>狀態</th><th>章節</th><th>改了什麼、為什麼</th></tr></thead>
 <tbody>
+<tr><td>3.2.2</td><td>2026-12-23</td><td>3.2.0</td><td><span class="tag ok">已實作</span></td><td>8.1、13.11</td><td>
+  <p><strong>椰林海灘換成新場景做法，加進設了 <code>mountainFog</code> 的賽道名單</strong>（Ken 2026-12-23 同意做椰林海灘）。名單現在是櫻花古都、雪國山道、椰林海灘；斷崖海岸只有 Blender 物件共用椰林海灘的主題，遊戲裡的天空與霧是自己的設定，沒設 <code>mountainFog</code>（13.11）。</p>
+  <p><strong>車速與集氣條的位置照現行程式寫</strong>。車速在集氣條左端上方，不放正中央，免得起步時壓到自己車尾的號碼牌（8.1）。</p>
+</td></tr>
 <tr><td>3.2.1</td><td>2026-12-22</td><td>3.1.0</td><td><span class="tag ok">已實作</span></td><td>11.2、13.11</td><td>
   <p><strong>遠山的顏色可以跟天空分開，由每條賽道自己設定</strong>（Ken 2026-12-22 同意）。原本規定遠山一律淡進天空，櫻花古都的遠山因此跟天空、雲混在一起，看不出是山。霧的顏色跟地平線同色照舊；設了 <code>mountainFog</code> 的賽道，遠山山腰的顏色跟地平線相差至少 40，沒設的賽道照舊淡進天空（11.2、13.11）。</p>
 </td></tr>
@@ -1767,7 +1771,7 @@ footer{margin-top:48px;color:var(--muted);font-size:13px}
 </table></div>
 </section>
 
-<footer>KCar 企劃規格 · 規格版本 3.2.1（現行）· 2026-12-22</footer>
+<footer>KCar 企劃規格 · 規格版本 3.2.2（現行）· 2026-12-23</footer>
 </main>
 </div>
 </body>
