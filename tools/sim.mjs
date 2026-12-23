@@ -4,6 +4,7 @@
 //   node tools/sim.mjs race [賽道…] [N=5]   競賽：玩家自動駕駛分「完美」與「普通玩家」兩種，各跑 N 場，看名次分布與時間差、
 //                                          卡住重生、每條捷徑走上去幾次、跳台飛越與掉進缺口幾次
 //   參數覆寫：在最後加 driftTurn=0.9 driftSlip=20 這種；sc=0／sc=1 指定自動駕駛不走／一定走捷徑
+//   race 加 adj=1：玩家的極速倍率也加上該賽道的極速調整值（規格 13.7；不加是 1）
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
@@ -11,7 +12,7 @@ import { Track } from '../js/track.js';
 import { readTrackData } from '../server/load_track.mjs';
 import { Race } from '../js/race.js';
 import { P } from '../js/tuning.js';
-import { TRACKS, aiLevel } from '../js/tracks.js';
+import { TRACKS, aiLevel, speedAdj } from '../js/tracks.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
@@ -21,6 +22,7 @@ const nArg = args.slice(1).find((a) => /^\d+$/.test(a));
 for (const a of args) { const [k, v] = a.split('='); if (v !== undefined && k in P) P[k] = parseFloat(v); }
 const list = ids.length ? TRACKS.filter((t) => ids.includes(t.id)) : TRACKS;
 const scArg = args.find((a) => /^sc=[01]$/.test(a)); // sc=0 不走捷徑、sc=1 一定走（自動駕駛）
+const ADJ = args.includes('adj=1'); // 只有 race 用
 const SC = scArg ? { shortcut: +scArg.slice(3) } : {};
 
 function rng(seed) {
@@ -77,7 +79,7 @@ class RaceStats {
 
 function run(meta, mode, playerSkill, seed) {
   const track = new Track(readTrackData(root, meta.id));
-  const race = new Race(track, { mode, laps: meta.laps, difficulty: aiLevel(meta), rng: rng(seed), playerSkill });
+  const race = new Race(track, { mode, laps: meta.laps, difficulty: aiLevel(meta), speedAdj: speedAdj(meta), rng: rng(seed), playerSkill, playerSpeed: mode === 'race' && ADJ ? 1 + speedAdj(meta) : 1 });
   const dt = 1 / 120;
   let t = 0, walls = 0;
   const tiers = [0, 0, 0, 0];
@@ -175,9 +177,10 @@ if (cmd === 'tt') {
     for (const [label, sk] of [['完美', {}], ['普通', GOOD_PLAYER]]) {
       const places = [0, 0, 0, 0];
       const gaps = [];
-      let stuck = 0, sum = null; // sum：各場的捷徑、跳台次數加總
+      let stuck = 0, topMul = 1, sum = null; // sum：各場的捷徑、跳台次數加總
       for (let i = 0; i < N; i++) {
         const { race, stats } = run(meta, 'race', { ...sk, ...SC }, 100 + i);
+        topMul = race.player.kart.topMul;
         for (const r of race.racers) if (r.driver) stuck += r.driver.stuckN || 0;
         if (!sum) sum = stats;
         else {
@@ -191,7 +194,7 @@ if (cmd === 'tt') {
         gaps.push(race.player.finishT - best.t);
       }
       const avg = gaps.reduce((s, g) => s + g, 0) / N;
-      console.log(`${meta.id.padEnd(8)} ★${meta.difficulty} 玩家=${label}  名次分布 1:${places[0]} 2:${places[1]} 3:${places[2]} 4:${places[3]}  與最強電腦差 ${avg >= 0 ? '+' : ''}${avg.toFixed(1)}s  卡住重生共 ${stuck} 次，每場平均 ${(stuck / N).toFixed(2)} 次（四台合計）`);
+      console.log(`${meta.id.padEnd(8)} ★${meta.difficulty} 玩家=${label}  名次分布 1:${places[0]} 2:${places[1]} 3:${places[2]} 4:${places[3]}  與最強電腦差 ${avg >= 0 ? '+' : ''}${avg.toFixed(1)}s  玩家極速倍率 ${topMul.toFixed(3)}  卡住重生共 ${stuck} 次，每場平均 ${(stuck / N).toFixed(2)} 次（四台合計）`);
       const add = (a) => a.reduce((x, y) => x + y, 0);
       sum.shortcuts.forEach((q, j) => {
         const cars = sum.race.racers.map((r, c) => ({ name: r.isPlayer ? '玩家' : r.name, isPlayer: r.isPlayer, take: q.take[c], pass: q.pass[c] }));

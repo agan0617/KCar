@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { Track } from '../js/track.js';
 import { readTrackData } from '../server/load_track.mjs';
 import { Race } from '../js/race.js';
-import { TRACKS, aiLevel } from '../js/tracks.js';
+import { TRACKS, aiLevel, speedAdj } from '../js/tracks.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const id = process.argv[2];
@@ -37,7 +37,7 @@ const atOf = (s) => {
 };
 let seed = 1;
 const rng = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
-const race = new Race(track, { mode: MODE, laps: meta.laps, difficulty: aiLevel(meta), rng, playerSkill: skill });
+const race = new Race(track, { mode: MODE, laps: meta.laps, difficulty: aiLevel(meta), speedAdj: speedAdj(meta), rng, playerSkill: skill });
 const dt = 1 / 120;
 let t = 0;
 while (t < 3) { race.step(dt, null, false); t += dt; }
