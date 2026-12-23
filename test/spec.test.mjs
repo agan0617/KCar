@@ -127,6 +127,8 @@ test('spec_drift_release_ends_drift', () => {
   assert.ok(/放開甩尾鍵就結束甩尾，方向鍵還壓著彎內也一樣/.test(s134), '13.4 沒有「放開甩尾鍵就結束甩尾，方向鍵還壓著彎內也一樣」');
 });
 
+const NOT_TAKEN = '—（不走，7.5）';
+
 // AC4：7.2 的 d 取 tracks.js 的 ai（沒寫＝星等），實際值表列滿每一條賽道，數字等於 race.js 的 rivalSkill
 test('spec_ai_strength_table_matches_rivalSkill', () => {
   const s = section('7.2');
@@ -150,6 +152,8 @@ test('spec_ai_strength_table_matches_rivalSkill', () => {
       ['氮氣率', (k) => k.nitro], ['走線準度', (k) => k.line], ['捷徑率', (k) => Math.max(0, k.line - 0.6) * 2],
     ];
     cols.forEach(([label, f], c) => {
+      // 電腦不走捷徑的賽道（7.5）：捷徑率那格寫「不走」，不跟公式比；是哪兩條由 spec_shortcut_rate_not_taken 檢查
+      if (label === '捷徑率' && cells[c] === NOT_TAKEN) return;
       const vals = cells[c].split('／');
       if (vals.length === 1) {
         // 三位一樣時只寫一個數（氮氣率）
@@ -692,4 +696,111 @@ test('spec_hud_speed_and_gauge_position', () => {
   const s = section('8.1');
   assert.ok(s.includes('<tr><td>車速</td><td>集氣條左端上方</td>'), '8.1 車速的位置不是「集氣條左端上方」');
   assert.ok(s.includes('<tr><td>集氣條</td><td>畫面下方中央</td>'), '8.1 集氣條的位置不是「畫面下方中央」');
+});
+
+// ============================================================ 規格 3.2.3（US-021）：電腦車手少卡住、火山難度照現況
+const has = (s, words, where) => { for (const w of words) assert.ok(s.includes(w), `${where}沒寫「${w}」`); };
+
+// AC1：7.3 急彎一定甩、7.5 電腦不走的三條捷徑、7.7 在捷徑上看沿捷徑前進的距離
+test('spec_bot_sharp_turn_shortcut_stuck_rules', async (t) => {
+  await t.test('sharp_turn_always_drifts', () => {
+    const m = /<tr><td>判斷要不要甩<\/td><td>(.*?)<\/td><\/tr>/.exec(section('7.3'));
+    assert.ok(m, '7.3 找不到「判斷要不要甩」這一列');
+    const s = text(m[1]);
+    has(s, [
+      '轉角 > 1.2 rad（約 69°）一定甩', '0.75～1.2 rad（約 43°～69°）以甩尾率決定甩不甩',
+      '這段期間轉角變成大於 1.2 rad，就改成甩', '甩尾率設成 0 時', '完全不甩',
+    ], '7.3 ');
+    assert.ok(!s.includes('決定不甩就這個彎都不甩'), '7.3 還寫「決定不甩就這個彎都不甩」');
+    for (const [rad, deg] of [[1.2, 69], [0.75, 43]]) assert.equal(Math.round(rad * 180 / Math.PI), deg, `${rad} rad 換算的度數不對`);
+  });
+  await t.test('three_shortcuts_not_taken', () => {
+    const first = /<li>(.*?)<\/li>/.exec(section('7.5'));
+    has(text(first[1]), [
+      '電腦不走三條捷徑', '熔岩火山的窄石橋（6.7）', '斷崖海岸的兩條（燈塔草坡小徑、漁村巷弄，6.8）', '經過入口照主線開', '玩家不受影響',
+    ], '7.5 第一條');
+  });
+  await t.test('stuck_uses_shortcut_progress', () => {
+    const s = text(section('7.7'));
+    has(s, [
+      '3 秒內前進不到 6 公尺就自己重生', '在主線上看沿主線的累計距離', '開上捷徑後看沿捷徑前進的距離', '離開捷徑時重新計算', '倒數中不計',
+    ], '7.7 ');
+    assert.ok(!s.includes('3 秒內累計前進不到'), '7.7 還寫只看累計距離的舊規則');
+  });
+});
+
+// AC2：13.6 卡住次數的上限、13.7 火山「普通」拿第 1 的上限
+test('spec_stuck_and_volcano_win_limits', () => {
+  const s136 = text(section('13.6'));
+  has(s136, [
+    '斷崖海岸、楓紅峽谷、天際高架、雪峰速降、雲海絕嶺：各 200 場，平均每 5 場不超過 1 次（200 場 40 次以內）',
+    '熔岩火山：200 場，平均每 5 場不超過 2 次（200 場 80 次以內）',
+    '「完美」「普通」分開算', '四台車合計', '飛越跳台缺口的標準待定',
+  ], '13.6 ');
+  assert.ok(!s136.includes('跑完全程不卡住'), '13.6 還寫「跑完全程不卡住」');
+  const s137 = text(section('13.7'));
+  has(s137, [
+    'node tools/sim.mjs race beach volcano 200', '「普通」自動駕駛拿第 1 的場次過半',
+    '熔岩火山（★5）上「普通」自動駕駛拿第 1 不超過四成（200 場 80 場以內）',
+    '7.5 列的三條不走', '雲海絕嶺（★5）走捷徑的比例明顯高於椰林海灘（★1）',
+  ], '13.7 ');
+  assert.ok(!s137.includes('拿不到第 1'), '13.7 還寫火山「普通」拿不到第 1');
+});
+
+// AC3：7.2 的表只有斷崖海岸、熔岩火山的捷徑率是「不走」，其他賽道照公式（跟 rivalSkill 比）
+test('spec_shortcut_rate_not_taken', () => {
+  const s = section('7.2');
+  has(text(s), ['遇到該甩、但還不到「一定甩」的彎，會甩的機率（7.3）', '每次經過捷徑入口走捷徑的機率（電腦不走的捷徑見 7.5）'], '7.2 ');
+  const rows = [...s.matchAll(/<tr><td>([^（<]+)（[\d.]+）<\/td><td>(.*?)<\/td><\/tr>/g)];
+  const rate = new Map(rows.map((r) => [r[1], r[2].split('</td><td>').at(-1)]));
+  assert.equal(rate.size, TRACKS.length, '7.2 實際值表的列數跟 tracks.js 不同');
+  for (const meta of TRACKS) {
+    const cell = rate.get(meta.name);
+    if (['coast', 'volcano'].includes(meta.id)) { assert.equal(cell, NOT_TAKEN, `${meta.name}的捷徑率不是「${NOT_TAKEN}」`); continue; }
+    const vals = cell.split('／').map(Number);
+    assert.equal(vals.length, 3, `${meta.name}的捷徑率要寫三個數：${cell}`);
+    vals.forEach((v, i) => {
+      const want = Math.max(0, rivalSkill(aiLevel(meta), i).line - 0.6) * 2;
+      assert.ok(Math.abs(v - want) <= 0.005 + 1e-9, `${meta.name}捷徑率第 ${i + 1} 位：規格寫 ${v}，程式算出 ${want}`);
+    });
+  }
+});
+
+// AC4：版本歷史有 3.2.3 一列（2026-12-23、遊戲版本 3.2.1），狀態跟著 js/version.js；頂部、頁尾、最上面一列一致
+test('spec_version_3_2_3', () => {
+  const top = meta('規格版本');
+  assert.ok(cmpVer(top, '3.2.3') >= 0, `頂部規格版本 ${top} 比 3.2.3 舊`);
+  const rows = historyRows();
+  assert.deepEqual(footer(), { spec: top, date: meta('最後更新') }, '頁尾跟頂部不一致');
+  assert.equal(rows[0].spec, top, '版本歷史最上面一列跟頂部不同');
+  const at = rows.findIndex((r) => r.spec === '3.2.3');
+  assert.ok(at >= 0, '版本歷史沒有 3.2.3 那一列');
+  assert.deepEqual(rows[at], { spec: '3.2.3', date: '2026-12-23', game: '3.2.1' });
+  for (const r of rows.slice(at + 1)) assert.ok(cmpVer('3.2.3', r.spec) > 0, `3.2.3 不比 ${r.spec} 新`);
+  const row = historyRowOf('3.2.3');
+  const status = /<span class="tag[^"]*">([^<]+)<\/span>/.exec(row)?.[1];
+  assert.equal(status, cmpVer(VERSION, '3.2.1') < 0 ? '待實作' : '已實作', '3.2.3 的狀態跟 js/version.js 對不上');
+  assert.match(row, /<\/td><td>7\.2、7\.3、7\.5、7\.7、8\.2、13\.6、13\.7<\/td><td>/, '3.2.3 那一列的章節不對');
+  has(text(row), ['電腦車手少卡住，火山難度照現況寫', '彈出文字的讓位照現行程式寫'], '3.2.3 那一列');
+});
+
+// AC5：8.2 寫明彈出文字會讓開，而且跟 js/hud.js 的 popupY() 一樣（hud.js 要 PixiJS，Node 不能 import，取那個方法的原始碼來跑）
+test('spec_popup_gives_way', () => {
+  has(text(section('8.2')), [
+    '不同類的彈出文字快疊到時，新出現的那則自動往上或往下讓開', '已經在畫面上的不會被推開',
+    '平常位置比對方高的往上讓，上面放不下才改往下', '平常位置比對方低的往下讓',
+  ], '8.2 ');
+  const src = readFileSync(join(root, 'js/hud.js'), 'utf8').replace(/\r\n/g, '\n');
+  const a = src.indexOf('\n  popupY(size, life, dy) {');
+  const b = src.indexOf('\n  }\n', a);
+  assert.ok(a > 0 && b > a, 'js/hud.js 找不到 popupY()');
+  const rise = Number(/const POPUP_RISE = ([\d.]+);/.exec(src)[1]);
+  const { popupY } = new Function('POPUP_RISE', `return {${src.slice(a, b)}\n  }};`)(rise);
+  const put = (H, dy, others) => popupY.call({ scale: 1, H, popups: others.map((p) => ({ t: 0, size: 40, ...p })) }, 40, 1, dy);
+  const old = { y: 300, dy: 0 };
+  assert.equal(put(1000, 0, []), 300, '沒有別的文字時不在平常的高度');
+  assert.equal(put(1000, 200, [old]), 500, '離得夠遠時不該讓');
+  assert.ok(put(1000, -20, [old]) < 280, '平常位置較高的沒往上讓');
+  assert.ok(put(1000, 20, [old]) > 320, '平常位置較低的沒往下讓');
+  assert.ok(put(200, -20, [{ y: 60, dy: 0 }]) > 60, '上面放不下時沒改往下');
 });
