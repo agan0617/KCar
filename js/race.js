@@ -14,13 +14,14 @@ export const RIVALS = [
 
 /**
  * 電腦強度：賽道難度 d（1～5）× 第幾位對手（0 最強、2 最弱）。
+ * adj：賽道的極速調整值（tracks.js 的 speedAdj），三位都加同一個；代駕車不傳。
  * 數字用 tools/sim.mjs race 校準過：簡單賽道上打得好的玩家能贏，最難的賽道要接近每彎都拿到該彎最高段小噴才贏得了。
  */
-export function rivalSkill(d, idx) {
+export function rivalSkill(d, idx, adj = 0) {
   const t = (d - 1) / 4; // 0..1
   const lane = [-2.2, 2.2, 0][idx];
   return {
-    speed: 0.905 + 0.09 * t - idx * 0.015,
+    speed: 0.905 + 0.09 * t - idx * 0.015 + adj,
     drift: 0.88 + 0.12 * t - idx * 0.03, // 1.0 的賽道急彎不甩就撞牆，強弱改由下面幾項拉開
     angle: 0.35 + 0.6 * t - idx * 0.1, // 控角率
     nitro: 0.7 + 0.3 * t,
@@ -35,9 +36,10 @@ const KART_R = 0.85;
 export class Race {
   /**
    * mode：race（對 3 台電腦）／time（計時賽）／free（自由練習）
-   * playerSkill：給 sim 用，玩家也由自動駕駛開
+   * speedAdj：賽道的極速調整值，只加在電腦對手身上
+   * playerSkill：給 sim 用，玩家也由自動駕駛開；playerSpeed：這時玩家的極速倍率（平常是 1）
    */
-  constructor(track, { mode = 'race', laps = 3, difficulty = 2, rng = Math.random, playerSkill = null } = {}) {
+  constructor(track, { mode = 'race', laps = 3, difficulty = 2, speedAdj = 0, rng = Math.random, playerSkill = null, playerSpeed = 1 } = {}) {
     this.track = track;
     this.mode = mode;
     this.laps = mode === 'free' ? Infinity : laps;
@@ -53,10 +55,10 @@ export class Race {
       return r;
     };
     if (mode === 'race') {
-      RIVALS.forEach((rv, i) => add({ ...rv, isPlayer: false }, i, rivalSkill(difficulty, i)));
+      RIVALS.forEach((rv, i) => add({ ...rv, isPlayer: false }, i, rivalSkill(difficulty, i, speedAdj)));
     }
     this.player = add({ ...PLAYER, isPlayer: true }, mode === 'race' ? 3 : 0, playerSkill);
-    if (this.player.driver) this.player.baseSpeed = 1;
+    if (this.player.driver) this.player.baseSpeed = this.player.kart.topMul = playerSpeed;
   }
 
   /** 一個物理步。input：玩家的輸入（自動駕駛時忽略）；control：倒數中為 false */
