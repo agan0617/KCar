@@ -339,3 +339,36 @@ test('beach_fence_not_over_wall_text', () => {
   assert.ok(seen > 1000, `整圈只看到 ${seen} 點字樣`);
   assert.equal(blocked.size, 0, `fence covers wall text：${[...blocked].map(([k, v]) => `${k}（${v} 點）`).join('、')}`);
 });
+
+// ---- 遠山山腳：沙灘與草地的交界是清楚、圓潤的色塊邊（BUG-007）
+test('beach_foothill_edge_crisp', () => {
+  const sand = (c) => c[0] > c[1]; // 沙色紅多於綠，草地相反
+  const ms = placedMountains().filter((o) => o.col.some(sand));
+  assert.ok(ms.length >= 5, `前層的海島山腳要有沙灘，現在 ${ms.length} 座`);
+  const key = (p) => p.map((v) => v.toFixed(2)).join();
+  for (const o of ms) {
+    // 過渡寬度：同一個三角形裡有沙色也有草綠，顏色就會從這一角漸層到那一角
+    let wide = 0;
+    const side = [new Map(), new Map()]; // 沙灘、草地各自的三角形邊
+    for (const t of o.tri) {
+      t.forEach((a, k) => {
+        const b = t[(k + 1) % 3], pa = o.pos[a], pb = o.pos[b];
+        if (sand(o.col[a]) !== sand(o.col[b])) wide = Math.max(wide, Math.hypot(...pa.map((v, i) => v - pb[i])));
+        else side[sand(o.col[a]) ? 0 : 1].set([key(pa), key(pb)].sort().join('|'), [pa, pb]);
+      });
+    }
+    assert.ok(wide <= 3, `foothill edge too blurry：${o.name} 沙灘到草地的過渡寬 ${wide.toFixed(1)} 公尺，上限 3 公尺`);
+    // 交界線：兩邊共用的邊。要連得起來，而且從上面看轉折平緩，不是鋸齒
+    const next = new Map();
+    let len = 0;
+    for (const [k, [a, b]] of side[0]) {
+      if (!side[1].has(k)) continue;
+      len += Math.hypot(a[0] - b[0], a[2] - b[2]);
+      for (const [p, q] of [[a, b], [b, a]]) next.set(key(p), [...(next.get(key(p)) || []), [q[0] - p[0], q[2] - p[2]]]);
+    }
+    assert.ok(len >= 500, `${o.name} 沙灘與草地的交界線只有 ${len.toFixed(0)} 公尺`);
+    const turns = [...next.values()].filter((v) => v.length === 2).map(([a, b]) => 180 - Math.acos(Math.max(-1, Math.min(1, (a[0] * b[0] + a[1] * b[1]) / Math.hypot(...a) / Math.hypot(...b)))) * 180 / Math.PI);
+    const sharp = turns.filter((v) => v > 40).length;
+    assert.ok(sharp <= turns.length * 0.05, `${o.name} 的交界線有 ${sharp}/${turns.length} 個轉折超過 40 度，看起來是鋸齒`);
+  }
+});
