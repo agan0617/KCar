@@ -857,7 +857,7 @@ test('spec_stuck_limits_all_tracks_and_jump_rate', () => {
       limit.set(name, Number(m[4]));
     }
   }
-  const want = { volcano: 60, snow: 80, city: 80 }; // 其他賽道都是 40
+  const want = { volcano: 60, snow: 60, city: 80 }; // 其他賽道都是 40
   assert.deepEqual(Object.fromEntries(limit), Object.fromEntries(TRACKS.map((t) => [t.name, want[t.id] ?? 40])));
 
   has(s, [
@@ -1027,7 +1027,7 @@ test('spec_lap_times_since_3_2_3', () => {
   }
 });
 
-// AC4：13.6 沒有待修、待確認的標記，椰林海灘與櫻花古都的上限定案；甩尾時機比多場平均、只列兩條賽道；13.7 用 adj=1 量
+// AC4：13.6 沒有待修、待確認的標記，椰林海灘與櫻花古都的上限定案（雪國、夜城見 US-032）；甩尾時機比多場平均、只列兩條賽道；13.7 用 adj=1 量
 test('spec_jump_stuck_timing_and_win_rate_rules', () => {
   const s = text(section('13.6'));
   for (const w of ['待修', '待確認', '捷徑查完再定']) assert.ok(!s.includes(w), `13.6 還有「${w}」`);
@@ -1035,7 +1035,7 @@ test('spec_jump_stuck_timing_and_win_rate_rules', () => {
   has(s, [
     '圈速落在 6.2 參考圈速附近，且比「不甩尾」快', '比多場平均，不用單獨一場判定',
     '早 15 公尺、早 8 公尺、準時、晚 6 公尺、晚 12 公尺五種，每種至少 50 場', '橫向位置 ±2 公尺、走線 ±1 公尺、起跑車速 0～3 m/s',
-    '五種時機用同一組起跑條件', '斷崖海岸：準時最快。', '熔岩火山：準時比兩種太早都快，而且不比兩種太晚慢', '95% 誤差範圍內',
+    '五種時機用同一組起跑條件', '斷崖海岸：準時最快。', '熔岩火山：準時比兩種太早都快。',
     '其他八條還沒用這個方法量過，不列標準',
   ], '13.6 ');
   assert.equal(TRACKS.length - 2, 8, '賽道數變了，13.6「其他八條」要跟著改');
@@ -1061,4 +1061,36 @@ test('spec_version_3_2_5', () => {
   assert.equal(status, cmpVer(VERSION, '3.2.3') < 0 ? '待實作' : '已實作', '3.2.5 的狀態跟 js/version.js 對不上');
   assert.match(row, /<\/td><td>1、6\.2、7\.2、7\.3、7\.5、7\.7、13\.6、13\.7<\/td><td>/, '3.2.5 那一列的章節不對');
   has(text(row), ['電腦車手不再掉下跳台、捷徑走得完，極速調低維持難度', '櫻花古都不主動甩'], '3.2.5 那一列');
+});
+
+// ============================================================ 規格 3.2.5（US-032）：火山甩尾時機、雪國與夜城的卡住上限定案
+// 13.6 裡以某條（幾條）賽道開頭的列點
+const itemsOf136 = (name) => [...section('13.6').matchAll(/<li>([^<]*)<\/li>/g)].map((m) => text(m[1])).filter((s) => s.startsWith(`${name}：`));
+
+// AC1：熔岩火山只要求準時比兩種太早都快，太晚的不列標準並寫原因；斷崖海岸仍是準時最快
+test('spec_volcano_drift_timing_early_only', () => {
+  const timing = itemsOf136('熔岩火山').filter((s) => s.includes('準時'));
+  assert.equal(timing.length, 1, '13.6 熔岩火山的甩尾時機要剛好一條');
+  has(timing[0], [
+    '熔岩火山：準時比兩種太早都快。', '太晚的兩種不列標準', '電腦駕駛改了開法後', '晚 12 公尺起甩比準時快', 'QA 2026-12-23', '300 場快 1.23 ± 0.80 秒',
+  ], '13.6 熔岩火山的甩尾時機');
+  for (const w of ['不比兩種太晚慢', '誤差範圍內']) assert.ok(!timing[0].includes(w), `13.6 熔岩火山還拿太晚的當標準：「${w}」`);
+  assert.deepEqual(itemsOf136('斷崖海岸'), ['斷崖海岸：準時最快。']);
+});
+
+// AC2：雪國山道 200 場 60 次、霓虹夜城 200 場 80 次，都定案
+test('spec_snow_city_stuck_limits_final', () => {
+  assert.deepEqual(itemsOf136('雪國山道'), ['雪國山道：200 場，平均每 10 場不超過 3 次（200 場 60 次以內）。']);
+  assert.deepEqual(itemsOf136('霓虹夜城'), ['霓虹夜城：200 場，平均每 5 場不超過 2 次（200 場 80 次以內）。']);
+  assert.ok(!text(section('13.6')).includes('暫定'), '13.6 還有【暫定】');
+});
+
+// AC3：版本歷史 3.2.5 那一列寫到這兩件事；遊戲 3.2.3 還沒出就是待實作，出了才改已實作
+test('spec_history_3_2_5_timing_and_limits', () => {
+  const row = historyRowOf('3.2.5');
+  has(text(row), [
+    '熔岩火山的甩尾時機只要求準時比太早快，太晚的不列標準', '雪國山道、霓虹夜城的卡住上限定案（200 場 60 次、80 次以內）',
+  ], '3.2.5 那一列');
+  const status = /<span class="tag[^"]*">([^<]+)<\/span>/.exec(row)?.[1];
+  assert.equal(status, cmpVer(VERSION, '3.2.3') < 0 ? '待實作' : '已實作', '3.2.5 的狀態跟 js/version.js 對不上');
 });
