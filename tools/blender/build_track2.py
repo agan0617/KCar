@@ -1065,6 +1065,7 @@ def wall_kind(st, i, side):
 
 
 FLARE = ((2.5, 2.5), (5.0, 5.0))  # 護牆末端往外 45 度斜收（跟地圖邊界的漏斗同一條線，不留楔形死角）：(沿線往前, 往外) 公尺
+TEXT_FLARES = []  # 有字樣的斜收段：(起點 x, z, 往外的單位方向 x, z, 長度)；地圖邊界的木圍欄不能畫在這上面（會蓋住字）
 
 
 nwall = 0
@@ -1121,6 +1122,10 @@ for st in STRIPS:
                         t, r = st.T[ii], st.R[ii]
                         prev_in = st.point(ii, side * ow)
                         prev_k = None
+                        if fancy:
+                            fx, fz = (t[k] * dirn * FLARE[-1][0] + r[k] * side * FLARE[-1][1] for k in (0, 2))
+                            fl = math.hypot(fx, fz)
+                            TEXT_FLARES.append((prev_in[0], prev_in[2], fx / fl, fz / fl, fl))
                         for fi, (al, out) in enumerate(FLARE):
                             bx = prev_in0 = st.point(ii, side * (ow + out))
                             bx = (bx[0] + t[0] * dirn * al, yb, bx[2] + t[2] * dirn * al)
@@ -1521,6 +1526,21 @@ def ms_segments():
     return segs
 
 
+def fence_clip(p, q):
+    """木圍欄的一段 p→q 扣掉跟護牆斜收段重疊的部分，回傳要畫的 (起, 訖) 比例；整段重疊回 None。
+    邊界線跟斜收段是同一條線（格子化後左右差不到 3 公尺），兩個都畫，圍欄會貼在字樣面上。碰撞不受影響。"""
+    lo, hi = 0.0, 1.0
+    for x, z, dx, dz, ln in TEXT_FLARES:
+        (ta, oa), (tb, ob) = (((e[0] - x) * dx + (e[1] - z) * dz, abs((e[0] - x) * dz - (e[1] - z) * dx)) for e in (p, q))
+        if max(oa, ob) > 3.0 or min(ta, tb) >= ln or max(ta, tb) < -4.0:
+            continue
+        if max(ta, tb) <= ln:
+            return None
+        u = (ln - ta) / (tb - ta)  # 只留斜收段末端以外的那一截，圍欄從牆頭接出去
+        lo, hi = (max(lo, u), hi) if tb > ta else (lo, min(hi, u))
+    return (lo, hi) if hi - lo > 1e-3 else None
+
+
 fence = MB('Fence')
 fpost = Builder('FencePost')
 fpost.add(box(0.18, 1.5, 0.18, base=True), m_fence)
@@ -1533,7 +1553,11 @@ for k, (p, q) in enumerate(bsegs):
     mx, mz = (p[0] + q[0]) / 2, (p[1] + q[1]) / 2
     r, open_, ny = region(mx, mz)
     col_wall((p[0], 0, p[1]), (q[0], 0, q[1]), min(y0, y1) - 3.0, max(y0, y1, ny) + 5.0)
-    if open_:  # 開放路肩外面那一圈畫成木圍欄；護牆後面的邊界只留碰撞
+    clip = fence_clip(p, q) if open_ else None
+    if clip:  # 開放路肩外面那一圈畫成木圍欄；護牆後面、護牆斜收段的邊界只留碰撞
+        if clip != (0.0, 1.0):
+            p, q = (tuple(p[c] + (q[c] - p[c]) * u for c in (0, 1)) for u in clip)
+            y0, y1 = gh(*p), gh(*q)
         a = fence.add((p[0], y0 + 0.35, p[1]))
         b = fence.add((q[0], y1 + 0.35, q[1]))
         c = fence.add((q[0], y1 + 1.05, q[1]))

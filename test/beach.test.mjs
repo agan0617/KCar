@@ -283,3 +283,59 @@ test('beach_wall_sun_clear_of_splash', () => {
   assert.ok(left - sun[1] >= 8, `sun overlaps SPLASH：太陽到 x=${sun[1]}，字從 x=${left} 開始，中間至少要隔 8 像素`);
   assert.equal(letters.length, 8, 'S、P、L、A、S、H 六個字母加驚嘆號兩塊，每塊都要獨立、完整，不能碰到兩側的分隔斜紋');
 });
+
+// ---- 護牆字樣前面不能有木圍欄（BUG-006）
+test('beach_fence_not_over_wall_text', () => {
+  const sub = (a, b) => a.map((v, k) => v - b[k]), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  /** 從 o 沿 d 射出，碰到三角形的位置（d 的倍數）；沒碰到回 Infinity */
+  const hit = (o, d, t) => {
+    const e = sub(t[1], t[0]), f = sub(t[2], t[0]), h = cross(d, f), a = dot(e, h);
+    if (Math.abs(a) < 1e-9) return Infinity;
+    const s = sub(o, t[0]), u = dot(s, h) / a, q = cross(s, e), v = dot(d, q) / a, r = dot(f, q) / a;
+    return u < 0 || v < 0 || u + v > 1 || r <= 0 ? Infinity : r;
+  };
+  const wood = [], wall = [], text = [];
+  for (const o of glb.placed) {
+    for (const q of o.mesh.primitives) {
+      const name = glb.mat(q).name;
+      if (!/^(Fence|WallBanner)/.test(name)) continue;
+      const V = glb.read(q.attributes.POSITION).map((p) => p.map((v, k) => v * o.scale[k] + o.pos[k])), I = glb.read(q.indices).map((i) => i[0]);
+      for (let i = 0; i < I.length; i += 3) {
+        const t = [V[I[i]], V[I[i + 1]], V[I[i + 2]]];
+        (name === 'Fence' ? wood : wall).push(t);
+        if (!/^(Fence|WallBannerCap)/.test(name)) text.push(t);
+      }
+    }
+  }
+  assert.ok(wood.length > 1000 && text.length > 100, '模型裡要找得到木圍欄與護牆字樣');
+  const spots = text.flatMap((t) => { // 每個三角形撒 10 點
+    const n = cross(sub(t[1], t[0]), sub(t[2], t[0])), out = [];
+    for (let i = 0; i < 4; i++) {
+      for (let j = 0; j < 4 - i; j++) {
+        const a = (i + 0.33) / 4, b = (j + 0.33) / 4;
+        out.push({ n, p: t[0].map((v, k) => v * (1 - a - b) + t[1][k] * a + t[2][k] * b) });
+      }
+    }
+    return out;
+  });
+  // 沿整圈每 8 公尺站在路中間、追車鏡頭的高度往前看 60 公尺：看得到的字不能被木圍欄蓋住（貼在同一面上也算蓋住）
+  const REACH = 60, blocked = new Map();
+  let seen = 0;
+  for (let i = 0; i < N; i += 4) {
+    const c = P(i), fwd = sub(P(i + 1), c), eye = [c[0], c[1] + 2.4, c[2]];
+    const near = (list) => list.filter((t) => Math.hypot(t[0][0] - c[0], t[0][2] - c[2]) < REACH + 12);
+    const wood1 = near(wood), wall1 = near(wall);
+    for (const { p, n } of spots) {
+      const d = sub(p, eye), len = Math.hypot(...d);
+      if (len > REACH || dot(d, fwd) <= 0 || dot(n, d) >= 0) continue;
+      seen++;
+      if (!wood1.some((t) => hit(eye, d, t) < 1 + 0.05 / len)) continue;
+      if (wall1.some((t) => hit(eye, d, t) < 1 - 0.05 / len)) continue; // 本來就被護牆自己遮住
+      const l = locate(p[0], p[2]), key = `${sideName(l.side)}側 ${Math.round(l.s)} 公尺`;
+      blocked.set(key, (blocked.get(key) || 0) + 1);
+    }
+  }
+  assert.ok(seen > 1000, `整圈只看到 ${seen} 點字樣`);
+  assert.equal(blocked.size, 0, `fence covers wall text：${[...blocked].map(([k, v]) => `${k}（${v} 點）`).join('、')}`);
+});
