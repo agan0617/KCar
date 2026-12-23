@@ -724,7 +724,27 @@ def gh(x, z):
     return a * (1 - tz) + b * tz
 
 
+# 只給某一套天空（layout 的 look，沒寫就是 theme）用的雪地顏色：(亮處, 暗處, 陡坡, 路邊, 水邊)，sRGB 乘數。
+# 每一項藍都不低於紅；亮處留一點餘裕，全白會觸發泛光、山坡起伏被洗掉；低處與水邊不塗土色（別的主題塗棕色，雪地塗了像水泥）
+SNOW_LOOK = {'snow': ((0.92, 0.93, 0.95), (0.8, 0.85, 0.93), (0.55, 0.65, 0.84), (0.85, 0.88, 0.92), (0.72, 0.8, 0.93))}.get(LAYOUT.get('look', THEME))
+
+
+def snow_color(x, z, e, slope):
+    hi, lo, steep, side, shore = SNOW_LOOK
+    n = noise.noise(Vector((x * 0.018, z * 0.018, 9.0))) + 0.5 * noise.noise(Vector((x * 0.06, z * 0.06, 3.0)))
+    c = L2.lerp3(hi, lo, smooth(-0.35, 0.45, n))
+    c = L2.lerp3(c, steep, min(1.0, slope * 0.9))
+    c = L2.lerp3(c, side, 0.65 * (1 - smooth(-1.0, 5.0, e)))
+    for hz in HAZ:
+        sd = sdist(x, z, hz['poly'])
+        if sd < 22:
+            c = L2.lerp3(c, shore, 0.8 * (1 - smooth(0, 22, sd)))
+    return c
+
+
 def gcolor(x, z, y, e, slope):
+    if SNOW_LOOK:
+        return snow_color(x, z, e, slope)
     n = noise.noise(Vector((x * 0.018, z * 0.018, 9.0))) + 0.5 * noise.noise(Vector((x * 0.06, z * 0.06, 3.0)))
     c = L2.lerp3(TINT[0], TINT[1], smooth(-0.35, 0.45, n))
     c = tuple(v * (1 - min(0.35, slope * 0.9)) for v in c)

@@ -170,7 +170,7 @@ python tools/art/make_sky.py [主題...]
 python -X utf8 tools/art/make_sakura_tex.py                                                      # 櫻花場景的貼圖（字樣、旗幟、花瓣、屋瓦），改完要重產物件庫與賽道
 ```
 
-App 圖示：`blender -b --factory-startup -P tools\blender\render_icon.py -- . icons\icon-512.png`
+App 圖示：`blender -b --factory-startup -P tools\blender\render_icon.py -- .`（一次產 512 與 192 兩張；改了 `kart.glb` 就要重跑，測試會檢查）
 
 **AI 生成模型與風格對照圖**（`tools/art/`，要 `pip install gradio_client`）：
 

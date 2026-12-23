@@ -231,7 +231,7 @@ export async function createWorld(renderer, onProgress = () => {}) {
   const sc = sun.shadow.camera;
   sc.left = -45; sc.right = 45; sc.top = 45; sc.bottom = -45; sc.near = 10; sc.far = 260;
   sun.shadow.bias = -0.0004;
-  sun.shadow.normalBias = 0.03;
+  sun.shadow.normalBias = 0.12; // 公尺，約陰影兩格：太小時車身曲面會把影子誤投在自己身上，亮面近看有細點紋
   sun.shadow.radius = 2; // PCF 取樣半徑（texel）：大一點陰影邊比較柔
   let shadowAhead = 0; // 陰影範圍往車頭方向挪多少公尺（鏡頭在車後，車後面的陰影大多看不到）
   const lastFocus = new THREE.Vector3(), aheadDir = new THREE.Vector3(0, 0, 1);

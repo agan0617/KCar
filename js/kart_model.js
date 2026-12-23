@@ -11,6 +11,17 @@ export const RECOLOR = {
 // 車身烤漆：亮面＋透明漆層
 export const PAINT = new Set(['KartRed', 'KartWhite', 'KartYellow', 'HeadphoneAccent']);
 
+// three 的陰影邊緣每個像素用不同角度取樣（interleavedGradientNoise），落在平滑的烤漆上近看是一片細點紋；
+// 車子的材質改成固定角度，影子邊緣一樣柔、沒有雜點。Material.clone() 不會帶 onBeforeCompile，複製後要再套一次
+const PHI = 'interleavedGradientNoise( gl_FragCoord.xy ) * PI2';
+const steadyShadow = (sh) => {
+  sh.fragmentShader = sh.fragmentShader.replace('#include <shadowmap_pars_fragment>', THREE.ShaderChunk.shadowmap_pars_fragment.replaceAll(PHI, '0.0'));
+};
+export function smoothShadow(m) {
+  m.onBeforeCompile = steadyShadow;
+  return m;
+}
+
 export function paintMaterial(m) {
   const out = new THREE.MeshPhysicalMaterial({
     color: m.color, roughness: 0.32, metalness: 0.05, clearcoat: 1, clearcoatRoughness: 0.08, vertexColors: m.vertexColors,
@@ -27,7 +38,7 @@ const eachMaterial = (model, fn) => model.traverse((o) => {
 export function prepareKart(model) {
   const done = new Map();
   eachMaterial(model, (m) => {
-    if (!done.has(m)) done.set(m, PAINT.has(m.name) ? paintMaterial(m) : m);
+    if (!done.has(m)) done.set(m, smoothShadow(PAINT.has(m.name) ? paintMaterial(m) : m));
     return done.get(m);
   });
   model.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
@@ -40,7 +51,7 @@ export function recolorKart(model, colors) {
   eachMaterial(model, (m) => {
     const [key, k] = RECOLOR[m.name] || [];
     if (!key || !colors[key]) return m;
-    if (!own.has(m)) { const c = m.clone(); c.color.set(colors[key]).multiplyScalar(k); own.set(m, c); }
+    if (!own.has(m)) { const c = smoothShadow(m.clone()); c.color.set(colors[key]).multiplyScalar(k); own.set(m, c); }
     return own.get(m);
   });
   return model;
