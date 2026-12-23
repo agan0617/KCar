@@ -2,7 +2,8 @@
 // 直接在 Node 用遊戲的 GLTFLoader 讀模型；three 的網址對照（index.html 的 importmap）用 registerHooks 補上。
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { registerHooks } from 'node:module';
 
 const at = (p) => new URL(`../${p}`, import.meta.url);
@@ -143,4 +144,88 @@ test('kart_budget_triangles_and_size', async () => {
   assert.ok(n >= 12000 && n <= 25000, `整台車 ${n} 個三角形，要在 12000～25000`);
   const mb = statSync(at('assets/kart.glb')).size / 1024 / 1024;
   assert.ok(mb <= 2.5, `kart.glb ${mb.toFixed(2)} MB，上限 2.5 MB`);
+});
+
+// ---------------------------------------------------------------- US-018：保險桿不插輪胎、App 圖示跟著新車
+
+/** 保險桿：KartWhite 裡相連、伸到車頭最前面的那一塊；回傳密集取樣的表面點（世界座標，間距 1 公分內） */
+function bumperPoints(scene) {
+  scene.updateMatrixWorld(true);
+  const tris = [];
+  for (const m of meshesOf(scene, 'Body').filter((x) => x.material.name === 'KartWhite')) {
+    const p = m.geometry.attributes.position, ix = m.geometry.index;
+    for (let t = 0; t < ix.count; t += 3) tris.push([0, 1, 2].map((k) => m.localToWorld(m.position.clone().fromBufferAttribute(p, ix.getX(t + k)))));
+  }
+  const up = new Map(), key = (v) => v.toArray().map((c) => Math.round(c * 1e4)).join();
+  const root = (k) => { while (up.has(k) && up.get(k) !== k) k = up.get(k); return k; };
+  for (const t of tris) for (const v of t.slice(1)) up.set(root(key(t[0])), root(key(v)));
+  const front = tris.flat().reduce((a, b) => (b.z > a.z ? b : a));
+  const mine = tris.filter((t) => root(key(t[0])) === root(key(front)));
+  const out = [];
+  for (const [a, b, c] of mine) {
+    const n = Math.ceil(Math.max(a.distanceTo(b), b.distanceTo(c), c.distanceTo(a)) / 0.01);
+    for (let i = 0; i <= n; i++) for (let j = 0; i + j <= n; j++) out.push(a.clone().multiplyScalar((n - i - j) / n).addScaledVector(b, i / n).addScaledVector(c, j / n));
+  }
+  return out;
+}
+
+test('kart_front_bumper_clears_tires', async () => {
+  const scene = await load(), pts = bumperPoints(scene);
+  const xs = pts.map((p) => p.x);
+  assert.ok(Math.min(...xs) < -0.5 && Math.max(...xs) > 0.5, '量到的要是整支前保險桿');
+  // 前輪轉角照遊戲的程式：main.js 的 steerVis，方向打到底（steer＝±1）
+  const full = +/const steerVis = [^;]*: k\.steer \* ([\d.]+);/.exec(readFileSync(at('js/main.js'), 'utf8'))[1];
+  assert.ok(full > 0.3);
+  for (const name of ['Wheel_FL', 'Wheel_FR']) {
+    const w = scene.getObjectByName(name), c = w.getWorldPosition(w.position.clone());
+    // 輪子會滾，輪胎用整圈掃過的外形量：中心距離 x 處的最大半徑（把胎紋的邊也切細）
+    const BIN = 0.01, prof = new Map();
+    for (const m of meshesOf(scene, name).filter((x) => x.material.name === 'KartTire')) {
+      const p = m.geometry.attributes.position, ix = m.geometry.index;
+      for (let t = 0; t < ix.count; t++) {
+        const a = ix.getX(t), b = ix.getX(t % 3 === 2 ? t - 2 : t + 1);
+        for (let k = 0; k <= 30; k++) {
+          const f = k / 30, q = [0, 1, 2].map((i) => p.getComponent(a, i) * (1 - f) + p.getComponent(b, i) * f), s = Math.round(q[0] / BIN);
+          prof.set(s, Math.max(prof.get(s) ?? 0, Math.hypot(q[1], q[2])));
+        }
+      }
+    }
+    for (const turn of [0, 0.5, 1, -0.5, -1]) {
+      const h = turn * full;
+      let gap = Infinity;
+      for (const p of pts) {
+        const dx = p.x - c.x, dz = p.z - c.z, x = dx * Math.cos(h) - dz * Math.sin(h), z = dx * Math.sin(h) + dz * Math.cos(h), r = Math.hypot(p.y - c.y, z);
+        for (const [s, R] of prof) gap = Math.min(gap, r <= R ? Math.abs(x - s * BIN) - BIN / 2 : Math.hypot(x - s * BIN, r - R));
+      }
+      assert.ok(gap > 0.01, `${name} 轉 ${h.toFixed(2)} 弧度時，保險桿離輪胎 ${(gap * 100).toFixed(1)} 公分，要超過 1 公分`);
+    }
+  }
+});
+
+/** PNG 的尺寸與 tEXt 欄位 */
+function png(p) {
+  const b = readFileSync(at(p)), text = {};
+  assert.equal(b.subarray(1, 4).toString('latin1'), 'PNG', p);
+  for (let i = 8; i < b.length; i += 12 + b.readUInt32BE(i)) {
+    if (b.subarray(i + 4, i + 8).toString('latin1') !== 'tEXt') continue;
+    const [k, v] = b.subarray(i + 8, i + 8 + b.readUInt32BE(i)).toString('latin1').split('\0');
+    text[k] = v;
+  }
+  return { w: b.readUInt32BE(16), h: b.readUInt32BE(20), text };
+}
+
+test('app_icons_rendered_from_current_kart', () => {
+  const sha = createHash('sha256').update(readFileSync(at('assets/kart.glb'))).digest('hex');
+  for (const n of [192, 512]) {
+    const i = png(`icons/icon-${n}.png`);
+    assert.deepEqual([i.w, i.h], [n, n]);
+    assert.equal(i.text['kart-sha256'], sha, `icon-${n}.png 不是用現在的 kart.glb 算的，要重跑 tools/blender/render_icon.py`);
+  }
+  // 網頁（與 manifest，有的話）引用的圖示都在
+  const html = readFileSync(at('index.html'), 'utf8'), links = [...html.matchAll(/<link\b[^>]*>/g)].map((m) => m[0]);
+  const href = (l) => /href="([^"]+)"/.exec(l)[1];
+  const used = links.filter((l) => /rel="[^"]*icon[^"]*"/.test(l)).map(href);
+  for (const f of links.filter((l) => /rel="manifest"/.test(l)).map(href)) used.push(...JSON.parse(readFileSync(at(f), 'utf8')).icons.map((i) => i.src));
+  assert.ok(used.length > 0, '網頁要有圖示');
+  for (const f of used) assert.ok(existsSync(at(f)), `引用的圖示 ${f} 不存在`);
 });

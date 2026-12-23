@@ -102,3 +102,33 @@ test('snow_mountains_snowcaps_brighter_and_visible', () => {
     }
   }
 });
+
+// 雪地（US-018）：遊戲的雪地顏色＝主題底色（Ground）或材質色（EdgeSnow）× 頂點色 × 細節圖（平均 1）
+test('snow_ground_is_white_not_grey_brown', () => {
+  const b = readFileSync(at('assets/snow.glb')), n = b.readUInt32LE(12), g = JSON.parse(b.subarray(20, 20 + n).toString('utf8')), bin = n + 28;
+  const hex = (h) => [1, 3, 5].map((i) => lin(parseInt(h.slice(i, i + 2), 16) / 255));
+  const seen = new Set();
+  for (const nd of g.nodes) {
+    for (const q of g.meshes[nd.mesh]?.primitives ?? []) {
+      const m = g.materials[q.material];
+      if (!['Ground', 'EdgeSnow'].includes(m.name)) continue;
+      const tag = `${nd.name}／${m.name}`, a = g.accessors[q.attributes.COLOR_0], v = g.bufferViews[a.bufferView];
+      const k = { VEC3: 3, VEC4: 4 }[a.type], [sz, get, top] = { 5123: [2, 'readUInt16LE', 65535], 5121: [1, 'readUInt8', 255] }[a.componentType];
+      const base = m.name === 'Ground' ? hex(TH.ground.base) : m.pbrMetallicRoughness.baseColorFactor;
+      let warm = 0;
+      const sum = [0, 0, 0];
+      for (let i = 0; i < a.count; i++) {
+        const o = bin + (v.byteOffset || 0) + (a.byteOffset || 0) + i * (v.byteStride || k * sz);
+        const c = [0, 1, 2].map((j) => b[get](o + j * sz) / top * base[j]);
+        c.forEach((x, j) => { sum[j] += x / a.count; });
+        if (c[2] < c[0]) warm++;
+      }
+      assert.equal(warm, 0, `${tag}：${a.count} 個點有 ${warm} 個偏紅褐（藍低於紅）`);
+      const l = srgb(lum(sum));
+      assert.ok(l >= 200, `${tag}：平均亮度 ${l.toFixed(0)}，要 200 以上`);
+      assert.ok(srgb(Math.max(...sum)) < 250, `${tag}：平均色接近全白，雪地會過曝`);
+      seen.add(tag);
+    }
+  }
+  assert.ok(seen.size >= 3, `雪地有地形、路邊等好幾塊，只找到 ${[...seen]}`);
+});
