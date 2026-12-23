@@ -86,6 +86,28 @@ test('sky_sun_matches_sundir', () => {
   }
 });
 
+// 畫圖的腳本真的照 sky_args.py 算出來的數字開程序（數字怎麼算在 test/sky_workers.test.mjs）
+test('sky_script_uses_worker_setting', () => {
+  const src = readFileSync(SCRIPT, 'utf8');
+  assert.match(src, /from sky_args import parse_args/);
+  assert.match(src, /\bo = parse_args\(SKIES,/);
+  assert.deepEqual(src.match(/PoolExecutor\([^)]*\)/g), ['PoolExecutor(o.workers)'], '程序數不是照設定');
+});
+
+// US-027 的 AC3：README〈重畫天空〉寫明怎麼設定同時幾個程序與預設值
+test('readme_sky_workers_setting', () => {
+  const md = read('README.md');
+  const at = md.indexOf('\n重畫天空（');
+  assert.ok(at >= 0, 'README 找不到〈重畫天空〉');
+  const part = md.slice(at, md.indexOf('\nApp 圖示', at));
+  assert.match(part, /python tools\/art\/make_sky\.py \[--workers N\] \[主題\.\.\.\]/, '指令沒寫 --workers');
+  const line = part.split('\n').find((l) => l.includes('KCAR_SKY_WORKERS'));
+  assert.ok(line, 'README 沒寫環境變數 KCAR_SKY_WORKERS');
+  assert.ok(line.includes('同時') && line.includes('--workers'), `沒講清楚設定的是什麼：${line}`);
+  const def = readFileSync(join(root, 'tools/art/sky_args.py'), 'utf8').match(/^DEFAULT_WORKERS = (\d+)/m);
+  assert.ok(def && line.includes(`預設 ${def[1]} 個`), `預設值跟程式不同：${line}`);
+});
+
 // AC5：README 的〈天空〉與素材來源寫的是腳本產生的卡通天空
 test('readme_sky_is_script_generated', () => {
   const lines = read('README.md').split('\n');
