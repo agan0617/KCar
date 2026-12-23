@@ -16,8 +16,8 @@ function loadGlb(p) {
   const read = (i) => {
     const a = g.accessors[i], v = g.bufferViews[a.bufferView];
     const k = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 }[a.type];
-    const [sz, get] = { 5126: [4, 'readFloatLE'], 5125: [4, 'readUInt32LE'], 5123: [2, 'readUInt16LE'], 5121: [1, 'readUInt8'] }[a.componentType];
-    const max = a.normalized ? { 5123: 65535, 5121: 255 }[a.componentType] : 1;
+    const [sz, get] = { 5126: [4, 'readFloatLE'], 5125: [4, 'readUInt32LE'], 5123: [2, 'readUInt16LE'], 5121: [1, 'readUInt8'], 5122: [2, 'readInt16LE'], 5120: [1, 'readInt8'] }[a.componentType];
+    const max = a.normalized ? { 5123: 65535, 5121: 255, 5122: 32767, 5120: 127 }[a.componentType] : 1;
     const o = bin + (v.byteOffset || 0) + (a.byteOffset || 0);
     return Array.from({ length: a.count }, (_, r) => Array.from({ length: k }, (_, c) => b[get](o + r * (v.byteStride || k * sz) + c * sz) / max));
   };
@@ -239,4 +239,103 @@ test('sakura_mountains_two_layers_near_darker', () => {
   assert.ok(lum(near) < lum(back), `前層亮度 ${lum(near).toFixed(3)} 要比後層 ${lum(back).toFixed(3)} 低`);
   assert.ok(near[1] > near[0] && near[1] > near[2], `前層要偏綠：${near.map((v) => srgb(v).toFixed(0))}`);
   assert.ok(back[2] > back[0] && back[2] > back[1], `後層要偏藍紫：${back.map((v) => srgb(v).toFixed(0))}`);
+});
+
+// ---- 整圈的佈置（US-017）
+const layout = json('tools/blender/sakura_layout.json');
+const CELL = 20, CELLS = Math.floor(path.length / CELL); // 最後不滿 20 公尺的零頭併進最後一格
+const cellOf = (s) => Math.min(CELLS - 1, Math.floor(s / CELL));
+const sideName = (d) => (d < 0 ? '左' : '右');
+
+/** layout 控制點的沿線距離（最近的取樣），以及每個取樣點左右有沒有護牆 */
+const walledAt = (() => {
+  const n = path.pts.length / 3, near = (x, z, from) => {
+    let b = [Infinity, 0];
+    for (let i = from; i < n; i++) { const d = Math.hypot(path.pts[i * 3] - x, path.pts[i * 3 + 2] - z); if (d < b[0]) b = [d, i]; }
+    return b[1];
+  };
+  // 8 字交叉只有平面座標相近，控制點本身都在線上，直接取最近的取樣
+  const at = layout.points.map((q) => near(q.p[0], q.p[1], 0));
+  const out = { '-1': Array(n), 1: Array(n) };
+  layout.points.forEach((q, k) => {
+    const end = k + 1 < at.length ? at[k + 1] : n;
+    assert.ok(end > at[k], `控制點 ${k} 的沿線距離沒有往前`);
+    for (let i = at[k]; i < end; i++) {
+      out[-1][i] = (q.wallL ?? layout.defaults.wallL) !== 'none';
+      out[1][i] = (q.wallR ?? layout.defaults.wallR) !== 'none';
+    }
+  });
+  return out;
+})();
+
+/** 一個物件在賽道的哪幾格旁邊：垂直投影到每一段路（8 字交叉的上下兩層用高度分開） */
+function besideCells(pos) {
+  const n = path.pts.length / 3, hit = new Set(); // 前後各放寬一個取樣（2 公尺）：彎道外側相鄰兩段的投影之間有空隙
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n, [ax, ay, az] = path.pts.slice(i * 3, i * 3 + 3);
+    const tx = path.pts[j * 3] - ax, tz = path.pts[j * 3 + 2] - az, dx = pos[0] - ax, dz = pos[2] - az;
+    if (Math.hypot(dx, dz) - path.hw[i] > 25 || Math.abs(pos[1] - ay) > 7) continue;
+    const u = (dx * tx + dz * tz) / (tx * tx + tz * tz);
+    if (u >= -1 && u < 2) hit.add(`${tx * dz - tz * dx >= 0 ? 1 : -1}:${cellOf(i * path.step)}`);
+  }
+  return hit;
+}
+
+test('sakura_whole_lap_dressing_every_20m', () => {
+  const d = layout.dressing, kinds = new Set([...d.items, ...(d.rows || [])].flatMap((r) => r.kind));
+  // 路面設施、貼在護牆上的小柱子不算；撒的樹石也不算，只認 layout 指定的那幾種
+  const cells = new Set();
+  for (const o of glb.placed) {
+    const k = o.mesh.name.replace(/^(sakura|common)_/, '');
+    if (kinds.has(k)) for (const c of besideCells(o.pos)) cells.add(c);
+  }
+  const bad = [];
+  for (const side of [-1, 1]) {
+    for (let k = 0; k < CELLS; k++) {
+      const why = (d.exempt || []).find((e) => e.side === side && e.from <= k * CELL && e.to >= (k + 1) * CELL);
+      if (why) { // 放不了的要寫原因，而且那一格真的是開放路肩（車開得到，放東西會撞）
+        assert.ok(why.why?.length > 5, '放不了的路段要寫原因');
+        const i0 = Math.ceil(k * CELL / path.step), i1 = Math.floor((k + 1) * CELL / path.step);
+        for (let i = i0 + 2; i < i1 - 2; i++) assert.ok(!walledAt[side][i], `${sideName(side)}側 ${k * CELL} 公尺有護牆，不能列為放不了`);
+      } else if (!cells.has(`${side}:${k}`)) bad.push(`${sideName(side)}${k * CELL}`);
+    }
+  }
+  assert.deepEqual(bad, [], `這些 20 公尺路段沒有佈置物：${bad.join('、')}`);
+});
+
+test('sakura_all_walls_have_banner_texture', () => {
+  const plain = glb.g.materials.map((m) => m.name).filter((n) => /^Wall/.test(n) && !/^WallBanner/.test(n));
+  assert.deepEqual(plain, [], '還有純色塊的護牆');
+  const n = path.pts.length / 3, hits = { '-1': new Set(), 1: new Set() };
+  for (const o of glb.placed) {
+    for (const q of o.mesh.primitives) {
+      const m = glb.mat(q);
+      if (!/^WallBanner/.test(m.name) || /Cap/.test(m.name)) continue;
+      const tex = m.pbrMetallicRoughness.baseColorTexture;
+      assert.ok(tex, `${m.name} 沒有貼圖`);
+      assert.match(glb.g.images[glb.g.textures[tex.index].source].name, /sakura_wall/);
+      const uv = glb.read(q.attributes.TEXCOORD_0).map((t) => t[0]);
+      assert.ok(Math.max(...uv) - Math.min(...uv) > 5, `${m.name} 的字樣要沿著護牆重複`);
+      for (const p of glb.read(q.attributes.POSITION)) {
+        for (let i = 0; i < n; i++) {
+          const j = (i + 1) % n, ax = path.pts[i * 3], az = path.pts[i * 3 + 2], tx = path.pts[j * 3] - ax, tz = path.pts[j * 3 + 2] - az;
+          const dx = p[0] - ax, dz = p[2] - az, r = Math.hypot(dx, dz);
+          if (r > path.hw[i] + 7 || Math.abs(p[1] - path.pts[i * 3 + 1]) > 4 || Math.abs(dx * tx + dz * tz) > path.step ** 2 * 1.5) continue;
+          hits[tx * dz - tz * dx >= 0 ? 1 : -1].add(i);
+        }
+      }
+    }
+  }
+  for (const side of [-1, 1]) {
+    const need = [...Array(n).keys()].filter((i) => walledAt[side][i] && walledAt[side][(i + 1) % n]);
+    const miss = need.filter((i) => ![-2, -1, 0, 1, 2].some((d) => hits[side].has((i + d + n) % n))).map((i) => Math.round(i * path.step));
+    assert.ok(need.length > 100);
+    assert.deepEqual(miss, [], `${sideName(side)}側這些位置（公尺）的護牆沒有字樣`);
+  }
+});
+
+test('sakura_file_under_8_million_bytes_and_tri_budget', () => {
+  assert.ok(glb.bytes <= 8_000_000, `sakura.glb ${glb.bytes} bytes，上限 8,000,000`);
+  const others = readdirSync(at('assets/')).filter((f) => f.endsWith('.glb') && !/^(sakura|kart|testbed)/.test(f)).map((f) => loadGlb(`assets/${f}`).total);
+  assert.ok(glb.total <= Math.max(...others) * 1.3, `總面數 ${glb.total}，上限 ${Math.max(...others) * 1.3}`);
 });
