@@ -21,6 +21,13 @@ const wrap = (a) => {
 
 // 電腦不走捷徑的賽道（規格 7.5）：熔岩火山的窄石橋、斷崖海岸的燈塔草坡小徑與漁村巷弄。用賽道資料的 name 認。
 export const NO_SHORTCUT = new Set(['熔岩火山', '斷崖海岸']);
+// 進捷徑時不主動甩的賽道（規格 7.5）
+const NO_SHORTCUT_DRIFT = new Set(['櫻花古都']);
+const SC_AIM = 30;         // 離捷徑入口這麼多公尺起改瞄捷徑
+const SC_HEAD = 12;        // 捷徑方向取離車最近的點再往前這麼多公尺處
+const SC_DRIFT_TURN = 0.6; // 路線跟捷徑方向差超過這個（rad）就主動甩進去
+const SC_ALIGNED = 0.2;    // 往彎內還差不到這個（rad）就算對準捷徑，放開甩尾
+const GAP_LOOK = 300;      // 前方這麼多公尺內有跳台缺口就提早放開方向鍵（規格 7.3）
 const SHARP_TURN = 1.2; // 前方轉角超過這個（rad）一定甩（規格 7.3）
 // 卡住判斷（規格 7.7）
 const STUCK_DIST = 6;   // 前進超過這麼多公尺才算有前進；倒退超過這麼多就從倒退後的位置重新計時
@@ -73,6 +80,20 @@ export class AutoDriver {
     this.restartStuck(k.dist, null);
   }
 
+  /** 沿主線往前 GAP_LOOK 公尺內有沒有跳台缺口 */
+  gapAhead(s) {
+    const tr = this.kart.track, s0 = ((s % tr.length) + tr.length) % tr.length;
+    for (let i = Math.floor(s0 / tr.step), end = Math.floor((s0 + GAP_LOOK) / tr.step); i <= end; i++) if (tr.gap[i % tr.n]) return true;
+    return false;
+  }
+
+  /** 現在放開方向鍵，車頭最後會停在哪個方向（規格 7.3）：車頭的慣性，加上方向鍵慢慢歸零的殘留。轉速目標的算法跟 Kart.step 不甩尾時一樣 */
+  releaseHeading() {
+    const k = this.kart;
+    const rate = P.steerRate * (1 - P.steerHighLoss * Math.min(1, k.spd / P.maxSpeed)) * Math.min(1, k.spd / 5);
+    return k.h + k.w / P.yawResp - k.steer * rate / P.steerResponse;
+  }
+
   /** 每個物理步呼叫一次（決策 60Hz）；others：其他車（閃車用） */
   think(dt, others = [], control = true) {
     this.edges.clear();
@@ -121,7 +142,7 @@ export class AutoDriver {
     }
 
     const look = 8 + v * (0.4 + 0.08 * (1 - sk.line));
-    // 捷徑：入口前 45～90m 決定走不走（走線越準越常走）；入口前 30m 起瞄捷徑上的點，到出口再回主線
+    // 捷徑：入口前 45～90m 決定走不走（走線越準越常走）；入口前 SC_AIM 起瞄捷徑上的點，到出口再回主線
     const L = tr.length;
     if (!st.sc && tr.shortcuts && (sk.shortcut === 1 || !NO_SHORTCUT.has(tr.name))) {
       for (const sc of tr.shortcuts) {
@@ -133,14 +154,12 @@ export class AutoDriver {
         } else if (dIn < 0 && dIn > -L / 4 && st.scSeen === sc) st.scSeen = null; // 過了入口，下一圈再決定一次
       }
     }
-    // 決定走捷徑時正在甩尾：先收掉甩尾，走直線進捷徑（捷徑就是為了省掉那個彎）
     if (st.sc && st.scWait) {
       let dIn = st.sc.from - s;
       if (dIn < -L / 2) dIn += L; else if (dIn > L / 2) dIn -= L;
-      if (dIn < 30 && st.drifting) { st.drifting = false; this.set('drift', false); }
-      if (dIn < 30) st.scWait = false;
+      if (dIn < SC_AIM) st.scWait = false;
     }
-    let tx, tz, onSc = false;
+    let tx, tz, onSc = false, scTurn = 0; // scTurn：路線方向要再轉多少才對準捷徑（左轉為正）
     if (st.sc && !st.scWait) {
       const sc = st.sc, P3 = sc.pts, n = P3.length / 3;
       let bi = st.scI, bd = Infinity;
@@ -168,13 +187,16 @@ export class AutoDriver {
         const p = tr.pointAt(sc.to + (ti - n + 1) * sc.spacing);
         tx = p.x; tz = p.z; onSc = true;
       }
+      const hi = Math.min(n - 2, bi + Math.round(SC_HEAD / sc.spacing));
+      scTurn = wrap(Math.atan2(P3[(hi + 1) * 3] - P3[hi * 3], P3[(hi + 1) * 3 + 2] - P3[hi * 3 + 2]) - k.phi);
     }
     if (!onSc) {
       const p = tr.pointAt(s + look);
       tx = p.x + -p.tz * this.lane; tz = p.z + p.tx * this.lane;
     }
     const wobble = (1 - sk.line) * 0.06 * Math.sin(this.t * 1.7 + sk.lane);
-    const err = wrap(Math.atan2(tx - k.x, tz - k.z) - (k.spd > 3 ? k.phi : k.h)) + wobble; // 用路線方向（回正中車頭還歪著）
+    const aim = Math.atan2(tx - k.x, tz - k.z);
+    let err = wrap(aim - (k.spd > 3 ? k.phi : k.h)) + wobble; // 用路線方向（回正中車頭還歪著）
     // 車速越快看越遠（路線跟上車頭要時間）；entry（公尺，給 sim 用）＞0 起甩提早、＜0 延後
     const turnAhead = wrap(headAt(s + 28 + v * 0.45) - headAt(s + 8));
     const ent = sk.entry || 0;
@@ -192,6 +214,15 @@ export class AutoDriver {
         this.set('up', true); // 甩尾中照踩油門
         this.set('drift', true);
       } else st.skipCorner = true;
+    }
+    // 進捷徑的方向差太多：開上捷徑前主動甩進去，不看甩尾率、不顧甜蜜區間
+    if (onSc && !st.scOn && !k.drift && !st.drifting && Math.abs(scTurn) > SC_DRIFT_TURN && k.spd > 18 && sk.drift > 0 && !NO_SHORTCUT_DRIFT.has(tr.name)) {
+      st.drifting = true;
+      st.dir = scTurn < 0 ? 1 : -1;
+      st.t0 = this.t;
+      st.care = false;
+      this.set('up', true);
+      this.set('drift', true);
     }
     if (st.skipCorner && Math.abs(turnAhead) < 0.3) st.skipCorner = false;
     if (st.drifting && !k.drift && this.t - st.t0 > 0.3) { st.drifting = false; this.set('drift', false); }
@@ -222,7 +253,9 @@ export class AutoDriver {
         this.set('down', brk);
       }
       const remain = wrap(headAt(s + 25) - k.phi);
-      if (k.drift && Math.abs(turnAhead) < 0.35 && Math.abs(remain) < 0.25) {
+      // 走捷徑時甩到對準捷徑（或轉過頭）才放開，不看主線
+      const aligned = onSc ? scTurn * -st.dir < SC_ALIGNED : Math.abs(turnAhead) < 0.35 && Math.abs(remain) < 0.25;
+      if (k.drift && aligned) {
         this.set('drift', false);
         // 放開甩尾的同時就照走線按方向（回正只吃真的按著的方向鍵，先全放掉會晚一拍轉不過去）
         this.set('down', false);
@@ -233,6 +266,8 @@ export class AutoDriver {
     } else {
       this.set('drift', false);
       this.set('down', false);
+      // 跳台前、走捷徑時看「現在放開會停在哪」提早放開，不然會一直轉過頭、左右擺盪
+      if (!k.air && !k.straighten && k.spd > 3 && (st.sc || this.gapAhead(s))) err = wrap(aim - this.releaseHeading()) + wobble;
       // 空中路線不會變，壓方向只會把車頭轉歪、落地斜著衝出去
       this.set('left', !k.air && err > 0.04);
       this.set('right', !k.air && err < -0.04);
