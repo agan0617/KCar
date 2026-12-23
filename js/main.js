@@ -652,6 +652,12 @@ async function main() {
     camera.updateProjectionMatrix();
   }
 
+  /** 首頁的鏡頭不走 placeCamera，也不更新風線：上一場留下的模糊與風線在這裡收掉 */
+  function clearSpeedFx() {
+    if (zoomBlur) { zoomBlur.uniforms.strength.value = 0; zoomBlur.enabled = false; }
+    wind.hide();
+  }
+
   function poseKart(v, k, dt) {
     const g = v.group, pt = v.parts;
     g.position.set(k.x, k.y, k.z);
@@ -775,6 +781,7 @@ async function main() {
       camera.lookAt(c.x, c.y + 1, c.z);
       camera.fov = P.fov;
       camera.updateProjectionMatrix();
+      clearSpeedFx();
     } else if (G.state !== 'paused' || G.online) {
       placeCamera(dt);
       for (const r of race.racers) lookOf(r).fx.update(dt, r.kart, t);
