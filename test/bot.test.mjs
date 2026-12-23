@@ -1,4 +1,4 @@
-// 電腦車手的駕駛規則（規格 7.3 急彎一定甩、7.5 不走的捷徑、7.7 卡住判斷）與 sim.mjs race 的輸出。
+// 電腦車手的駕駛規則（規格 7.3 急彎一定甩、提早放開方向鍵，7.5 不走的捷徑、甩進捷徑，7.7 卡住判斷）與 sim.mjs race 的輸出。
 // 多半不跑整場：車的位置、車速由測試直接擺，只看 AutoDriver 按了什麼、選了什麼。
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -9,6 +9,7 @@ import { dirname, join } from 'node:path';
 import { Track } from '../js/track.js';
 import { Kart } from '../js/kart.js';
 import { AutoDriver } from '../js/bot.js';
+import { P } from '../js/tuning.js';
 import { rivalSkill } from '../js/race.js';
 import { readTrackData } from '../server/load_track.mjs';
 import { TRACKS, aiLevel } from '../js/tracks.js';
@@ -22,7 +23,7 @@ const loadTrack = (id) => new Track(readTrackData(root, id));
 function cornerDriver({ angle, spd = 30, skill = {}, roll = 0.999 }) {
   const c = { angle };
   const track = {
-    length: 1e6, halfWidth: 6, shortcuts: null,
+    length: 1e6, n: 1, step: 1e6, gap: [0], halfWidth: 6, shortcuts: null,
     pointAt: (s) => { const a = s < 1000 ? 0 : c.angle; return { x: 0, y: 0, z: s, tx: Math.sin(a), tz: Math.cos(a) }; },
     project: (x, z, hint, out) => Object.assign(out || {}, { s: z, d: x, i: 0, y: 0, grade: 0, tx: 0, tz: 1, hw: 6 }),
   };
@@ -351,6 +352,197 @@ test('bot_respawn_restarts_stuck_timers', async (t) => {
     assert.equal(q.go(s + 60, 5), false, '重生後正常往前開，接著又重生');
     assert.equal(b.kart.respawns, n);
   });
+});
+
+// ------------------------------------------------------------ 規格 3.2.5：提早放開方向鍵（7.3）、甩進捷徑（7.5）
+/**
+ * 一圈 5000 m 的假賽道，主線筆直朝正前方（+z），車由測試直接擺。
+ * gapAt：缺口起點（長 20 m）。shortcut：{ from, head(m) }，捷徑從主線上的 from 開始、長 120 m，head 是離入口 m 公尺處的方向（左正）
+ */
+function straightDriver({ gapAt = null, shortcut = null, name = '假賽道', skill = {}, roll = 0.999 } = {}) {
+  const n = 5000, gap = new Uint8Array(n);
+  if (gapAt !== null) for (let i = 0; i < 20; i++) gap[(gapAt + i) % n] = 1;
+  let sc = null;
+  if (shortcut) {
+    const pts = [0, 0, shortcut.from];
+    for (let i = 0; i < 60; i++) {
+      const a = shortcut.head(i * 2);
+      pts.push(pts[i * 3] + 2 * Math.sin(a), 0, pts[i * 3 + 2] + 2 * Math.cos(a));
+    }
+    sc = { from: shortcut.from, to: shortcut.from + 120, hw: 4, pts, spacing: 2 };
+  }
+  const track = {
+    name, length: n, n, step: 1, gap, halfWidth: 6, shortcuts: sc && [sc],
+    pointAt: (s) => ({ x: 0, y: 0, z: s, tx: 0, tz: 1 }),
+    project: (x, z, hint, out) => Object.assign(out || {}, { s: z, d: x, i: 0, y: 0, grade: 0, tx: 0, tz: 1, hw: 6 }),
+  };
+  const kart = new Kart(track);
+  kart.place(1000, 0);
+  const driver = new AutoDriver(kart, { shortcut: 1, ...skill }, () => roll);
+  const q = { kart, driver, sc };
+  /** 把車擺在主線 s 公尺處，路線與車頭都朝 heading */
+  q.main = (s, spd = 30, heading = 0) => Object.assign(kart, { x: 0, z: s, lastS: s, spd, h: heading, phi: heading, w: 0, steer: 0 });
+  /** 把車擺在捷徑第 i 個點上，路線跟捷徑方向差 off */
+  q.onSc = (i, spd = 30, off = 0) => {
+    q.main(sc.from + i * 2, spd, shortcut.head(i * 2) + off);
+    Object.assign(kart, { x: sc.pts[i * 3], z: sc.pts[i * 3 + 2] });
+  };
+  /** 決定走捷徑（入口前 60 m） */
+  q.decide = () => { q.main(sc.from - 60); driver.think(TICK); assert.equal(driver.st.sc, sc, '沒有決定走捷徑'); };
+  /** 車已經在甩；side：1 往左、-1 往右 */
+  q.drifting = (side) => {
+    Object.assign(kart, { drift: true, driftDir: -side });
+    Object.assign(driver.st, { drifting: true, dir: -side, t0: driver.t, care: false });
+    driver.set('up', true); driver.set('drift', true);
+  };
+  q.think = () => { driver.think(TICK); return driver.input; };
+  return q;
+}
+
+/** 車頭正往正前方轉（side：1 是左轉中），照規格 7.3 的公式現在放開會差 left 就停（正：還沒轉到，負：轉過頭） */
+function turning(kart, side, left) {
+  const lag = 0.15; // 車頭現在離正前方多少
+  const rate = P.steerRate * (1 - P.steerHighLoss * Math.min(1, kart.spd / P.maxSpeed)) * Math.min(1, kart.spd / 5);
+  Object.assign(kart, { h: -side * lag, phi: -side * (lag + 0.05), steer: -side, w: side * (lag - left - rate / P.steerResponse) * P.yawResp });
+}
+/** 擺成「車頭正往正前方轉、現在放開剛好停在目標」，回傳有沒有提早放開方向鍵 */
+function releasesEarly(q, s) {
+  q.main(s);
+  turning(q.kart, 1, 0);
+  const steer = q.think().steer;
+  assert.ok(steer === 0 || steer === -1, `不該按右（steer ${steer}）`);
+  return steer === 0;
+}
+
+test('bot_releases_steer_early', async (t) => {
+  for (const side of [1, -1]) {
+    const steerFor = (gapAt, left, change = {}, spd = 30) => {
+      const q = straightDriver({ gapAt });
+      q.main(1000, spd);
+      turning(q.kart, side, left);
+      Object.assign(q.kart, change);
+      return q.think().steer * -side || 0; // 1：還按著原本的方向，-1：按反方向（|| 0：把 -0 變成 0）
+    };
+    await t.test(`turning_${side > 0 ? 'left' : 'right'}`, () => {
+      for (const left of [0.03, 0, -0.03]) {
+        assert.equal(steerFor(1200, left), 0, `前方有缺口、會停在目標 ${left} rad：要先放開`);
+        assert.equal(steerFor(null, left), 1, '沒有缺口也不走捷徑：照路線方向修，還按著');
+      }
+      assert.equal(steerFor(1200, 0.05), 1, '放開還差 0.05 rad：繼續按');
+      assert.equal(steerFor(1200, -0.05), -1, '放開會轉過頭 0.05 rad：按反方向');
+    });
+    await t.test(`not_used_${side > 0 ? 'left' : 'right'}`, () => {
+      assert.equal(steerFor(1200, 0, { straighten: true }), 1, '回正中照路線方向修');
+      assert.equal(steerFor(1200, 0, {}, 3), 1, '車速 3 m/s 以下照原本的修');
+      assert.equal(steerFor(1200, 0, { air: true }), 0, '空中不按方向');
+      assert.equal(steerFor(1200, -0.05, { air: true }), 0, '空中不按方向');
+    });
+  }
+});
+
+test('bot_early_release_only_near_gap_or_shortcut', async (t) => {
+  await t.test('gap_within_300m', () => {
+    assert.ok(releasesEarly(straightDriver({ gapAt: 1299 }), 1000), '缺口前 299 m 要用');
+    assert.ok(!releasesEarly(straightDriver({ gapAt: 1301 }), 1000), '缺口前 301 m 不用');
+    assert.ok(!releasesEarly(straightDriver({ gapAt: 970 }), 1000), '缺口已經在後面不用');
+  });
+  await t.test('gap_across_start_line', () => {
+    assert.ok(releasesEarly(straightDriver({ gapAt: 199 }), 4900), '跨過起點線 299 m 要用');
+    assert.ok(!releasesEarly(straightDriver({ gapAt: 201 }), 4900), '跨過起點線 301 m 不用');
+  });
+  await t.test('from_decision_until_leaving_shortcut', () => {
+    const q = straightDriver({ shortcut: { from: 2000, head: () => 0 } });
+    assert.ok(!releasesEarly(q, 1900), '還沒決定走捷徑不用');
+    assert.ok(releasesEarly(q, 1940), '決定走捷徑就用');
+    for (const s of [1980, 2004, 2050, 2100]) assert.ok(releasesEarly(q, s), `${s} m 還在走捷徑，要用`);
+    assert.ok(q.driver.st.scOn, '沒開上捷徑');
+    assert.ok(!releasesEarly(q, 2119), '離開捷徑後不用');
+    assert.equal(q.driver.st.sc, null);
+  });
+  await t.test('shortcut_not_taken', () => {
+    const q = straightDriver({ shortcut: { from: 2000, head: () => 0 }, skill: { shortcut: 0 } });
+    for (const s of [1940, 1980, 2004]) assert.ok(!releasesEarly(q, s), '決定不走捷徑就不用');
+  });
+});
+
+test('bot_drift_into_shortcut_until_aligned', async (t) => {
+  for (const side of [1, -1]) {
+    // 捷徑往旁邊岔 0.8 rad，主線筆直：照主線的規則跟照捷徑的規則結果不同
+    const holds = (left, place) => {
+      const q = straightDriver({ shortcut: { from: 2000, head: () => side * 0.8 } });
+      q.decide();
+      place(q, -side * left);
+      q.drifting(side);
+      return q.think().driftHeld;
+    };
+    const before = (q, off) => q.main(1975, 25, side * 0.8 + off);
+    const on = (q, off) => { q.main(1975, 25, side * 0.8); q.think(); q.onSc(4, 25, off); };
+    for (const [where, place] of [['before_entry', before], ['on_shortcut', on]]) {
+      await t.test(`${where}_${side > 0 ? 'left' : 'right'}`, () => {
+        for (const left of [0.3, 0.21]) assert.equal(holds(left, place), true, `往彎內還差 ${left} rad：繼續甩`);
+        for (const left of [0.19, 0.1, 0, -0.1, -0.5]) assert.equal(holds(left, place), false, `往彎內還差 ${left} rad：放開`);
+      });
+    }
+  }
+});
+
+test('bot_starts_drift_into_shortcut', async (t) => {
+  /** 在入口前 dist 公尺，路線跟捷徑差 diff；回傳駕駛的輸入 */
+  const enter = ({ side = 1, diff = 0.7, spd = 25, dist = 25, head, name, skill } = {}) => {
+    const q = straightDriver({ shortcut: { from: 2000, head: head || (() => side * diff) }, name, skill });
+    q.decide();
+    q.main(2000 - dist, spd);
+    q.think();
+    return q;
+  };
+  const drifts = (o) => enter(o).driver.input.driftHeld;
+  for (const side of [1, -1]) {
+    await t.test(`toward_shortcut_${side > 0 ? 'left' : 'right'}`, () => {
+      const q = enter({ side });
+      assert.equal(q.driver.input.driftHeld, true, '差 0.7 rad、25 m/s 要主動甩');
+      assert.equal(q.driver.input.steer, -side, '要往捷徑那邊甩');
+      assert.equal(q.driver.input.throttle, 1);
+    });
+  }
+  await t.test('ignores_drift_rate_and_sweet_spot', () => {
+    const q = enter({ skill: { drift: 0.01, angle: 1 } });
+    assert.equal(q.driver.input.driftHeld, true, '不看甩尾率（亂數 0.999）');
+    assert.equal(q.driver.st.care, false, '不顧甜蜜區間');
+  });
+  await t.test('direction_taken_12m_ahead', () => {
+    assert.equal(drifts({ head: (m) => (m < 10 ? 0 : 0.7) }), true, '往前 12 m 處已經轉了 0.7 rad');
+    assert.equal(drifts({ head: (m) => (m < 16 ? 0 : 0.7) }), false, '往前 12 m 處還是直的');
+  });
+  await t.test('does_not_drift', () => {
+    assert.equal(drifts(), true);
+    assert.equal(drifts({ diff: 0.5 }), false, '只差 0.5 rad');
+    assert.equal(drifts({ spd: 15 }), false, '車速 15 m/s');
+    assert.equal(drifts({ dist: 35 }), false, '離入口還有 35 m');
+    assert.equal(drifts({ name: '櫻花古都' }), false, '櫻花古都不主動甩');
+    assert.equal(drifts({ skill: { drift: 0 } }), false, '甩尾率 0 不主動甩');
+    const q = enter({ diff: 0.5 });
+    q.onSc(4, 25, -0.7);
+    assert.equal(q.think().driftHeld, false, '已經開上捷徑');
+    assert.ok(q.driver.st.scOn);
+  });
+});
+
+test('bot_shortcut_throttle', () => {
+  // 25 m 內轉 1 rad：安全車速 √(28 × 25 ÷ 約 0.9) ≈ 27 m/s
+  const onBend = (spd, drifting) => {
+    const q = straightDriver({ shortcut: { from: 2000, head: (m) => m * 0.04 } });
+    q.decide();
+    q.main(1975, spd);
+    if (drifting) q.drifting(1);
+    q.think();
+    q.onSc(2, spd);
+    return q.think();
+  };
+  assert.equal(onBend(35, false).throttle, 0, '不甩尾、超過安全車速：放開油門');
+  assert.equal(onBend(15, false).throttle, 1, '不甩尾、沒超過：照踩');
+  const input = onBend(35, true);
+  assert.equal(input.driftHeld, true, '還沒對準捷徑，要繼續甩');
+  assert.equal(input.throttle, 1, '甩尾中照踩油門');
 });
 
 // ------------------------------------------------------------ AC3：不走的三條捷徑
