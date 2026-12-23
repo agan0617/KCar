@@ -269,8 +269,10 @@ export class Hud {
     // 下方中央：速度、集氣條。速度靠集氣條左端：正中間是自己車尾的號碼牌（起步時最低），不能壓到
     this.tSpeed.scale.set(s);
     this.tKmh.scale.set(s);
-    this.tSpeed.position.set(W / 2 - 130 * s, H - 54 * s);
-    this.tKmh.position.set(W / 2 - 86 * s, H - 62 * s);
+    // 手機（矮螢幕）再往左 35（844x390 是 22 像素）：車在空中側滑約 25 度、鏡頭又在晃時，號碼牌會甩到數字右上角
+    const away = H < 500 ? 35 : 0;
+    this.tSpeed.position.set(W / 2 - (130 + away) * s, H - 54 * s);
+    this.tKmh.position.set(W / 2 - (86 + away) * s, H - 62 * s);
     this.gaugePos = { x: W / 2, y: H - 34 * s, w: 300 * s, s };
     this.meterPos = { x: W / 2, y: H - 150 * s, w: 300 * s, s };
     this.tMeter.scale.set(s);
