@@ -266,13 +266,24 @@ export class Hud {
     this.tPlace.position.set(22 * s, 128 * s);
     this.tPlaceOf.scale.set(s);
     this.boardPos = { x: 12, y: 206 * s, w: 170 * s, row: 24 * s, s };
+    // 觸控按鈕的位置 [x, y, 半徑]：時速數字要讓開方向鈕，所以先算
+    const r = Math.max(36, Math.min(H * 0.105, 70));
+    const pos = {
+      left: [16 + r * 1.25, H - r * 1.45, r * 1.05],
+      right: [16 + r * 3.65, H - r * 1.45, r * 1.05],
+      drift: [W - 16 - r * 1.3, H - r * 1.4, r * 1.15],
+      nitro: [W - 16 - r * 1.3, H - r * 3.85, r * 0.88],
+      down: [W - 16 - r * 3.7, H - r * 3.35, r * 0.62],
+    };
     // 下方中央：速度、集氣條。速度靠集氣條左端：正中間是自己車尾的號碼牌（起步時最低），不能壓到
     this.tSpeed.scale.set(s);
     this.tKmh.scale.set(s);
     // 手機（矮螢幕）再往左 35（844x390 是 22 像素）：車在空中側滑約 25 度、鏡頭又在晃時，號碼牌會甩到數字右上角
-    const away = H < 500 ? 35 : 0;
-    this.tSpeed.position.set(W / 2 - (130 + away) * s, H - 54 * s);
-    this.tKmh.position.set(W / 2 - (86 + away) * s, H - 62 * s);
+    // 更小的手機移不了那麼多：三位數（含描邊，半寬約 52）的左緣停在右方向鈕外 3 像素；但不會移到比電腦版的位置更靠右
+    let speedX = W / 2 - 130 * s;
+    if (H < 500) speedX = Math.min(speedX, Math.max(speedX - 35 * s, pos.right[0] + pos.right[2] + 3 + 52 * s));
+    this.tSpeed.position.set(speedX, H - 54 * s);
+    this.tKmh.position.set(speedX + 44 * s, H - 62 * s);
     this.gaugePos = { x: W / 2, y: H - 34 * s, w: 300 * s, s };
     this.meterPos = { x: W / 2, y: H - 150 * s, w: 300 * s, s };
     this.tMeter.scale.set(s);
@@ -288,14 +299,6 @@ export class Hud {
     this.mini.position.set(W - 12 - size, 74 * s);
     this.drawMiniTrack();
     // 觸控按鈕
-    const r = Math.max(36, Math.min(H * 0.105, 70));
-    const pos = {
-      left: [16 + r * 1.25, H - r * 1.45, r * 1.05],
-      right: [16 + r * 3.65, H - r * 1.45, r * 1.05],
-      drift: [W - 16 - r * 1.3, H - r * 1.4, r * 1.15],
-      nitro: [W - 16 - r * 1.3, H - r * 3.85, r * 0.88],
-      down: [W - 16 - r * 3.7, H - r * 3.35, r * 0.62],
-    };
     for (const b of this.touchButtons) {
       const [x, y, rr] = pos[b.name];
       b.c.position.set(x, y);

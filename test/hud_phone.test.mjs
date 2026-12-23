@@ -48,8 +48,12 @@ function holdPose(game, p, n, each) {
   game.frames(n, () => { each(k); put(); });
 }
 
+// 一個測試檔只能開一次遊戲，兩支測試共用
+let opened = null;
+const sharedGame = () => (opened ||= openGame({ track: 'sakura', w: 844, h: 390 }));
+
 test('bug008_phone_speed_text_clear_of_plate_when_airborne', async () => {
-  const game = await openGame({ track: 'sakura', w: 844, h: 390 });
+  const game = await sharedGame();
   const { hud } = game;
   game.resize(844, 390);
   for (const p of POSES) {
@@ -80,4 +84,31 @@ test('bug008_phone_speed_text_clear_of_plate_when_airborne', async () => {
   const at = (t) => [t.x, t.y].map((v) => +v.toFixed(2));
   assert.deepEqual(at(hud.tSpeed), [489.03, 657.29], '1280x720 的時速數字位置變了');
   assert.deepEqual(at(hud.tKmh), [540.13, 648], '1280x720 的 km/h 位置變了');
+});
+
+test('bug009_small_phone_speed_text_clear_of_right_button', async () => {
+  const game = await sharedGame();
+  const { hud } = game, STROKE = 2.3; // 描邊往字外多出的像素（52 級字的描邊 7.28，一半露在字外，再乘縮放 0.62）
+  const at = (t) => [t.x, t.y].map((v) => +v.toFixed(2));
+  const problems = [];
+  for (const [w, h] of [[640, 360], [667, 375]]) {
+    game.resize(w, h);
+    hud.tSpeed.text = '259';
+    const right = hud.touchButtons.find((o) => o.name === 'right');
+    const btn = { x0: right.c.x - right.r, x1: right.c.x + right.r, y0: right.c.y - right.r, y1: right.c.y + right.r };
+    for (const [name, el] of [['時速數字', hud.tSpeed], ['km/h', hud.tKmh]]) {
+      const b = textBox(el);
+      const out = { x0: b.x0 - STROKE, x1: b.x1 + STROKE, y0: b.y0 - STROKE, y1: b.y1 + STROKE };
+      if (overlap(out, btn)) problems.push(`${w}x${h} ${name}左緣（含描邊）x ${out.x0.toFixed(1)}，右方向鈕右緣 x ${btn.x1.toFixed(1)}，疊 ${(btn.x1 - out.x0).toFixed(1)} 像素`);
+    }
+    // km/h 跟數字一起移：間距跟大畫面一樣是 44 × 縮放
+    assert.ok(Math.abs(hud.tKmh.x - hud.tSpeed.x - 44 * hud.scale) < 0.01, `${w}x${h} 時速數字與 km/h 的間距變了`);
+  }
+  assert.deepEqual(problems, [], '小手機的時速數字疊到右方向鈕');
+
+  // 放得下的畫面照舊
+  game.resize(844, 390);
+  assert.deepEqual([at(hud.tSpeed), at(hud.tKmh)], [[318.21, 356.03], [345.89, 351]], '844x390 的時速位置變了');
+  game.resize(1280, 720);
+  assert.deepEqual([at(hud.tSpeed), at(hud.tKmh)], [[489.03, 657.29], [540.13, 648]], '1280x720 的時速位置變了');
 });
