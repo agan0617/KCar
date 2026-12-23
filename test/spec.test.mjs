@@ -734,8 +734,8 @@ test('spec_stuck_and_volcano_win_limits', () => {
   const s136 = text(section('13.6'));
   has(s136, [
     '斷崖海岸、楓紅峽谷、天際高架、雪峰速降、雲海絕嶺：各 200 場，平均每 5 場不超過 1 次（200 場 40 次以內）',
-    '熔岩火山：200 場，平均每 5 場不超過 2 次（200 場 80 次以內）',
-    '「完美」「普通」分開算', '四台車合計', '飛越跳台缺口的標準待定',
+    '熔岩火山：200 場，平均每 10 場不超過 3 次（200 場 60 次以內）',
+    '「完美」「普通」分開算', '四台車合計', '掉進缺口的比例在 1% 以內',
   ], '13.6 ');
   assert.ok(!s136.includes('跑完全程不卡住'), '13.6 還寫「跑完全程不卡住」');
   const s137 = text(section('13.7'));
@@ -824,4 +824,101 @@ test('spec_3_2_3_implemented_in_3_2_1', () => {
   const row = historyRowOf('3.2.3');
   assert.match(row, /<span class="tag ok">已實作<\/span>/, '3.2.3 的狀態不是「已實作」');
   assert.doesNotMatch(row, /<span class="tag[^"]*">待實作<\/span>/, '3.2.3 那一列還標「待實作」');
+});
+
+// ============================================================ 規格 3.2.4（US-024）：電腦車手掉頭不拉回、待定數字定案
+
+// AC1：7.7 倒退超過 6 公尺重新計時、連續 8 秒沒超過最遠位置就重生、重生後重新計算；13.7 也寫 3 秒與 8 秒
+test('spec_bot_turnaround_and_time_limit', () => {
+  has(text(section('7.7')), [
+    '3 秒內前進不到 6 公尺就自己重生', '每倒退超過 6 公尺，就從倒退後的位置重新計時',
+    '不管是不是在掉頭，連續 8 秒沒有超過之前到過的最遠位置，就重生',
+    '開上、離開捷徑時重新計算，重生（不論原因）後也重新計算',
+  ], '7.7 ');
+  const s137 = text(section('13.7'));
+  has(s137, ['停住不動，約 3 秒會自己重生', '正在掉頭的不會馬上拉回', '連續 8 秒沒超過之前到過的最遠位置也會重生（7.7）'], '13.7 ');
+  assert.ok(!s137.includes('卡住 3 秒內會自己重生'), '13.7 還寫不分掉頭、3 秒內一律重生');
+});
+
+// AC2：13.6 每條賽道都有卡住上限（每幾場幾次跟 200 場的總數要算得起來）；跳台掉進缺口 1% 以內，標出兩個待修的跳台
+test('spec_stuck_limits_all_tracks_and_jump_rate', () => {
+  const s = text(section('13.6'));
+  has(s, ['電腦車手在每條賽道都跑得完，而且很少卡住', '7.7 的 3 秒與 8 秒兩種都算'], '13.6 ');
+  const limit = new Map();
+  for (const m of s.matchAll(/([^\s：]+)：(?:各 )?200 場，平均每 (\d+) 場不超過 (\d+) 次（200 場 (\d+) 次以內）/g)) {
+    assert.equal(200 / Number(m[2]) * Number(m[3]), Number(m[4]), `13.6 ${m[1]}的平均跟 200 場的總數算不起來`);
+    for (const name of m[1].split('、')) {
+      assert.ok(!limit.has(name), `13.6 ${name}的卡住上限寫了兩次`);
+      limit.set(name, Number(m[4]));
+    }
+  }
+  const want = { volcano: 60, snow: 80, city: 80 }; // 其他賽道都是 40
+  assert.deepEqual(Object.fromEntries(limit), Object.fromEntries(TRACKS.map((t) => [t.name, want[t.id] ?? 40])));
+
+  has(s, [
+    '掉進缺口的比例在 1% 以內', '比例＝掉進次數 ÷ 印出的飛越次數', '每個跳台分開算，「完美」「普通」也分開算、各 200 場',
+  ], '13.6 ');
+  assert.ok(!s.includes('標準待定'), '13.6 還有「標準待定」');
+  const fix = /【待修：([^】]+)】/.exec(s);
+  assert.ok(fix, '13.6 沒標出待修的跳台');
+  // 待修跳台的沿線位置跟賽道資料的缺口起點對得上（賽道、第幾個跳台、規格的寫法）
+  for (const [id, nth, label] of [['alpine', 2, '雪峰速降第 2 個'], ['coast', 1, '斷崖海岸']]) {
+    const m = new RegExp(`${label}（沿線約 (\\d+) 公尺）`).exec(fix[1]);
+    assert.ok(m, `13.6 待修的跳台沒寫${label}與沿線位置`);
+    const tr = new Track(readTrackData(root, id));
+    const starts = [...tr.gap.keys()].filter((i) => tr.gap[i] && !tr.gap[(i + tr.n - 1) % tr.n]).map((i) => i * tr.step);
+    assert.ok(Math.abs(starts[nth - 1] - Number(m[1])) <= 5, `${label}寫沿線 ${m[1]} 公尺，賽道資料是 ${starts[nth - 1]}`);
+  }
+});
+
+// AC3：6.2 參考圈速＝QA 實測各圈（最快一圈捨去小數、最慢一圈進位），寫明量的遊戲版本；第 1 章的圈速範圍＝6.2 的最小到最大
+// 之後重量圈速：把 LAPS 與 LAPS_GAME 換成新的實測值
+const LAPS_GAME = '3.2.1';
+const LAPS = {
+  beach: [47.1, 42.7, 44.7], sakura: [45.0, 42.5, 38.0], snow: [48.7, 49.7, 46.3], city: [48.7, 46.5, 45.0], volcano: [57.7, 53.3, 52.3],
+  coast: [72.5, 74.2], canyon: [90.2, 86.8], skyway: [84.2, 81.8], alpine: [109.3, 98.6], summit: [104.6, 101.1],
+};
+test('spec_reference_lap_times_measured', () => {
+  const rows = trackTable();
+  const all = new Map();
+  for (const { id, name, laps } of TRACKS) {
+    assert.equal(LAPS[id].length, laps, `${name}的實測圈數不對`);
+    const lo = Math.floor(Math.min(...LAPS[id])), hi = Math.ceil(Math.max(...LAPS[id]));
+    assert.equal(rows.find((r) => r[1] === id)?.[11], `${lo}～${hi}`, `6.2 ${name}的參考圈速跟實測不同`);
+    all.set(laps, [...(all.get(laps) ?? []), lo, hi]);
+  }
+  assert.ok(text(section('6.2')).includes(`目前的數字以遊戲 ${LAPS_GAME} 量，每條賽道跑一場`), `6.2 沒寫圈速以遊戲 ${LAPS_GAME} 量`);
+  const cell = text(/<tr><th>一場多長<\/th><td>(.*?)<\/td><\/tr>/.exec(body)[1]);
+  for (const [laps, label] of [[3, '短賽道'], [2, '長賽道']]) {
+    const v = all.get(laps);
+    assert.ok(cell.includes(`${label}一圈約 ${Math.min(...v)}～${Math.max(...v)} 秒`), `第 1 章${label}的圈速範圍跟 6.2 不同：${cell}`);
+  }
+});
+
+// AC4：7.2 設計目標寫熔岩火山最難、6.12 是最長的一條；本文只有熔岩火山寫「最難」
+test('spec_only_volcano_is_hardest', () => {
+  has(text(section('7.2')), ['熔岩火山最難，「普通」自動駕駛多半贏不了（13.7）', '雲海絕嶺不特別要求'], '7.2 ');
+  assert.ok(text(section('6.7')).includes('最難的一條'), '6.7 熔岩火山沒寫「最難的一條」');
+  assert.match(section('6.12'), /<p>最長的一條。/, '6.12 雲海絕嶺沒寫「最長的一條」');
+  const rest = text(body.replace(section('6.7'), '')).replaceAll('熔岩火山最難', '');
+  const at = rest.indexOf('最難');
+  assert.equal(at, -1, `熔岩火山以外還有地方寫「最難」：${rest.slice(Math.max(0, at - 30), at + 30)}`);
+});
+
+// AC5：版本歷史有 3.2.4 一列（2026-12-23、遊戲版本 3.2.2），狀態跟著 js/version.js；頂部、頁尾、最上面一列一致
+test('spec_version_3_2_4', () => {
+  const top = meta('規格版本');
+  assert.ok(cmpVer(top, '3.2.4') >= 0, `頂部規格版本 ${top} 比 3.2.4 舊`);
+  const rows = historyRows();
+  assert.deepEqual(footer(), { spec: top, date: meta('最後更新') }, '頁尾跟頂部不一致');
+  assert.equal(rows[0].spec, top, '版本歷史最上面一列跟頂部不同');
+  const at = rows.findIndex((r) => r.spec === '3.2.4');
+  assert.ok(at >= 0, '版本歷史沒有 3.2.4 那一列');
+  assert.deepEqual(rows[at], { spec: '3.2.4', date: '2026-12-23', game: '3.2.2' });
+  for (const r of rows.slice(at + 1)) assert.ok(cmpVer('3.2.4', r.spec) > 0, `3.2.4 不比 ${r.spec} 新`);
+  const row = historyRowOf('3.2.4');
+  const status = /<span class="tag[^"]*">([^<]+)<\/span>/.exec(row)?.[1];
+  assert.equal(status, cmpVer(VERSION, '3.2.2') < 0 ? '待實作' : '已實作', '3.2.4 的狀態跟 js/version.js 對不上');
+  assert.match(row, /<\/td><td>1、6\.2、6\.12、7\.2、7\.7、13\.6、13\.7<\/td><td>/, '3.2.4 那一列的章節不對');
+  has(text(row), ['電腦車手掉頭不再被當成卡住，待定數字定案', '6.12 雲海絕嶺改寫成最長的一條'], '3.2.4 那一列');
 });
