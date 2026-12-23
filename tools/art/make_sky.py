@@ -1,5 +1,6 @@
 # 產生遊戲的卡通天空：每個主題一張 equirect JPG（4096x2048），全部用程式畫，不讀任何圖檔。
-# 用法：python tools/art/make_sky.py [--out 輸出目錄] [主題...]      預設寫到 assets/sky/、全部主題
+# 用法：python tools/art/make_sky.py [--out 輸出目錄] [--workers N] [主題...]      預設寫到 assets/sky/、全部主題
+# N＝同時開幾個程序，沒給時看環境變數 KCAR_SKY_WORKERS，都沒有就用 2（見 sky_args.py）
 # 種子固定（主題名稱算出來的），同一份腳本重跑結果相同。要 numpy、Pillow。
 #
 # 畫法：
@@ -8,10 +9,12 @@
 #   雲先畫在雲中心的切平面上再投到天空圖，所以天頂附近不會拉長、左右邊緣自然接得起來
 #   地平線有一圈遠雲，底部淡進地平線色；地平線以下整片是地平線色（跟霧同色）
 # 改了漸層最下面那一階（仰角 0）要一起改 js/themes.js 的 horizon；改太陽方位要一起改 sunDir。
-import argparse, math, os, zlib
+import math, os, sys, zlib
 from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 from PIL import Image
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # python -I 不會自動找腳本旁邊的檔
+from sky_args import parse_args
 
 W, H = 4096, 2048
 ROWS = 64  # 一次處理幾列：整張一起算會一直配置幾十 MB 的暫存陣列，多工時反而慢
@@ -383,14 +386,8 @@ def make(job):
 
 
 if __name__ == '__main__':
-    ap = argparse.ArgumentParser()
-    ap.add_argument('--out', default=os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'assets', 'sky'))
-    ap.add_argument('names', nargs='*')
-    o = ap.parse_args()
-    bad = [n for n in o.names if n not in SKIES]
-    if bad:
-        ap.error('沒有這個主題：' + ' '.join(bad))
+    o = parse_args(SKIES, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'assets', 'sky'))
     os.makedirs(o.out, exist_ok=True)
-    with ProcessPoolExecutor(min(8, os.cpu_count() or 1)) as ex:
+    with ProcessPoolExecutor(o.workers) as ex:
         for line in ex.map(make, [(n, o.out) for n in (o.names or SKIES)]):
             print(line)
