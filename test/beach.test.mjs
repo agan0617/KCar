@@ -1,0 +1,241 @@
+// 椰林海灘新場景（US-019）：遠山、椰子樹、起點到第一個彎的護牆與佈置。直接讀 GLB 的內容與 layout 量。
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import { THEMES } from '../js/themes.js';
+
+const at = (p) => new URL(`../${p}`, import.meta.url);
+const json = (p) => JSON.parse(readFileSync(at(p), 'utf8'));
+const FIRST_TURN_END = 320; // 第一個彎出彎的沿線距離（公尺）；護牆只到 206 公尺，之後是開放沙灘
+
+function loadGlb(p) {
+  const b = readFileSync(at(p));
+  const n = b.readUInt32LE(12);
+  const g = JSON.parse(b.subarray(20, 20 + n).toString('utf8'));
+  const bin = 20 + n + 8;
+  const read = (i) => {
+    const a = g.accessors[i], v = g.bufferViews[a.bufferView];
+    const k = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 }[a.type];
+    const [sz, get] = { 5126: [4, 'readFloatLE'], 5125: [4, 'readUInt32LE'], 5123: [2, 'readUInt16LE'], 5121: [1, 'readUInt8'], 5122: [2, 'readInt16LE'], 5120: [1, 'readInt8'] }[a.componentType];
+    const max = a.normalized ? { 5123: 65535, 5121: 255, 5122: 32767, 5120: 127 }[a.componentType] : 1;
+    const o = bin + (v.byteOffset || 0) + (a.byteOffset || 0);
+    return Array.from({ length: a.count }, (_, r) => Array.from({ length: k }, (_, c) => b[get](o + r * (v.byteStride || k * sz) + c * sz) / max));
+  };
+  const tris = (m) => m.primitives.reduce((s, q) => s + (q.indices === undefined ? g.accessors[q.attributes.POSITION].count : g.accessors[q.indices].count) / 3, 0);
+  /** 每個擺出來的物件（instancing 展開）：{mesh, pos, scale} */
+  const placed = [];
+  for (const nd of g.nodes) {
+    if (nd.mesh === undefined) continue;
+    const ins = nd.extensions?.EXT_mesh_gpu_instancing?.attributes;
+    const base = nd.translation || [0, 0, 0], ns = nd.scale || [1, 1, 1];
+    const T = ins ? read(ins.TRANSLATION) : [[0, 0, 0]], S = ins?.SCALE !== undefined ? read(ins.SCALE) : T.map(() => [1, 1, 1]);
+    T.forEach((t, i) => placed.push({ mesh: g.meshes[nd.mesh], pos: t.map((v, k) => v * ns[k] + base[k]), scale: S[i].map((v, k) => v * ns[k]) }));
+  }
+  return { g, read, tris, placed, bytes: b.length, mat: (q) => g.materials[q.material], total: placed.reduce((s, o) => s + tris(o.mesh), 0) };
+}
+const glb = loadGlb('assets/beach.glb');
+const path = json('assets/beach_path.json');
+const layout = json('tools/blender/beach_layout.json');
+const N = path.pts.length / 3, P = (i) => path.pts.slice(((i + N) % N) * 3, ((i + N) % N) * 3 + 3);
+const sideName = (d) => (d < 0 ? '左' : '右');
+
+/** 離中心線最近的取樣：沿線距離（起點線前是負的）、左右（-1／1）、離中心線多遠、半路寬 */
+function locate(x, z) {
+  let best = { d: Infinity };
+  for (let i = 0; i < N; i++) {
+    const [px, , pz] = P(i), d = Math.hypot(x - px, z - pz);
+    if (d < best.d) best = { d, i };
+  }
+  const [ax, , az] = P(best.i), [bx, , bz] = P(best.i + 1), s = best.i * path.step;
+  return { s: s > path.length / 2 ? s - path.length : s, side: (bx - ax) * (z - az) - (bz - az) * (x - ax) >= 0 ? 1 : -1, d: best.d, hw: path.hw[best.i] };
+}
+
+/** 車開得到的地面高度（碰撞用的三角形） */
+const groundTris = new Float32Array(new Uint8Array(Buffer.from(json('assets/beach_col.json').tris, 'base64')).buffer);
+function groundAt(x, z) {
+  let y = -Infinity;
+  for (let i = 0; i < groundTris.length; i += 9) {
+    const [ax, ay, az, bx, by, bz, cx, cy, cz] = groundTris.subarray(i, i + 9), d = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz);
+    if (Math.abs(d) < 1e-9) continue;
+    const u = ((bz - cz) * (x - cx) + (cx - bx) * (z - cz)) / d, v = ((cz - az) * (x - cx) + (ax - cx) * (z - cz)) / d;
+    if (u >= -1e-6 && v >= -1e-6 && u + v <= 1 + 1e-6) y = Math.max(y, u * ay + v * by + (1 - u - v) * cy);
+  }
+  return y;
+}
+
+// ---- 遠山
+const lin = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+const srgb = (c) => 255 * (c <= 0.0031308 ? c * 12.92 : 1.055 * c ** (1 / 2.4) - 0.055);
+const hexLin = (h) => [1, 3, 5].map((i) => lin(parseInt(h.slice(i, i + 2), 16) / 255));
+const avg = (list) => [0, 1, 2].map((i) => list.reduce((s, c) => s + c[i], 0) / list.length);
+const lum = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+
+/** 每一座遠山：山形（已乘縮放）、三角形、線性頂點色、離賽道中心多遠 */
+function placedMountains() {
+  const X = [], Z = [];
+  for (let i = 0; i < N; i++) { X.push(P(i)[0]); Z.push(P(i)[2]); }
+  const mid = (v) => (Math.min(...v) + Math.max(...v)) / 2, cx = mid(X), cz = mid(Z);
+  return glb.placed.filter((o) => o.mesh.primitives.every((q) => /^Mountain/.test(glb.mat(q).name))).map((o, k) => {
+    const pos = [], col = [], tri = [];
+    for (const q of o.mesh.primitives) {
+      assert.ok(q.attributes.COLOR_0 !== undefined, `${o.mesh.name} 要有頂點色`);
+      const b = pos.length, idx = glb.read(q.indices);
+      pos.push(...glb.read(q.attributes.POSITION).map((v) => v.map((c, i) => c * o.scale[i])));
+      col.push(...glb.read(q.attributes.COLOR_0).map((c) => c.slice(0, 3)));
+      for (let i = 0; i < idx.length; i += 3) tri.push([idx[i][0] + b, idx[i + 1][0] + b, idx[i + 2][0] + b]);
+    }
+    return { name: `${o.mesh.name}#${k}`, pos, col, tri, dist: Math.hypot(o.pos[0] - cx, o.pos[2] - cz) };
+  });
+}
+
+/** 從側面看的輪廓在一半高度處，主峰那一段連續有多寬（axis 0＝看長邊、2＝看短邊） */
+function halfWidth(o, axis) {
+  const ys = o.pos.map((p) => p[1]), y0 = Math.min(...ys), H = Math.max(...ys) - y0, half = y0 + H / 2;
+  const peak = o.pos[ys.indexOf(Math.max(...ys))][axis], spans = [];
+  for (const t of o.tri) { // 每個三角形高於一半高度的部分，投影在水平方向是一段區間
+    const x = [];
+    t.forEach((i, k) => {
+      const a = o.pos[i], b = o.pos[t[(k + 1) % 3]];
+      if (a[1] >= half) x.push(a[axis]);
+      if ((a[1] >= half) !== (b[1] >= half)) x.push(a[axis] + (b[axis] - a[axis]) * (half - a[1]) / (b[1] - a[1]));
+    });
+    if (x.length) spans.push([Math.min(...x), Math.max(...x)]);
+  }
+  spans.sort((a, b) => a[0] - b[0]);
+  let cur = null;
+  for (const s of spans) { // 併成連續的一段；隔著山谷的矮峰不算進主峰的寬度
+    if (cur && s[0] <= cur[1] + 1e-3) cur[1] = Math.max(cur[1], s[1]);
+    else { if (cur && peak <= cur[1]) break; cur = [...s]; }
+  }
+  return { w: cur[1] - cur[0], H };
+}
+
+/** 照遊戲的霧（three.js 線性霧：smoothstep(near, far, 距離)，在線性色彩混合）算完的顏色；遠山另乘主題的 mountainFog */
+function fogged(c, dist) {
+  const th = THEMES.beach, t = Math.min(1, Math.max(0, (dist - th.fog[0]) / (th.fog[1] - th.fog[0])));
+  const f = t * t * (3 - 2 * t) * (th.mountainFog ?? 1), h = hexLin(th.horizon);
+  return c.map((v, i) => v + (h[i] - v) * f);
+}
+
+test('beach_mountains_wide_and_round', () => {
+  const ms = placedMountains();
+  assert.ok(ms.length >= 12, `外圍的遠山至少 12 座、一座一個物件，現在 ${ms.length}`);
+  for (const o of ms) {
+    assert.ok(o.tri.length >= 200, `${o.name} 只有 ${o.tri.length} 個三角形`);
+    for (const [axis, label] of [[0, '長邊'], [2, '短邊']]) {
+      const { w, H } = halfWidth(o, axis);
+      assert.ok(w >= 1.5 * H, `${o.name} 從${label}看太尖：高 ${H.toFixed(0)}、半高處寬 ${w.toFixed(0)}（${(w / H).toFixed(2)} 倍）`);
+    }
+  }
+});
+
+test('beach_mountains_color_and_layers', () => {
+  const ms = placedMountains().sort((a, b) => a.dist - b.dist), h = hexLin(THEMES.beach.horizon).map(srgb);
+  assert.ok(ms.length >= 12, `外圍的遠山至少 12 座，現在 ${ms.length}`);
+  for (const o of ms) {
+    const ys = o.pos.map((p) => p[1]), y0 = Math.min(...ys), H = Math.max(...ys) - y0;
+    const c = fogged(avg(o.col.filter((_, i) => ys[i] > y0 + 0.35 * H && ys[i] < y0 + 0.65 * H)), o.dist).map(srgb);
+    const d = Math.hypot(...c.map((v, i) => v - h[i]));
+    assert.ok(d >= 40, `${o.name} 山腰 ${c.map((v) => v.toFixed(0))} 跟地平線 ${h.map((v) => v.toFixed(0))} 只差 ${d.toFixed(0)}`);
+  }
+  const gaps = ms.slice(1).map((o, i) => o.dist - ms[i].dist), cut = gaps.indexOf(Math.max(...gaps)) + 1;
+  assert.ok(gaps[cut - 1] >= 100, `前後兩層離中心的距離要拉開，現在最大間隔 ${gaps[cut - 1].toFixed(0)} 公尺`);
+  const layers = [ms.slice(0, cut), ms.slice(cut)];
+  for (const l of layers) assert.ok(l.length >= 5, `每層至少 5 座，現在 ${layers.map((q) => q.length)}`);
+  const [near, back] = layers.map((l) => lum(avg(l.map((o) => fogged(avg(o.col), o.dist)))));
+  assert.ok(near < back, `前層亮度 ${near.toFixed(3)} 要比後層 ${back.toFixed(3)} 低`);
+});
+
+test('beach_palms_smooth_and_shaded', () => {
+  const ms = [...new Set(glb.placed.map((o) => o.mesh))].filter((m) => /^beach_palm_/.test(m.name));
+  assert.ok(ms.length >= 3, `椰子樹至少 3 種造型，現在 ${ms.length}`);
+  const shapes = new Set();
+  for (const m of ms) {
+    let same = 0, shared = 0, curved = 0, faces = 0;
+    const L = [], ys = [];
+    for (const q of m.primitives) {
+      assert.ok(q.attributes.COLOR_0 !== undefined, `${m.name} 沒有烘明暗（頂點色）`);
+      const V = glb.read(q.attributes.POSITION), Nm = glb.read(q.attributes.NORMAL), idx = glb.read(q.indices).map((c) => c[0]), seen = new Map();
+      const dot = (a, b) => a.reduce((s, c, j) => s + c * b[j], 0);
+      V.forEach((p, i) => { // 同一個位置的法線要一致；平面著色每個面各自一個方向
+        const k = p.map((c) => c.toFixed(3)).join();
+        if (!seen.has(k)) return seen.set(k, Nm[i]);
+        shared++;
+        if (dot(Nm[i], seen.get(k)) > 0.98) same++;
+      });
+      for (let i = 0; i < idx.length; i += 3) { // 平滑的曲面，一個三角形三個角的法線會不同
+        faces++;
+        const [a, b, c] = idx.slice(i, i + 3).map((j) => Nm[j]);
+        if (Math.min(dot(a, b), dot(b, c), dot(a, c)) < 0.999) curved++;
+      }
+      L.push(...glb.read(q.attributes.COLOR_0).map(lum));
+      ys.push(...V.map((p) => p[1]));
+    }
+    assert.ok(shared === 0 || same / shared > 0.95, `${m.name} 不是平滑法線（${same}/${shared}）`);
+    assert.ok(curved / faces > 0.6, `${m.name} 多半是平面著色（${curved}/${faces}）`);
+    L.sort((a, b) => a - b);
+    const lo = L[Math.floor(L.length * 0.1)], hi = L[Math.floor(L.length * 0.9)];
+    assert.ok(hi / lo > 1.5, `${m.name} 的明暗差太少（${lo.toFixed(2)}～${hi.toFixed(2)}）`);
+    shapes.add(`${glb.tris(m)}:${(Math.max(...ys) - Math.min(...ys)).toFixed(1)}`);
+  }
+  assert.ok(shapes.size >= 3, `至少 3 種不同的造型，現在 ${shapes.size}`);
+});
+
+test('beach_first_section_wall_and_dressing', () => {
+  // 路邊：layout 指定的佈置，模型裡真的有擺，左右每 20 公尺至少一件
+  const kinds = new Set((layout.dressing?.rows || []).flatMap((r) => r.kind)), cells = new Set();
+  assert.ok(kinds.size >= 10, `佈置至少 10 種，現在 ${kinds.size}`);
+  for (const o of glb.placed) {
+    if (!kinds.has(o.mesh.name.replace(/^beach_/, '')) || /^beach_palm_/.test(o.mesh.name)) continue; // 樹不算佈置
+    const l = locate(o.pos[0], o.pos[2]);
+    if (l.s >= 0 && l.s < FIRST_TURN_END && l.d - l.hw <= 25) cells.add(`${l.side}:${Math.floor(l.s / 20)}`);
+  }
+  for (const side of [-1, 1]) {
+    for (let k = 0; k * 20 < FIRST_TURN_END; k++) assert.ok(cells.has(`${side}:${k}`), `${sideName(side)}側 ${k * 20}～${k * 20 + 20} 公尺沒有佈置物`);
+  }
+  // 開放沙灘（車開得到）上的東西要矮，而且坐在沙面上，不能埋進去也不能浮著
+  const open = new Set(layout.dressing.rows.filter((r) => r.on === 'open').flatMap((r) => r.kind));
+  const on = glb.placed.filter((o) => open.has(o.mesh.name.replace(/^beach_/, '')));
+  assert.ok(on.length >= 20, `開放沙灘上只有 ${on.length} 件`);
+  for (const o of on) {
+    const top = Math.max(...o.mesh.primitives.flatMap((q) => glb.read(q.attributes.POSITION).map((p) => p[1]))) * o.scale[1];
+    assert.ok(top <= 0.95, `${o.mesh.name} 高 ${top.toFixed(2)} 公尺，擋得到車的視線`);
+    const dy = o.pos[1] - groundAt(o.pos[0], o.pos[2]);
+    assert.ok(Math.abs(dy) < 0.15, `${o.mesh.name}（${o.pos.map((v) => v.toFixed(0))}）離沙面 ${dy.toFixed(2)} 公尺`);
+  }
+  // 護牆：有護牆的那一段（0～206 公尺）內側是有字樣的貼圖，而且有厚度
+  const hits = { '-1': new Set(), 1: new Set() }, across = [];
+  for (const o of glb.placed) {
+    for (const q of o.mesh.primitives) {
+      const m = glb.mat(q);
+      if (!/^WallBanner/.test(m.name)) continue;
+      const V = glb.read(q.attributes.POSITION);
+      if (/Cap/.test(m.name)) {
+        for (const p of V) if (p[0] > 480 && p[0] < 560 && Math.abs(p[2]) < 40) across.push(Math.abs(p[2] - P(Math.round((600 - p[0]) / path.step))[2]));
+        continue;
+      }
+      const tex = m.pbrMetallicRoughness.baseColorTexture;
+      assert.ok(tex, '護牆字樣的材質要有貼圖');
+      assert.match(glb.g.images[glb.g.textures[tex.index].source].name, /beach_wall/, '字樣要用海灘自己的');
+      const uv = glb.read(q.attributes.TEXCOORD_0).map((t) => t[0]);
+      assert.ok(Math.max(...uv) - Math.min(...uv) > 5, '字樣要沿著護牆重複，不是整面拉伸');
+      for (const p of V) {
+        const l = locate(p[0], p[2]);
+        if (l.s >= 0 && l.s < 200) hits[l.side].add(Math.floor(l.s / 10));
+      }
+    }
+  }
+  for (const side of [-1, 1]) assert.equal(hits[side].size, 20, `${sideName(side)}側護牆 0～200 公尺只有 ${hits[side].size * 10} 公尺有字樣`);
+  assert.ok(Math.max(...across) - Math.min(...across) >= 0.6, '護牆要有厚度');
+});
+
+test('beach_landmark_within_budget', () => {
+  // 大地標放進去之後，仍在檔案大小與規格 12.1 的面數預算內
+  const o = glb.placed.find((q) => q.mesh.name === 'beach_octopus_a');
+  assert.ok(o, '要有大章魚地標');
+  const ys = o.mesh.primitives.flatMap((q) => glb.read(q.attributes.POSITION).map((p) => p[1]));
+  assert.ok((Math.max(...ys) - Math.min(...ys)) * o.scale[1] >= 30, '地標要夠大，遠遠就看得到');
+  assert.ok(glb.bytes <= 8_000_000, `beach.glb ${glb.bytes} bytes，上限 8,000,000`);
+  const others = readdirSync(at('assets/')).filter((f) => f.endsWith('.glb') && !/^(beach|kart|testbed)/.test(f)).map((f) => loadGlb(`assets/${f}`).total);
+  assert.ok(glb.total <= Math.max(...others) * 1.3, `總面數 ${glb.total}，上限 ${Math.max(...others) * 1.3}`);
+});
