@@ -40,6 +40,7 @@ sys.path.insert(0, HERE)
 import common  # noqa: E402
 from common import Builder, box, cone, cylinder, sphere, torus, M  # noqa: E402
 import sakura_kit as SK  # noqa: E402
+import beach_kit as BK  # noqa: E402
 
 REPO = os.path.normpath(os.path.join(HERE, '..', '..'))
 OUT = os.path.join(REPO, 'assets_src', 'props')
@@ -453,7 +454,7 @@ def imp(rel, mtx=None, **opt):
     return ob
 
 
-BAKE = False  # 櫻花主題開：程式畫的物件一律把遮蔽烘進頂點色、併成一個材質（sakura_kit.finish）
+BAKE = False  # 櫻花、海灘主題開：程式畫的物件一律把遮蔽烘進頂點色、併成一個材質（sakura_kit.finish）
 
 
 def proc(builder, name='tmp'):
@@ -840,7 +841,9 @@ def gable_roof(a, bf, bb, H, th, cols=6, rows=5, expo=1.5, sori=0.0):
 ITEMS = []
 
 
-def add(name, cat, use, dens, desc, ob, h=None, s=None, yaw=0.0, center=None, limit=None):
+def add(name, cat, use, dens, desc, ob, h=None, s=None, yaw=0.0, center=None, limit=None, keep=None, like=None):
+    """keep＝(尺寸, 面數)：換造型但擺放與碰撞照舊的物件，json 記原本的值（真正的面數另記 tris_real）；
+    like＝common 的物件名：跨路的門，柱子位置與碰撞照那一個。"""
     center = center or ('base' if cat == 'tree' else 'bbox')
     normalize(ob, h=h, s=s, yaw=yaw, center=center)
     ob.name = name
@@ -857,8 +860,8 @@ def add(name, cat, use, dens, desc, ob, h=None, s=None, yaw=0.0, center=None, li
     srcs = json.loads(ob.get('src', '[]'))
     ITEMS.append(dict(
         name=name, category=cat, use=use, density=dens, desc=desc,
-        size=[round(float(d[0]), 2), round(float(d[1]), 2), round(float(d[2]), 2)],
-        tris=tri_count(ob), tris_source=t0 if t0 != tri_count(ob) else None,
+        size=list(keep[0]) if keep else [round(float(d[0]), 2), round(float(d[1]), 2), round(float(d[2]), 2)],
+        tris=keep[1] if keep else tri_count(ob), tris_real=tri_count(ob) if keep else None, like=like, tris_source=t0 if t0 != tri_count(ob) else None,
         materials=[m.name for m in ob.data.materials if m],
         emissive=emissive,
         source=[source_info(s) for s in srcs] if srcs else [dict(pack='自製（build_props.py 程式產生）', file='', license='同本 repo', url='')],
@@ -1740,18 +1743,26 @@ def theme_common():
 
 
 def theme_beach():
-    QN = 'quaternius/ultimate-nature/FBX/'
+    """2026-12-23 起照櫻花古都的做法重做（US-019）：椰子樹、植物、小攤、衝浪板、旗、地標在 beach_kit.py。
+    原本就有的物件（palm、plant、parasol）只換造型：keep 記原本的尺寸與面數，擺放位置與碰撞才不會變。"""
+    global BAKE
+    BAKE = True
+    BK.use()
+    kit = sys.modules[__name__]
     KP = 'kenney/pirate-kit/Models/GLB format/'
     QP = 'quaternius/pirate-kit/glTF/'
     rnd = random.Random(2)
-    qn = dict(sat=1.3, val=1.08)
-    add('palm_a', 'tree', 'roadside', D(per_ha=25), '高椰子樹（細長、微彎）', imp(QN + 'PalmTree_1.fbx', **qn), h=10)
-    add('palm_b', 'tree', 'roadside', D(per_ha=25), '高椰子樹（另一個姿勢）', imp(QN + 'PalmTree_3.fbx', **qn), h=11)
-    add('palm_c', 'tree', 'roadside', D(per_ha=15), '矮椰子樹', imp(QN + 'PalmTree_2.fbx', **qn), h=7)
-    add('palm_d', 'tree', 'roadside', D(per_ha=20), '卡通彎椰子樹（Kenney）', imp(KP + 'palm-detailed-bend.glb'), h=8)
-    add('palm_e', 'tree', 'roadside', D(per_ha=20), '卡通直椰子樹（Kenney）', imp(KP + 'palm-detailed-straight.glb'), h=9)
-    add('plant_a', 'deco', 'roadside', D(per_ha=60), '熱帶灌木', imp(QN + 'Plant_1.fbx', **qn), h=1.3)
-    add('plant_b', 'deco', 'roadside', D(per_ha=60), '大葉植物', imp(QN + 'Plant_3.fbx', **qn), h=1.6)
+    PALM = dict(palm_a=(25, '高椰子樹（微彎）', dict(keep=((6.43, 5.83, 10.0), 1772))),
+                palm_b=(25, '高椰子樹（反方向彎）', dict(keep=((8.06, 7.04, 11.0), 1496))),
+                palm_c=(15, '矮胖椰子樹', dict(keep=((5.58, 7.65, 7.0), 1232))),
+                palm_d=(20, '大彎椰子樹（面數少）', dict(keep=((5.42, 6.05, 8.0), 482))),
+                palm_e=(20, '直椰子樹（面數少）', dict(keep=((6.87, 6.87, 9.0), 482))))
+    for nm, ob in BK.palms().items():
+        per, desc, kw = PALM[nm]
+        add(nm, 'tree', 'roadside', D(per_ha=per), desc, ob, **kw)
+    P = BK.plants()
+    add('plant_a', 'deco', 'roadside', D(per_ha=60), '蕨葉叢', P['plant_a'], keep=((3.08, 2.42, 1.3), 296))
+    add('plant_b', 'deco', 'roadside', D(per_ha=60), '大葉植物（開花）', P['plant_b'], keep=((1.85, 1.65, 1.6), 600))
     add('rock_a', 'rock', 'roadside', D(per_ha=12), '沙灘岩（半埋在沙裡）', imp(KP + 'rocks-sand-a.glb'), h=2.6)
     add('rock_b', 'rock', 'roadside', D(per_ha=12), '沙灘岩（小）', imp(KP + 'rocks-sand-c.glb'), h=1.8)
     add('rock_c', 'rock', 'roadside', D(per_ha=8), '灰岩堆', imp(KP + 'rocks-b.glb'), h=3.5)
@@ -1761,14 +1772,33 @@ def theme_beach():
     add('bungalow_a', 'building', 'roadside', D(per_track=6), '高腳茅草屋（度假小屋）', bungalow())
     add('lifeguard_a', 'building', 'roadside', D(per_track=3), '救生員瞭望台', lifeguard_tower())
     add('lighthouse_a', 'landmark', 'landmark', D(per_track=1), '紅白燈塔（燈室發光）', lighthouse())
-    add('parasol_a', 'deco', 'roadside', D(per_ha=30), '海灘遮陽傘', imp('kenney/city-kit-commercial/Models/GLB format/detail-parasol-a.glb'), h=2.6)
-    add('parasol_b', 'deco', 'roadside', D(per_ha=30), '海灘遮陽傘（另一色）', imp('kenney/city-kit-commercial/Models/GLB format/detail-parasol-b.glb'), h=2.6)
+    add('parasol_a', 'deco', 'roadside', D(per_ha=30), '海灘遮陽傘（紅白）', BK.parasol('parasol_a', (BK.CORAL, BK.WHITE)), keep=((2.0, 2.31, 2.6), 96))
+    add('parasol_b', 'deco', 'roadside', D(per_ha=30), '海灘遮陽傘（藍黃）', BK.parasol('parasol_b', (BK.TEAL, BK.WHITE, BK.SUN, BK.WHITE)), keep=((2.0, 2.31, 2.6), 120))
     add('lounger_a', 'deco', 'roadside', D(per_ha=40), '海灘躺椅（藍）', lounger(rnd, '#2f8fd8'))
     add('lounger_b', 'deco', 'roadside', D(per_ha=40), '海灘躺椅（橘）', lounger(rnd, '#ff8a3d'))
     add('boat_a', 'deco', 'far', D(per_track=6), '小划船（擺在沙灘或水上）', imp('kenney/watercraft-kit/Models/GLB format/boat-row-small.glb'), s=1.3)
     add('buoy_a', 'deco', 'far', D(per_track=8), '浮標（水面）', imp('kenney/watercraft-kit/Models/GLB format/buoy-flag.glb'), h=2.0)
     add('tent_a', 'deco', 'roadside', D(per_track=4), '帆布遮陽棚', imp('kenney/survival-kit/Models/GLB format/tent-canvas.glb'), h=2.6)
     add('barrel_a', 'deco', 'roadside', D(per_100m=0.5), '木桶', imp(QP + 'Prop_Barrel.gltf'), h=1.0)
+    # 路邊的精細佈置（layout 的 dressing.rows）
+    add('gate_start_a', 'trackside', 'track', D(per_track=1), '起點門（兩塊大衝浪板、賽事橫幅、起跑燈）', BK.start_gate(), limit=6000, like='arch_start_a')
+    add('octopus_a', 'landmark', 'landmark', D(per_track=1), '戴墨鏡的大章魚（地標，原創造型；擺放時放大）', BK.octopus(), limit=16000)
+    for i, (c, wall, roof, stripe) in enumerate((('a', '#2f86a6', '#e0b45c', BK.CORAL), ('b', '#e58a4a', '#d9a94e', BK.TEAL), ('c', '#ffd070', '#cf9a48', BK.PINK), ('d', '#35b5a5', '#e0b45c', BK.SUN))):
+        add(f'shack_{c}', 'trackside', 'track', D(per_100m=2), '海灘小攤（招牌、布簾、條紋棚）', BK.shack(kit, f'shack_{c}', i, wall, roof, stripe), limit=7000)
+    add('stand_a', 'trackside', 'track', D(per_track=2), '海灘看台（動物觀眾）', SK.stand(), limit=9000)
+    add('lounge_a', 'trackside', 'track', D(per_100m=3), '大陽傘與躺椅（紅白）', BK.lounge_set('lounge_a', (BK.CORAL, BK.WHITE), BK.TEAL))
+    add('lounge_b', 'trackside', 'track', D(per_100m=3), '大陽傘與躺椅（藍黃）', BK.lounge_set('lounge_b', (BK.TEAL, BK.WHITE, BK.SUN, BK.WHITE), BK.CORAL))
+    add('surf_a', 'trackside', 'track', D(per_100m=2), '衝浪板架（四塊）', BK.surf_rack('surf_a', (0, 2, 1, 3)))
+    add('surf_b', 'trackside', 'track', D(per_100m=2), '衝浪板架（三塊）', BK.surf_rack('surf_b', (4, 1, 2)))
+    add('bunting_a', 'trackside', 'track', D(per_100m=4), '一排三角旗（兩柱一繩）', BK.bunting())
+    for i, c in enumerate('abcd'):
+        add(f'nobori_{c}', 'trackside', 'track', D(per_100m=2), '直式旗', SK.nobori(i, f'nobori_{c}'))
+    add('wallpost_a', 'trackside', 'track', D(per_100m=6), '護牆柱', BK.wallpost())
+    L5 = [(-2.1, 0, 0.7), (-1.0, 0.05, 0.85), (0.1, -0.05, 0.75), (1.2, 0.05, 0.88), (2.2, 0, 0.68)]
+    add('bloom_a', 'trackside', 'track', D(per_100m=6), '扶桑花叢（紅、粉、白）', BK.blooms('bloom_a', 7, L5, (BK.CORAL, BK.PINK, BK.WHITE)))
+    add('bloom_b', 'trackside', 'track', D(per_100m=6), '扶桑花叢（黃、白、橘）', BK.blooms('bloom_b', 8, L5, (BK.SUN, BK.WHITE, BK.CORAL), BK.LEAF3))
+    for nm, ob in BK.toys().items():
+        add(nm, 'trackside', 'track', D(per_100m=3), '沙灘上的矮東西（沒有碰撞，0.9 公尺以下）', ob)
 
 
 def theme_sakura():
@@ -2180,6 +2210,8 @@ def main():
         _IMG.clear()
         _ICO.clear()
         ITEMS.clear()
+        globals()['BAKE'] = False
+        SK.use('sakura', VERM='#e0402a', GOLD='#e8b445', DARK='#4a3024')
         print(f'[props] ===== {th}')
         BUILDERS[th]()
         export(th)

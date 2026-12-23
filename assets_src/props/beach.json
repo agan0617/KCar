@@ -2,7 +2,7 @@
  "theme": "beach",
  "glb": "beach.glb",
  "generator": "tools/blender/build_props.py",
- "generated": "2026-11-11",
+ "generated": "2026-12-23",
  "legend": {
   "size": "[寬(x), 深(z), 高(y)]，公尺；原點在底部中心，正面朝 +Z",
   "category": "tree 樹／rock 岩石／building 建築／landmark 地標／deco 點綴／trackside 賽道設施",
@@ -18,26 +18,24 @@
    "density": {
     "per_ha": 25
    },
-   "desc": "高椰子樹（細長、微彎）",
+   "desc": "高椰子樹（微彎）",
    "size": [
     6.43,
     5.83,
     10.0
    ],
    "tris": 1772,
+   "tris_real": 1248,
    "materials": [
-    "P_qUltimateNature_Wood",
-    "P_qUltimateNature_Green",
-    "P_qUltimateNature_DarkGreen",
-    "P_qUltimateNature_Coconuts"
+    "P_JpPaint"
    ],
    "emissive": [],
    "source": [
     {
-     "pack": "Quaternius ultimate-nature",
-     "file": "quaternius/ultimate-nature/FBX/PalmTree_1.fbx",
-     "license": "CC0 1.0",
-     "url": "https://quaternius.com/packs/ultimatenature.html"
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
     }
    ]
   },
@@ -48,26 +46,24 @@
    "density": {
     "per_ha": 25
    },
-   "desc": "高椰子樹（另一個姿勢）",
+   "desc": "高椰子樹（反方向彎）",
    "size": [
     8.06,
     7.04,
     11.0
    ],
    "tris": 1496,
+   "tris_real": 1280,
    "materials": [
-    "P_qUltimateNature_Wood",
-    "P_qUltimateNature_Green",
-    "P_qUltimateNature_DarkGreen",
-    "P_qUltimateNature_Coconuts"
+    "P_JpPaint"
    ],
    "emissive": [],
    "source": [
     {
-     "pack": "Quaternius ultimate-nature",
-     "file": "quaternius/ultimate-nature/FBX/PalmTree_3.fbx",
-     "license": "CC0 1.0",
-     "url": "https://quaternius.com/packs/ultimatenature.html"
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
     }
    ]
   },
@@ -78,25 +74,24 @@
    "density": {
     "per_ha": 15
    },
-   "desc": "矮椰子樹",
+   "desc": "矮胖椰子樹",
    "size": [
     5.58,
     7.65,
     7.0
    ],
    "tris": 1232,
+   "tris_real": 1220,
    "materials": [
-    "P_qUltimateNature_Wood",
-    "P_qUltimateNature_Green",
-    "P_qUltimateNature_DarkGreen"
+    "P_JpPaint"
    ],
    "emissive": [],
    "source": [
     {
-     "pack": "Quaternius ultimate-nature",
-     "file": "quaternius/ultimate-nature/FBX/PalmTree_2.fbx",
-     "license": "CC0 1.0",
-     "url": "https://quaternius.com/packs/ultimatenature.html"
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
     }
    ]
   },
@@ -107,23 +102,24 @@
    "density": {
     "per_ha": 20
    },
-   "desc": "卡通彎椰子樹（Kenney）",
+   "desc": "大彎椰子樹（面數少）",
    "size": [
     5.42,
     6.05,
     8.0
    ],
    "tris": 482,
+   "tris_real": 712,
    "materials": [
-    "P_kPirate"
+    "P_JpPaint"
    ],
    "emissive": [],
    "source": [
     {
-     "pack": "Kenney pirate-kit",
-     "file": "kenney/pirate-kit/Models/GLB format/palm-detailed-bend.glb",
-     "license": "CC0 1.0",
-     "url": "https://kenney.nl/assets/pirate-kit"
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
     }
    ]
   },
@@ -134,23 +130,24 @@
    "density": {
     "per_ha": 20
    },
-   "desc": "卡通直椰子樹（Kenney）",
+   "desc": "直椰子樹（面數少）",
    "size": [
     6.87,
     6.87,
     9.0
    ],
    "tris": 482,
+   "tris_real": 712,
    "materials": [
-    "P_kPirate"
+    "P_JpPaint"
    ],
    "emissive": [],
    "source": [
     {
-     "pack": "Kenney pirate-kit",
-     "file": "kenney/pirate-kit/Models/GLB format/palm-detailed-straight.glb",
-     "license": "CC0 1.0",
-     "url": "https://kenney.nl/assets/pirate-kit"
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
     }
    ]
   },
@@ -161,23 +158,24 @@
    "density": {
     "per_ha": 60
    },
-   "desc": "熱帶灌木",
+   "desc": "蕨葉叢",
    "size": [
     3.08,
     2.42,
     1.3
    ],
    "tris": 296,
+   "tris_real": 572,
    "materials": [
-    "P_qUltimateNature_Green"
+    "P_JpPaint"
    ],
    "emissive": [],
    "source": [
     {
-     "pack": "Quaternius ultimate-nature",
-     "file": "quaternius/ultimate-nature/FBX/Plant_1.fbx",
-     "license": "CC0 1.0",
-     "url": "https://quaternius.com/packs/ultimatenature.html"
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
     }
    ]
   },
@@ -188,23 +186,24 @@
    "density": {
     "per_ha": 60
    },
-   "desc": "大葉植物",
+   "desc": "大葉植物（開花）",
    "size": [
     1.85,
     1.65,
     1.6
    ],
    "tris": 600,
+   "tris_real": 378,
    "materials": [
-    "P_qUltimateNature_DarkGreen"
+    "P_JpPaint"
    ],
    "emissive": [],
    "source": [
     {
-     "pack": "Quaternius ultimate-nature",
-     "file": "quaternius/ultimate-nature/FBX/Plant_3.fbx",
-     "license": "CC0 1.0",
-     "url": "https://quaternius.com/packs/ultimatenature.html"
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
     }
    ]
   },
@@ -384,13 +383,9 @@
     8.18,
     5.9
    ],
-   "tris": 792,
+   "tris": 944,
    "materials": [
-    "P_BeachWood",
-    "P_BeachBambooWall",
-    "P_BeachInterior",
-    "P_BeachThatch",
-    "P_BeachThatchUnder"
+    "P_JpPaint"
    ],
    "emissive": [],
    "source": [
@@ -415,12 +410,9 @@
     5.24,
     5.78
    ],
-   "tris": 380,
+   "tris": 402,
    "materials": [
-    "P_BeachWhite",
-    "P_BeachBlueWindow",
-    "P_BeachRed",
-    "P_BeachYellow"
+    "P_JpPaint"
    ],
    "emissive": [],
    "source": [
@@ -445,12 +437,9 @@
     8.4,
     22.7
    ],
-   "tris": 1206,
+   "tris": 1468,
    "materials": [
-    "P_BeachStone",
-    "P_BeachWhite",
-    "P_BeachRed",
-    "P_BeachDarkMetal",
+    "P_JpPaint",
     "P_BeachLighthouseGlow"
    ],
    "emissive": [
@@ -472,23 +461,24 @@
    "density": {
     "per_ha": 30
    },
-   "desc": "海灘遮陽傘",
+   "desc": "海灘遮陽傘（紅白）",
    "size": [
     2.0,
     2.31,
     2.6
    ],
    "tris": 96,
+   "tris_real": 352,
    "materials": [
-    "P_kCityCommercial"
+    "P_JpPaint"
    ],
    "emissive": [],
    "source": [
     {
-     "pack": "Kenney city-kit-commercial",
-     "file": "kenney/city-kit-commercial/Models/GLB format/detail-parasol-a.glb",
-     "license": "CC0 1.0",
-     "url": "https://kenney.nl/assets/city-kit-commercial"
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
     }
    ]
   },
@@ -499,23 +489,24 @@
    "density": {
     "per_ha": 30
    },
-   "desc": "海灘遮陽傘（另一色）",
+   "desc": "海灘遮陽傘（藍黃）",
    "size": [
     2.0,
     2.31,
     2.6
    ],
    "tris": 120,
+   "tris_real": 352,
    "materials": [
-    "P_kCityCommercial"
+    "P_JpPaint"
    ],
    "emissive": [],
    "source": [
     {
-     "pack": "Kenney city-kit-commercial",
-     "file": "kenney/city-kit-commercial/Models/GLB format/detail-parasol-b.glb",
-     "license": "CC0 1.0",
-     "url": "https://kenney.nl/assets/city-kit-commercial"
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
     }
    ]
   },
@@ -532,11 +523,9 @@
     1.93,
     0.71
    ],
-   "tris": 132,
+   "tris": 110,
    "materials": [
-    "P_BeachWood",
-    "P_BeachCloth_2f8fd8",
-    "P_BeachWhite"
+    "P_JpPaint"
    ],
    "emissive": [],
    "source": [
@@ -561,11 +550,9 @@
     1.93,
     0.71
    ],
-   "tris": 132,
+   "tris": 110,
    "materials": [
-    "P_BeachWood",
-    "P_BeachCloth_ff8a3d",
-    "P_BeachWhite"
+    "P_JpPaint"
    ],
    "emissive": [],
    "source": [
@@ -682,6 +669,699 @@
      "file": "quaternius/pirate-kit/glTF/Prop_Barrel.gltf",
      "license": "CC0 1.0",
      "url": "https://quaternius.com/packs/piratekit.html"
+    }
+   ]
+  },
+  {
+   "name": "gate_start_a",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_track": 1
+   },
+   "desc": "起點門（兩塊大衝浪板、賽事橫幅、起跑燈）",
+   "size": [
+    21.15,
+    2.27,
+    12.28
+   ],
+   "tris": 3597,
+   "like": "arch_start_a",
+   "materials": [
+    "P_JpPaint",
+    "P_JpSigns"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "octopus_a",
+   "category": "landmark",
+   "use": "landmark",
+   "density": {
+    "per_track": 1
+   },
+   "desc": "戴墨鏡的大章魚（地標，原創造型；擺放時放大）",
+   "size": [
+    17.08,
+    13.4,
+    15.33
+   ],
+   "tris": 10573,
+   "materials": [
+    "P_JpPaint"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "shack_a",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_100m": 2
+   },
+   "desc": "海灘小攤（招牌、布簾、條紋棚）",
+   "size": [
+    6.3,
+    5.07,
+    5.0
+   ],
+   "tris": 2224,
+   "materials": [
+    "P_JpPaint",
+    "P_JpSigns"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "shack_b",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_100m": 2
+   },
+   "desc": "海灘小攤（招牌、布簾、條紋棚）",
+   "size": [
+    6.3,
+    5.07,
+    5.0
+   ],
+   "tris": 2224,
+   "materials": [
+    "P_JpPaint",
+    "P_JpSigns"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "shack_c",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_100m": 2
+   },
+   "desc": "海灘小攤（招牌、布簾、條紋棚）",
+   "size": [
+    6.3,
+    5.07,
+    5.0
+   ],
+   "tris": 2224,
+   "materials": [
+    "P_JpPaint",
+    "P_JpSigns"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "shack_d",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_100m": 2
+   },
+   "desc": "海灘小攤（招牌、布簾、條紋棚）",
+   "size": [
+    6.3,
+    5.07,
+    5.0
+   ],
+   "tris": 2224,
+   "materials": [
+    "P_JpPaint",
+    "P_JpSigns"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "stand_a",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_track": 2
+   },
+   "desc": "海灘看台（動物觀眾）",
+   "size": [
+    12.0,
+    5.48,
+    5.7
+   ],
+   "tris": 6158,
+   "materials": [
+    "P_JpPaint",
+    "P_JpSigns",
+    "P_JpLanternPrint"
+   ],
+   "emissive": [
+    "P_JpLanternPrint"
+   ],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "lounge_a",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_100m": 3
+   },
+   "desc": "大陽傘與躺椅（紅白）",
+   "size": [
+    4.2,
+    4.21,
+    3.85
+   ],
+   "tris": 879,
+   "materials": [
+    "P_JpPaint"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "lounge_b",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_100m": 3
+   },
+   "desc": "大陽傘與躺椅（藍黃）",
+   "size": [
+    4.2,
+    4.21,
+    3.85
+   ],
+   "tris": 879,
+   "materials": [
+    "P_JpPaint"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "surf_a",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_100m": 2
+   },
+   "desc": "衝浪板架（四塊）",
+   "size": [
+    4.72,
+    1.18,
+    3.46
+   ],
+   "tris": 1098,
+   "materials": [
+    "P_JpPaint"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "surf_b",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_100m": 2
+   },
+   "desc": "衝浪板架（三塊）",
+   "size": [
+    3.55,
+    1.18,
+    3.46
+   ],
+   "tris": 860,
+   "materials": [
+    "P_JpPaint"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "bunting_a",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_100m": 4
+   },
+   "desc": "一排三角旗（兩柱一繩）",
+   "size": [
+    9.38,
+    0.38,
+    4.27
+   ],
+   "tris": 516,
+   "materials": [
+    "P_JpPaint"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "nobori_a",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_100m": 2
+   },
+   "desc": "直式旗",
+   "size": [
+    1.42,
+    0.44,
+    4.75
+   ],
+   "tris": 182,
+   "materials": [
+    "P_JpPaint",
+    "P_JpSigns"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "nobori_b",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_100m": 2
+   },
+   "desc": "直式旗",
+   "size": [
+    1.42,
+    0.44,
+    4.75
+   ],
+   "tris": 182,
+   "materials": [
+    "P_JpPaint",
+    "P_JpSigns"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "nobori_c",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_100m": 2
+   },
+   "desc": "直式旗",
+   "size": [
+    1.42,
+    0.44,
+    4.75
+   ],
+   "tris": 182,
+   "materials": [
+    "P_JpPaint",
+    "P_JpSigns"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "nobori_d",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_100m": 2
+   },
+   "desc": "直式旗",
+   "size": [
+    1.42,
+    0.44,
+    4.75
+   ],
+   "tris": 182,
+   "materials": [
+    "P_JpPaint",
+    "P_JpSigns"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "wallpost_a",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_100m": 6
+   },
+   "desc": "護牆柱",
+   "size": [
+    0.74,
+    0.74,
+    2.13
+   ],
+   "tris": 144,
+   "materials": [
+    "P_JpPaint"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "bloom_a",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_100m": 6
+   },
+   "desc": "扶桑花叢（紅、粉、白）",
+   "size": [
+    5.79,
+    1.88,
+    1.43
+   ],
+   "tris": 560,
+   "materials": [
+    "P_JpFoliage",
+    "P_JpPaint"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "bloom_b",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_100m": 6
+   },
+   "desc": "扶桑花叢（黃、白、橘）",
+   "size": [
+    5.87,
+    1.96,
+    1.38
+   ],
+   "tris": 560,
+   "materials": [
+    "P_JpFoliage",
+    "P_JpPaint"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "toys_a",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_100m": 3
+   },
+   "desc": "沙灘上的矮東西（沒有碰撞，0.9 公尺以下）",
+   "size": [
+    2.76,
+    1.66,
+    0.86
+   ],
+   "tris": 744,
+   "materials": [
+    "P_JpPaint"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "toys_b",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_100m": 3
+   },
+   "desc": "沙灘上的矮東西（沒有碰撞，0.9 公尺以下）",
+   "size": [
+    2.7,
+    2.3,
+    0.88
+   ],
+   "tris": 311,
+   "materials": [
+    "P_JpPaint"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "toys_c",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_100m": 3
+   },
+   "desc": "沙灘上的矮東西（沒有碰撞，0.9 公尺以下）",
+   "size": [
+    2.34,
+    2.9,
+    0.24
+   ],
+   "tris": 480,
+   "materials": [
+    "P_JpPaint"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "toys_d",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_100m": 3
+   },
+   "desc": "沙灘上的矮東西（沒有碰撞，0.9 公尺以下）",
+   "size": [
+    2.81,
+    2.33,
+    0.68
+   ],
+   "tris": 248,
+   "materials": [
+    "P_JpPaint"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "bloom_low_a",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_100m": 3
+   },
+   "desc": "沙灘上的矮東西（沒有碰撞，0.9 公尺以下）",
+   "size": [
+    4.09,
+    1.26,
+    0.86
+   ],
+   "tris": 460,
+   "materials": [
+    "P_JpFoliage",
+    "P_JpPaint"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "bloom_low_b",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_100m": 3
+   },
+   "desc": "沙灘上的矮東西（沒有碰撞，0.9 公尺以下）",
+   "size": [
+    3.9,
+    1.24,
+    0.86
+   ],
+   "tris": 460,
+   "materials": [
+    "P_JpFoliage",
+    "P_JpPaint"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
     }
    ]
   }

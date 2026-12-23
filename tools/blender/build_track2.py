@@ -929,6 +929,10 @@ DRESS = LAYOUT.get('dressing') or {}
 BANNER_PROF = [(0.0, -0.7), (0.0, 0.06), (0.0, 0.76), (-0.07, 0.76), (-0.07, 0.88), (0.0, 0.99), (0.16, 1.06), (0.54, 1.06), (0.70, 0.99),
                (0.70, 0.76), (0.70, -0.7)]
 BANNER_SHADE = [0.45, 0.55, 1.0, 0.5, 0.9, 1.0, 1.0, 1.0, 1.0, 0.8, 0.4]
+if DRESS:
+    import sakura_kit
+    if THEME != 'sakura':
+        sakura_kit.use(THEME)  # 護牆字樣讀 assets_src/tex/<主題>_wall.png
 BANNER_LEN = 16.0  # 字樣一輪大約多長（公尺）；每一段取整數輪，接縫才不會切到字
 banner = {'v': [], 'f': [], 'uv': [], 'col': [], 'fm': [], 'key': {}, 'mats': []}
 
@@ -1581,6 +1585,7 @@ SEA = TH['terrain'] in ('sea', 'quay')
 INST = {}
 PSTAT = {}
 PLACED = []  # (物件, x, y, z, 轉向, 倍率)：貼地陰影用
+PLACED_OB = []  # 跟 PLACED 一一對應的 Blender 物件
 NCOLP = [0]
 OCC = {}
 OCC_C = 8.0
@@ -1603,6 +1608,7 @@ def inst(e):
 def put(e, x, y, z, yaw=0.0, scale=1.0):
     ob = inst(e).put(e['me'], (x, y, z), yaw=yaw, scale=scale)
     PLACED.append((e, x, y, z, yaw, scale))
+    PLACED_OB.append(ob)
     PSTAT[e['key']] = PSTAT.get(e['key'], 0) + 1
     return ob
 
@@ -1961,6 +1967,10 @@ def load_lib(key):
 
 HAS_THEME_LIB = load_lib(THEME) > 0
 HAS_COMMON = load_lib('common') > 0
+for _e in list(LIB.values()):  # 主題自己的起點門：柱子位置、尺寸（碰撞）照 common 的那一個
+    if _e['info'].get('like') and 'span' not in _e:
+        _c = LIB['common:' + _e['info']['like']]
+        _e['size'], _e['span'] = _c['size'], pillar_span(_c)
 log(f'prop library: theme {THEME} {"yes" if HAS_THEME_LIB else "no"}, common {"yes" if HAS_COMMON else "no"} ({len(LIB)} keys)')
 
 
@@ -2699,10 +2709,21 @@ def scatter_placeholder():
 # 遠山的兩層配色（山腳、山腰、山頂、櫻花色塊）：近層偏綠、遠層偏藍紫
 RIDGE_NEAR = ((0.08, 0.38, 0.24), (0.16, 0.52, 0.27), (0.36, 0.67, 0.32), (0.93, 0.50, 0.68))
 RIDGE_BACK = ((0.34, 0.35, 0.63), (0.39, 0.40, 0.69), (0.48, 0.49, 0.77), (0.60, 0.45, 0.73))
+# 主題 → 前後兩層：(名稱, 配色, 山腳的沙灘色, 幾座, 離外圍多遠, 三種山形的寬深高)。
+# 櫻花是連綿的山；海灘是一座座海島，前層留空隙看得到海平線，後層淡藍綠
+RIDGES = {
+    'sakura': (('near', RIDGE_NEAR, None, 10, 230, ((1020, 700, 205), (1020, 740, 205), (1080, 700, 185))),
+               ('back', RIDGE_BACK, None, 11, 730, ((1620, 1180, 335), (1560, 1200, 360), (1700, 1160, 305)))),
+    'beach': (('near', ((0.05, 0.36, 0.25), (0.09, 0.48, 0.25), (0.30, 0.65, 0.24), (0.46, 0.72, 0.26)), (0.93, 0.82, 0.57), 7, 200,
+               ((760, 520, 150), (680, 500, 128), (820, 520, 138))),
+              ('back', ((0.30, 0.62, 0.72), (0.36, 0.68, 0.76), (0.50, 0.78, 0.80), (0.44, 0.75, 0.72)), None, 9, 700,
+               ((1420, 960, 300), (1280, 960, 262), (1500, 940, 325)))),
+}
 
 
-def ridge_mesh(name, seed, W, D, H_, cols, nx=44, nz=22):
-    """一座寬厚圓潤的山：主峰加幾個矮的圓丘，用平滑的最大值融成一體；cols＝(山腳, 山腰, 山頂, 櫻花色塊)。
+def ridge_mesh(name, seed, W, D, H_, cols, nx=44, nz=22, foot=None):
+    """一座寬厚圓潤的山：主峰加幾個矮的圓丘，用平滑的最大值融成一體；cols＝(山腳, 山腰, 山頂, 色塊)，
+    foot＝海面上一圈沙灘的顏色。
     主峰在半高處的寬度，長邊與短邊都要有山高的 1.5 倍以上（測試會照 GLB 量）。"""
     rnd = random.Random(seed)
     off = rnd.uniform(0, 900)
@@ -2735,6 +2756,8 @@ def ridge_mesh(name, seed, W, D, H_, cols, nx=44, nz=22):
             k = noise.noise(Vector((u * 7, w * 5, off + 31)))
             if k > 0.17 and 0.04 < t < 0.85:
                 c = lerp3(c, pink, min(0.8, (k - 0.17) * 6))
+            if foot and t * H_ < 20:  # 山腳在 y -12，海面在 -0.6
+                c = foot
             f = max(0.78, min(1.12, 1.0 - lap * 6))
             cs.append(tuple(min(1.0, q * f) for q in c))
     fs = []
@@ -2761,13 +2784,11 @@ def ridge_mesh(name, seed, W, D, H_, cols, nx=44, nz=22):
 
 
 def mountains_ridge():
-    """櫻花主題的遠山：前後兩層各三種山形，前層矮、偏綠，後層高、偏藍紫，從前層的鞍部露出來。
+    """遠山：前後兩層各三種山形，前層矮、偏綠，後層高、偏藍，從前層的鞍部露出來（RIDGES 照主題調）。
     吃多少霧由 js/themes.js 的 mountainFog 決定。"""
     rnd = random.Random(77)
-    for tag, cols, count, r0, dims in (
-            ('near', RIDGE_NEAR, 10, 230, ((1020, 700, 205), (1020, 740, 205), (1080, 700, 185))),
-            ('back', RIDGE_BACK, 11, 730, ((1620, 1180, 335), (1560, 1200, 360), (1700, 1160, 305)))):
-        kinds = [ridge_mesh(f'Mountain_{tag}_{c}', 40 + k + (10 if tag == 'back' else 0), *dim, cols) for k, (c, dim) in enumerate(zip('abc', dims))]
+    for tag, cols, foot, count, r0, dims in RIDGES[THEME]:
+        kinds = [ridge_mesh(f'Mountain_{tag}_{c}', 40 + k + (10 if tag == 'back' else 0), *dim, cols, foot=foot) for k, (c, dim) in enumerate(zip('abc', dims))]
         ins = [Instances(f'Mountains_{tag}_{c}') for c in 'abc']
         for k in range(count):
             a = 2 * math.pi * (k + (0.5 if tag == 'back' else 0.0)) / count + rnd.uniform(-0.06, 0.06)
@@ -2827,17 +2848,52 @@ def dressing():
     log(f'dressing: {n_} items')
 
 
-LOW_GREEN = ('azalea_a', 'azalea_b', 'hedge_a', 'planter_a')
-THIN = ('nobori_a', 'nobori_b', 'nobori_c', 'nobori_d', 'chochin_a', 'lantern_stone_a')
+# 只是點綴、又沒有碰撞的東西可以讓位給 dressing.rows；這些賽道設施不讓
+CUT_KEEP = ('grandstand_a', 'grandstand_b', 'pits_garage_a', 'gate_start_a', 'arch_start_a', 'arch_a', 'flag_checker_a', 'arrow_sign_a', 'boost_arrow_a',
+            'tire_wall_a', 'wallpost_a')
 
 
-def row_spot(e, x, z, yaw, w, d):
-    """排列佈置的這個位置能不能放：整個底面都在車開不到的地方、不壓到路和水、不跟已經擺好的東西重疊。"""
+def dressing_cut():
+    """dressing.cut：[{side, from, to, off}]，這段路護牆外 off 公尺內、主題自動撒的東西清掉，讓位給 rows。
+    只清車開不到（沒有碰撞）的，_col.json 不會變。"""
+    cuts, n_ = DRESS.get('cut', []), 0
+    for k in range(len(PLACED) - 1, -1, -1) if cuts else []:
+        e, x, y, z, yaw, sc = PLACED[k]
+        if e['name'] in CUT_KEEP or rv_at(x, z) < 0:
+            continue
+        pr = MAIN.project(x, z, 3, False)
+        if not pr:
+            continue
+        d, o, a, u, bi = pr
+        s, side, off = MAIN.s[a] + u * MAIN.step, 1 if o >= 0 else -1, d - MAIN.eo(bi) - 0.7
+        if any(c['side'] == side and off < c['off'] and (s - c['from']) % MAIN.length <= c['to'] - c['from'] for c in cuts):
+            bpy.data.objects.remove(PLACED_OB[k], do_unlink=True)
+            PSTAT[e['key']] -= 1
+            del PLACED[k], PLACED_OB[k]
+            n_ += 1
+    if cuts:
+        log(f'dressing cut: {n_} items')
+
+
+def dressing_late():
+    """dressing.late：[{kind, x, z, y, yaw, scale}]，最後才擺、不登記占位也沒有碰撞（車到不了的大地標），yaw＝正面朝 +Z 起轉幾度。"""
+    for it in DRESS.get('late', []):
+        if rv_at(it['x'], it['z']) < 0:
+            raise SystemExit(f'dressing.late 的 {it["kind"]} 在車開得到的地方')
+        put(L(it['kind']), it['x'], it['y'], it['z'], math.radians(it.get('yaw', 0)), it.get('scale', 1.0))
+
+
+LOW_GREEN = ('azalea_a', 'azalea_b', 'hedge_a', 'planter_a', 'bloom_a', 'bloom_b')
+THIN = ('nobori_a', 'nobori_b', 'nobori_c', 'nobori_d', 'chochin_a', 'lantern_stone_a', 'bunting_a')
+
+
+def row_spot(e, x, z, yaw, w, d, open_=False):
+    """排列佈置的這個位置能不能放：整個底面都在車開不到的地方（open_ 的矮東西除外）、不壓到路和水、不跟已經擺好的東西重疊。"""
     for a, b in ((0, 0), (-1, -1), (1, -1), (1, 1), (-1, 1)):
         px, pz = loc2w(x, z, yaw, a * w / 2, b * d / 2)
         if track_margin(px, pz, 30) < -0.15 or hz_margin(px, pz) < 0.3 or in_pit(px, pz):
             return False
-        if rv_at(px, pz) < 0.5 and not behind_wall(px, pz):
+        if not open_ and rv_at(px, pz) < 0.5 and not behind_wall(px, pz):
             return False
     hs = [gh(x + a, z + b) for a, b in ((-2, 0), (2, 0), (0, -2), (0, 2))]
     if max(hs) - min(hs) > 2.4:  # 陡坡（橋頭的土堤）上會半埋半浮
@@ -2863,9 +2919,30 @@ def row_spot(e, x, z, yaw, w, d):
     return True
 
 
+def drive_y(x, z):
+    """車開得到的地面實際多高：開放路肩的沙面蓋在地形網格上面，比 gh() 高半公尺左右。"""
+    import numpy as np
+    if 'np' not in _drive:
+        _drive['np'] = np.array(COL_T, float).reshape(-1, 3, 3)
+    t = _drive['np']
+    t = t[(t[:, :, 0].min(1) <= x) & (t[:, :, 0].max(1) >= x) & (t[:, :, 2].min(1) <= z) & (t[:, :, 2].max(1) >= z)]
+    a, b, c = t[:, 0], t[:, 1], t[:, 2]
+    d = (b[:, 2] - c[:, 2]) * (a[:, 0] - c[:, 0]) + (c[:, 0] - b[:, 0]) * (a[:, 2] - c[:, 2])
+    ok = np.abs(d) > 1e-9
+    a, b, c, d = a[ok], b[ok], c[ok], d[ok]
+    u = ((b[:, 2] - c[:, 2]) * (x - c[:, 0]) + (c[:, 0] - b[:, 0]) * (z - c[:, 2])) / d
+    v = ((c[:, 2] - a[:, 2]) * (x - c[:, 0]) + (a[:, 0] - c[:, 0]) * (z - c[:, 2])) / d
+    hit = (u >= -1e-6) & (v >= -1e-6) & (u + v <= 1 + 1e-6)
+    return float((u * a[:, 1] + v * b[:, 1] + (1 - u - v) * c[:, 1])[hit].max()) if hit.any() else gh(x, z)
+
+
+_drive = {}
+
+
 def dressing_rows():
     """dressing.rows：一整排的佈置，等其他東西都擺好才排，所以不會動到原本的樹與碰撞。
     {side, from, to, step, off, kind: [輪流放], yaw, scale, on}。on＝"wall" 站在護牆頂（橋上用）、
+    "open" 擺在開放路肩上（車開得到、沒有碰撞，只准 0.9 公尺以下的矮東西）、
     "fence" 放到開放路肩外面、車開不到的地方。位置被占了就前後挪，挪不出來就空著。"""
     n_, miss = 0, []
     for row in DRESS.get('rows', []):
@@ -2875,6 +2952,8 @@ def dressing_rows():
             e = L(row['kind'][k % len(row['kind'])])
             sc = row.get('scale', 1.0)
             w, d, h = (v * sc for v in e['size'])
+            if row.get('on') == 'open' and h > 0.9:
+                raise SystemExit(f'dressing.rows：{e["name"]} 高 {h:.2f}，放在車開得到的地方要 0.9 公尺以下')
             done = False
             for ds in (0, 1.5, -1.5, 3, -3, 4.5, -4.5):
                 offs = [row['off']] if row.get('on') != 'fence' else [6 + 2 * q for q in range(26)]
@@ -2883,9 +2962,10 @@ def dressing_rows():
                     yaw = yaw_face(-side * rr[0], -side * rr[2]) + math.radians(row.get('yaw', 0))
                     if row.get('on') == 'wall':
                         put(e, p[0], MAIN.plane_y(a, side * eo) + 1.0, p[2], yaw, sc)
-                    elif row_spot(e, p[0], p[2], yaw, w, d):
+                    elif row_spot(e, p[0], p[2], yaw, w, d, row.get('on') == 'open'):
                         big = e['cat'] in ('building', 'landmark') or e['name'] == 'stand_a'
-                        put(e, p[0], ground_y(p[0], p[2], w, d) if big else gh(p[0], p[2]) - 0.03, p[2], yaw, sc)
+                        gy = drive_y(p[0], p[2]) if row.get('on') == 'open' else gh(p[0], p[2])
+                        put(e, p[0], ground_y(p[0], p[2], w, d) if big else gy - 0.03, p[2], yaw, sc)
                     else:
                         continue
                     done = True
@@ -2996,18 +3076,20 @@ facilities(RNG)
 {'sakura': theme_sakura, 'beach': theme_beach, 'snow': theme_snow, 'volcano': theme_volcano,
  'city': theme_city, 'autumn': theme_autumn, 'hills': theme_hills}.get(THEME if HAS_THEME_LIB else None, lambda rng: scatter_placeholder())(RNG)
 if THEME != 'volcano' or not HAS_THEME_LIB:
-    if THEME == 'sakura' and HAS_THEME_LIB:
+    if THEME in RIDGES and HAS_THEME_LIB:
         mountains_ridge()
     else:
         mountains(TH['mountains'])
+dressing_cut()
 dressing_rows()
+dressing_late()
 contact_shade()
 props.build()
 ptris = sum(PSTAT[k] * LIB[k]['tris'] for k in PSTAT)
 log(f'props: {sum(PSTAT.values())} instances of {len(PSTAT)} kinds, ~{ptris / 1e3:.0f}k tris, prop collisions={NCOLP[0]}'
     + (f', layout subst: {PROP_SUBST}' if PROP_SUBST else ''))
 
-if not NIGHT and not (THEME == 'sakura' and HAS_THEME_LIB):  # 有天空圖時遊戲會把這些雲藏起來；櫻花把檔案大小留給場景
+if not NIGHT and not (THEME in RIDGES and HAS_THEME_LIB):  # 有天空圖時遊戲會把這些雲藏起來；精細場景的主題把檔案大小留給場景
     clouds = Builder('Clouds')
     m_c = mat('Cloud', '#ffe3f3' if THEME == 'candy' else '#ffffff', emit=0.25) if THEME != 'volcano' else mat('AshCloud', '#6d6266')
     for k in range(26):

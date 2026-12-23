@@ -40,13 +40,13 @@ Kenney、Quaternius 的素材都是 **CC0 1.0**（公眾領域），可商用、
 
 | 物件 | 素材包 | 原檔 | 授權 | 來源網址 |
 |---|---|---|---|---|
-| `palm_a` | Quaternius ultimate-nature | `quaternius/ultimate-nature/FBX/PalmTree_1.fbx` | CC0 1.0 | https://quaternius.com/packs/ultimatenature.html |
-| `palm_b` | Quaternius ultimate-nature | `quaternius/ultimate-nature/FBX/PalmTree_3.fbx` | CC0 1.0 | https://quaternius.com/packs/ultimatenature.html |
-| `palm_c` | Quaternius ultimate-nature | `quaternius/ultimate-nature/FBX/PalmTree_2.fbx` | CC0 1.0 | https://quaternius.com/packs/ultimatenature.html |
-| `palm_d` | Kenney pirate-kit | `kenney/pirate-kit/Models/GLB format/palm-detailed-bend.glb` | CC0 1.0 | https://kenney.nl/assets/pirate-kit |
-| `palm_e` | Kenney pirate-kit | `kenney/pirate-kit/Models/GLB format/palm-detailed-straight.glb` | CC0 1.0 | https://kenney.nl/assets/pirate-kit |
-| `plant_a` | Quaternius ultimate-nature | `quaternius/ultimate-nature/FBX/Plant_1.fbx` | CC0 1.0 | https://quaternius.com/packs/ultimatenature.html |
-| `plant_b` | Quaternius ultimate-nature | `quaternius/ultimate-nature/FBX/Plant_3.fbx` | CC0 1.0 | https://quaternius.com/packs/ultimatenature.html |
+| `palm_a` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `palm_b` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `palm_c` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `palm_d` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `palm_e` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `plant_a` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `plant_b` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
 | `rock_a` | Kenney pirate-kit | `kenney/pirate-kit/Models/GLB format/rocks-sand-a.glb` | CC0 1.0 | https://kenney.nl/assets/pirate-kit |
 | `rock_b` | Kenney pirate-kit | `kenney/pirate-kit/Models/GLB format/rocks-sand-c.glb` | CC0 1.0 | https://kenney.nl/assets/pirate-kit |
 | `rock_c` | Kenney pirate-kit | `kenney/pirate-kit/Models/GLB format/rocks-b.glb` | CC0 1.0 | https://kenney.nl/assets/pirate-kit |
@@ -56,14 +56,39 @@ Kenney、Quaternius 的素材都是 **CC0 1.0**（公眾領域），可商用、
 | `bungalow_a` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
 | `lifeguard_a` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
 | `lighthouse_a` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
-| `parasol_a` | Kenney city-kit-commercial | `kenney/city-kit-commercial/Models/GLB format/detail-parasol-a.glb` | CC0 1.0 | https://kenney.nl/assets/city-kit-commercial |
-| `parasol_b` | Kenney city-kit-commercial | `kenney/city-kit-commercial/Models/GLB format/detail-parasol-b.glb` | CC0 1.0 | https://kenney.nl/assets/city-kit-commercial |
+| `parasol_a` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `parasol_b` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
 | `lounger_a` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
 | `lounger_b` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
 | `boat_a` | Kenney watercraft-kit | `kenney/watercraft-kit/Models/GLB format/boat-row-small.glb` | CC0 1.0 | https://kenney.nl/assets/watercraft-kit |
 | `buoy_a` | Kenney watercraft-kit | `kenney/watercraft-kit/Models/GLB format/buoy-flag.glb` | CC0 1.0 | https://kenney.nl/assets/watercraft-kit |
 | `tent_a` | Kenney survival-kit | `kenney/survival-kit/Models/GLB format/tent-canvas.glb` | CC0 1.0 | https://kenney.nl/assets/survival-kit |
 | `barrel_a` | Quaternius pirate-kit | `quaternius/pirate-kit/glTF/Prop_Barrel.gltf` | CC0 1.0 | https://quaternius.com/packs/piratekit.html |
+| `gate_start_a` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `octopus_a` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `shack_a` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `shack_b` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `shack_c` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `shack_d` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `stand_a` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `lounge_a` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `lounge_b` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `surf_a` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `surf_b` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `bunting_a` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `nobori_a` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `nobori_b` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `nobori_c` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `nobori_d` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `wallpost_a` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `bloom_a` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `bloom_b` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `toys_a` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `toys_b` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `toys_c` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `toys_d` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `bloom_low_a` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `bloom_low_b` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
 
 ## sakura（`sakura.glb`）
 
