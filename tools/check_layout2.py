@@ -587,6 +587,43 @@ def build_model(lay):
 
 # ---------------------------------------------------------------- 檢查
 
+BOOST_CLEAR = 0.04  # 加速帶底板頂面至少高出路面多少（公尺）；太貼會跟路面互相閃爍
+
+
+def boost_pose(b, size, top=0.03):
+    """加速帶箭頭板的擺放：回傳 (原點, X 軸, Y 軸, Z 軸, 縮放)，三軸是右手系（模型 +Y 朝上、+Z 朝前進方向，所以 +X 在車的左手邊）。
+    size＝模型的 (寬, 長)、top＝底板頂面高。板子是平的、路面有起伏，會切進路面的整塊往上抬。"""
+    st = b['strip']
+    paint = 0.02 + (0.0 if st.closed else 0.03)  # 路面上那層加速帶塗裝的高度（捷徑多 0.03）
+    a, u = st.locate((b['s0'] + b['s1']) / 2)
+    n = st.nxt(a)
+    if n is None:
+        n, u = a, 0.0
+    lift = paint + 0.04
+    c = lerp3(st.point(a, b['d'], lift), st.point(n, b['d'], lift), u)
+
+    def unit(v):
+        k = math.sqrt(sum(q * q for q in v))
+        return tuple(q / k for q in v)
+
+    def cross(p, q):
+        return (p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0])
+
+    za = unit(sub(st.pos_at_s(b['s1'], b['d']), st.pos_at_s(b['s0'], b['d'])))
+    right = sub(lerp3(st.point(a, 1.0), st.point(n, 1.0), u), lerp3(st.point(a, 0.0), st.point(n, 0.0), u))
+    ya = unit(cross(right, za))  # 右 × 前 ＝ 上（順序反過來整塊板子會翻面）
+    xa = cross(ya, za)
+    # 路面最凸的地方離板子原點平面多高
+    ns = max(2, int(round((b['s1'] - b['s0']) * 2)))
+    bump = -1e9
+    for i in range(ns + 1):
+        for j in range(-4, 5):
+            p = st.pos_at_s(b['s0'] + (b['s1'] - b['s0']) * i / ns, b['d'] + b['w'] * j / 4)
+            bump = max(bump, sum(k * q for k, q in zip(sub((p[0], p[1] + paint, p[2]), c), ya)))
+    c = (c[0], c[1] + max(0.0, bump + BOOST_CLEAR - top) / ya[1], c[2])
+    return c, xa, ya, za, (2 * b['w'] / size[0], 1.0, (b['s1'] - b['s0']) / size[1])
+
+
 def jump_report(main, g, v=SPEED, g_acc=GRAVITY):
     """缺口：起跳點 lip、落地點 land。回傳 (缺口水平長度, 起跳角度, 高低差, 最低車速, v 時的落點)。"""
     n = main.n

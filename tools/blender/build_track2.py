@@ -2174,22 +2174,7 @@ def facilities(rng):
     # 加速帶：發光箭頭貼在加速帶上
     ba = LIB['common:boost_arrow_a']
     for b in MD['boosts']:
-        BS = b['strip']
-        sm = (b['s0'] + b['s1']) / 2
-        a, u = BS.locate(sm)
-        bb = BS.nxt(a)
-        if bb is None:
-            bb, u = a, 0.0
-        lift = 0.06 + (0.03 if BS is not MAIN else 0.0)
-        c = lerp3(BS.point(a, b['d'], lift), BS.point(bb, b['d'], lift), u)
-        f0 = BS.pos_at_s(b['s0'], b['d'])
-        f1 = BS.pos_at_s(b['s1'], b['d'])
-        za = Vector((f1[0] - f0[0], f1[1] - f0[1], f1[2] - f0[2])).normalized()
-        rr = Vector(lerp3(BS.point(a, 1.0), BS.point(bb, 1.0), u)) - Vector(lerp3(BS.point(a, 0.0), BS.point(bb, 0.0), u))
-        xa = rr.normalized()
-        ya = za.cross(xa).normalized()
-        xa = ya.cross(za).normalized()
-        put_basis(ba, c, xa, ya, za, (2 * b['w'] / ba['size'][0], 1.0, (b['s1'] - b['s0']) / ba['size'][1]))
+        put_basis(ba, *L2.boost_pose(b, ba['size']))
     # 彎道：外側護牆前加輪胎牆（有碰撞）、護牆外放轉彎箭頭牌、少數彎道外放看台
     peaks = []
     for i in range(N):
