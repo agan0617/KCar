@@ -1272,3 +1272,15 @@ test('version_3_3_1_matches_spec', () => {
   assert.ok(s124.includes(`（目前 ${VERSION}）`), `12.4 寫的目前版本號不是 ${VERSION}`);
   assert.ok(s124.includes(`「v${VERSION}」`), `12.4 寫的首頁版本號不是 v${VERSION}`);
 });
+
+// ============================================================ US-043：升版號 3.3.2（斷崖海岸三連髮夾右側三處護牆改素面）
+// 只是修正，規格內容沒改：規格版本與版本歷史不動。之後還會升版：目前版本只檢查不比 3.3.2 舊，其餘跟 js/version.js 比。
+
+// AC1：js/version.js 升到 3.3.2；頂部對應遊戲版本、12.4 寫的目前版本號與首頁顯示都跟它一致
+test('version_3_3_2_matches_spec', () => {
+  assert.ok(cmpVer(VERSION, '3.3.2') >= 0, `js/version.js 的 ${VERSION} 比 3.3.2 舊`);
+  assert.equal(meta('對應遊戲版本'), VERSION, '頂部對應遊戲版本跟 js/version.js 不同');
+  const s124 = text(section('12.4'));
+  assert.ok(s124.includes(`（目前 ${VERSION}）`), `12.4 寫的目前版本號不是 ${VERSION}`);
+  assert.ok(s124.includes(`「v${VERSION}」`), `12.4 寫的首頁版本號不是 v${VERSION}`);
+});
