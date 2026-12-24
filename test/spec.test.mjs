@@ -77,7 +77,8 @@ function trackTable() {
 }
 
 // AC1：遊戲沒改，規格書標的遊戲版本就是 js/version.js；頂部、頁尾、版本歷史最新一列指的是同一版規格
-// 版本歷史最上面可以有「待實作」的列（遊戲版本填下一版）；最新一列「已實作」的遊戲版本才是 js/version.js
+// 版本歷史最上面可以有「待實作」的列（遊戲版本填下一版）；最新一列「已實作」的遊戲版本是那版規格出來時的紀錄，
+// 之後只修正遊戲、沒改規格時 js/version.js 會比它新，但不會比它舊
 test('spec_game_version_matches_version_js', () => {
   const top = meta('規格版本');
   const rows = historyRows();
@@ -85,7 +86,7 @@ test('spec_game_version_matches_version_js', () => {
   assert.equal(meta('對應遊戲版本'), VERSION, '頂部「對應遊戲版本」跟 js/version.js 不同');
   const done = rows.findIndex((r) => /<span class="tag[^"]*">已實作<\/span>/.test(historyRowOf(r.spec)));
   assert.ok(done >= 0, '版本歷史沒有已實作的列');
-  assert.equal(rows[done].game, VERSION, `最新一列已實作的 ${rows[done].spec} 遊戲版本跟 js/version.js 不同`);
+  assert.ok(cmpVer(rows[done].game, VERSION) <= 0, `最新一列已實作的 ${rows[done].spec} 遊戲版本 ${rows[done].game} 比 js/version.js 的 ${VERSION} 新`);
   for (const r of rows.slice(0, done)) assert.ok(cmpVer(r.game, VERSION) > 0, `${r.spec} 還沒實作，遊戲版本 ${r.game} 應該比現在的 ${VERSION} 新`);
   assert.equal(newest.spec, top, '版本歷史最新一列的規格版本跟頂部不同');
   assert.equal(footer().spec, top, '頁尾的規格版本跟頂部不同');
@@ -1109,6 +1110,28 @@ test('version_3_2_3_matches_spec', () => {
 
 // AC2：版本歷史 3.2.5 那一列已實作（2026-12-23、遊戲版本 3.2.3）
 test('spec_3_2_5_implemented_in_3_2_3', () => {
+  const r = historyRows().find((x) => x.spec === '3.2.5');
+  assert.deepEqual(r, { spec: '3.2.5', date: '2026-12-23', game: '3.2.3' });
+  const row = historyRowOf('3.2.5');
+  assert.match(row, /<span class="tag ok">已實作<\/span>/, '3.2.5 的狀態不是「已實作」');
+  assert.doesNotMatch(row, /<span class="tag[^"]*">待實作<\/span>/, '3.2.5 那一列還標「待實作」');
+});
+
+// ============================================================ US-033：升版號 3.2.4（椰林海灘、櫻花古都、甩尾量表的畫面小修；規格內容沒改，仍是 3.2.5）
+// 之後還會升版：目前版本只檢查不比 3.2.4 舊，其餘跟 js/version.js 比。這裡的 3.2.4 是遊戲版本，跟規格 3.2.4 是不同編號。
+
+// AC1：js/version.js 升到 3.2.4；頂部對應遊戲版本、12.4 寫的目前版本號與首頁顯示都跟它一致
+test('version_3_2_4_matches_spec', () => {
+  assert.ok(cmpVer(VERSION, '3.2.4') >= 0, `js/version.js 的 ${VERSION} 比 3.2.4 舊`);
+  assert.equal(meta('對應遊戲版本'), VERSION, '頂部對應遊戲版本跟 js/version.js 不同');
+  const s124 = text(section('12.4'));
+  assert.ok(s124.includes(`（目前 ${VERSION}）`), `12.4 寫的目前版本號不是 ${VERSION}`);
+  assert.ok(s124.includes(`「v${VERSION}」`), `12.4 寫的首頁版本號不是 v${VERSION}`);
+});
+
+// AC2：遊戲升到 3.2.4 以後，版本歷史 3.2.5 那一列仍是當時的紀錄（已實作、2026-12-23、遊戲版本 3.2.3），不跟著目前版本改
+test('spec_3_2_5_row_kept_after_game_3_2_4', () => {
+  assert.ok(cmpVer(VERSION, '3.2.4') >= 0, `遊戲還沒升到 3.2.4（js/version.js 是 ${VERSION}）`);
   const r = historyRows().find((x) => x.spec === '3.2.5');
   assert.deepEqual(r, { spec: '3.2.5', date: '2026-12-23', game: '3.2.3' });
   const row = historyRowOf('3.2.5');
