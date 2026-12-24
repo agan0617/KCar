@@ -961,10 +961,43 @@ def banner_mat(name):
     return banner['mats'].index(name)
 
 
-def banner_part(pa, pb, sa, sb, side, sec, ka, kb, outside=False, plain=False):
+def blank_bands(tex):
+    """護牆貼圖素面那一行（最左邊，沒有字）由下往上的色帶：[(v0, v1, 顏色)]。"""
+    if tex not in _bands:
+        im = bpy.data.images.load(os.path.join(ROOT, 'assets_src', 'tex', f'{THEME}_{tex}.png'), check_existing=True)
+        w, h = im.size
+        px = im.pixels[:]
+        rows = [px[(y * w + 8) * 4:(y * w + 8) * 4 + 3] for y in range(h)]
+        out = []
+        for y, c in enumerate(rows):
+            if out and max(abs(a - b) for a, b in zip(c, out[-1][2])) < 0.03:
+                out[-1][1] = y + 1
+            else:
+                out.append([y, y + 1, c])
+        out = [b for b in out if b[1] - b[0] >= 3]  # 色帶之間反鋸齒的一兩行不算
+        edge = [0.0] + [(a[1] + b[0]) / 2 / h for a, b in zip(out, out[1:])] + [1.0]
+        _bands[tex] = [(edge[k], edge[k + 1], b[2]) for k, b in enumerate(out)]
+    return _bands[tex]
+
+
+_bands = {}
+BLANKS = DRESS.get('walls_blank', [])
+
+
+def banner_run(pa, pb, sa, sb, side, sec, ka, kb, outside=False, plain=False):
+    """banner_part，但先在 dressing.walls_blank 的頭尾切開，落在裡面的那一截不印字。"""
+    cuts = sorted({e for w in BLANKS if w['side'] == side for e in (w['from'], w['to']) if sa + 0.01 < e < sb - 0.01})
+    stops = [(sa, pa, ka)] + [(e, (lambda p, u=(e - sa) / (sb - sa): lerp3(pa(p), pb(p), u)), ('blank', e)) for e in cuts] + [(sb, pb, kb)]
+    for (s0, p0, k0), (s1, p1, k1) in zip(stops, stops[1:]):
+        blank = any(w['side'] == side and w['from'] <= (s0 + s1) / 2 <= w['to'] for w in BLANKS)
+        banner_part(p0, p1, s0, s1, side, sec, k0, k1, outside, plain, blank)
+
+
+def banner_part(pa, pb, sa, sb, side, sec, ka, kb, outside=False, plain=False, blank=False):
     """沿線兩個斷面（pa、pb：斷面座標 → 位置，沿線距離 sa < sb）之間的一段護牆：下緣暗、字樣面、往內突出的圓頂蓋。
     沿線方向共用頂點（平滑），斷面方向不共用（保留稜線）。outside：外側也看得到（橋），外側面一樣印字。
-    plain：不印字，整段用貼圖上素面的那一行（黃邊、底色、海浪照樣連過去）。"""
+    plain：不印字，整段用貼圖上素面的那一行（黃邊、底色、海浪照樣連過去）。
+    blank：不印字，也不用字樣貼圖，照素面那一行的色帶直接上色（跟頂蓋同一個材質）。"""
     ua, ub = (sec['plain'],) * 2 if plain else ((s - sec['s0']) / sec['len'] * -side for s in (sa, sb))  # 從路上看，字都是由左往右
     m_text = banner_mat('WallBanner' + ('' if sec['tex'] == 'wall' else '_' + sec['tex'].replace('wall_', '')))
     m_cap = banner_mat('WallBannerCap')
@@ -972,11 +1005,24 @@ def banner_part(pa, pb, sa, sb, side, sec, ka, kb, outside=False, plain=False):
     parts = [(P[k], P[k + 1], S[k], S[k + 1], 1 if k == 1 else 0, 2 <= k <= 8) for k in range(len(P) - 1)]
     if outside:
         parts[-1:] = [((0.70, 0.76), (0.70, 0.06), 1.0, 0.62, -1, False), ((0.70, 0.06), P[-1], 0.55, 0.4, 0, False)]
-    for k, (p, q, h0, h1, text, cap) in enumerate(parts):
+    if blank:  # 字樣面換成幾條色帶；其他面照舊
+        bands = []
+        for k, part in enumerate(parts):
+            if not part[4]:
+                bands.append((k, *part, None))
+                continue
+            p, q, up = part[0], part[1], part[4] > 0
+            for n, (v0, v1, c) in enumerate(blank_bands(sec['tex'])):
+                e0, e1 = ((q[0], q[1] + (p[1] - q[1]) * v) if not up else (p[0], p[1] + (q[1] - p[1]) * v) for v in (v0, v1))
+                h0, h1 = (0.62 + 0.38 * v for v in (v0, v1))
+                bands.append(((k, n), e0, e1, h0, h1, 0, False, c) if up else ((k, n), e1, e0, h1, h0, 0, False, c))
+    else:
+        bands = [(k, *part, None) for k, part in enumerate(parts)]
+    for k, p, q, h0, h1, text, cap, paint in bands:
         if text:
             h0, h1 = sorted((0.62, 1.0), reverse=text < 0)
         v0, v1 = (0.0, 1.0) if text > 0 else (1.0, 0.0)
-        base = (1.0, 1.0, 1.0) if text else (sec['cap'] if cap else (0.93, 0.89, 0.84))
+        base = paint or ((1.0, 1.0, 1.0) if text else sec['cap'] if cap else (0.93, 0.89, 0.84))
         ids = []
         for a, (pt, key, u, pp, v, h) in enumerate(((pa, ka, ua, p, v0, h0), (pa, ka, ua, q, v1, h1), (pb, kb, ub, q, v1, h1), (pb, kb, ub, p, v0, h0))):
             kk = (side, sec['i0'], key, k, a in (1, 2), outside, plain)
@@ -1028,7 +1074,7 @@ def banner_sec(i):
 
 def banner_seg(st, i, side):
     sec, j = banner_sec(i), st.nxt(i)
-    banner_part(banner_at(st, i, side), banner_at(st, j, side), st.s[i], st.s[i] + st.step, side, sec, i, i + 1,
+    banner_run(banner_at(st, i, side), banner_at(st, j, side), st.s[i], st.s[i] + st.step, side, sec, i, i + 1,
                 outside=bool(st.bridge[i] and st.bridge[j]))
 
 
@@ -1168,7 +1214,7 @@ for st in STRIPS:
                                     A, Z = ((mid((q - ta) / (tb - ta)), s_end + q * sq * dirn, ('end', ii, rev, round(q, 3)) if q else (segs[-1] + 1 if rev else segs[0]))
                                             for q in (t0, t1))
                                     (p0, s0, k0), (p1, s1, k1) = (A, Z) if rev else (Z, A)
-                                    banner_part(p0, p1, s0, s1, side, sec, k0, k1, outside=True, plain=t0 >= cut)
+                                    banner_run(p0, p1, s0, s1, side, sec, k0, k1, outside=True, plain=t0 >= cut)
                                 b_last = fpt
                             for k in range(0 if fancy else nk2):
                                 k2 = (k + 1) % len(prof)
@@ -1573,6 +1619,32 @@ def fence_lift(x, z):
     return max(0.0, yb - gh(x, z)) * (1 - t * t * (3 - 2 * t))
 
 
+FENCE_SPOTS = DRESS.get('fence_spots', [])
+
+
+def fence_top(f):
+    """top（頂端離地幾公尺，平常 1.05）換成高度倍率。只准降低、不准不畫：車撞得到的地方一定要看得到東西。"""
+    top = f.get('top', 1.05)
+    if not 0 < top <= 1.05:
+        raise SystemExit(f'dressing 的圍欄高度 top 要大於 0、不超過 1.05：{f}')
+    return top / 1.05
+
+
+for _f in FENCE_SPOTS + DRESS.get('fence_extra', []):
+    fence_top(_f)  # 填錯的一開始就停，不要等畫到那裡
+
+
+def fence_k(x, z):
+    """dressing.fence_spots：這一點的木圍欄高度倍率。"""
+    return min((fence_top(f) for f in FENCE_SPOTS if math.hypot(x - f['x'], z - f['z']) <= f['r']), default=1.0)
+
+
+def seen_y(x, z):
+    """看得到的地面高度：地形網格與蓋在上面的過渡帶（Verge）取高的。陡坡上 gh() 的雙線性內插跟實際三角形會差半公尺，直接對網格量。"""
+    hits = [ob.ray_cast(B((x, 500.0, z)), (0, 0, -1)) for ob in map(bpy.data.objects.get, ('Terrain', 'Verge')) if ob]
+    return max((h[1].z for h in hits if h[0]), default=gh(x, z))
+
+
 def vertex_colors(me, cols):
     at = me.color_attributes.new('Col', 'BYTE_COLOR', 'POINT')
     for k, c in enumerate(cols):
@@ -1601,16 +1673,27 @@ for k, (p, q) in enumerate(bsegs):
             p, q = (tuple(p[c] + (q[c] - p[c]) * u for c in (0, 1)) for u in clip)
             y0, y1 = gh(*p), gh(*q)
         y0, y1 = y0 + fence_lift(*p), y1 + fence_lift(*q)
+        k0, k1 = fence_k(*p), fence_k(*q)
         for lo, hi, part in FENCE_BANDS:
-            a = fence.add((p[0], y0 + lo, p[1]))
-            b = fence.add((q[0], y1 + lo, q[1]))
-            c = fence.add((q[0], y1 + hi, q[1]))
-            d = fence.add((p[0], y0 + hi, p[1]))
+            a = fence.add((p[0], y0 + lo * k0, p[1]))
+            b = fence.add((q[0], y1 + lo * k1, q[1]))
+            c = fence.add((q[0], y1 + hi * k1, q[1]))
+            d = fence.add((p[0], y0 + hi * k0, p[1]))
             fence.face((a, b, c, d), m_fence)
             fence_cols += [FENCE_LOOK[part]] * 4 if part else []
         nfence += 1
         if k % 2 == 0:
-            fposts.put(fpost_me, (p[0], y0 - 0.2, p[1]))
+            fposts.put(fpost_me, (p[0], y0 - 0.2, p[1]), scale=(1.0, k0, 1.0) if k0 < 1.0 else 1.0)
+for f in DRESS.get('fence_extra', []):
+    # dressing.fence_extra：沿碰撞線補畫圍欄（橋下的陡坡、護牆頭後面這種自動畫不到、車卻撞得到的邊界）
+    pts = [(x, seen_y(x, z), z) for x, z in f['pts']]
+    k0 = fence_top(f)
+    for p, q in zip(pts, pts[1:]):
+        for lo, hi, part in FENCE_BANDS:
+            fence.face([fence.add((v[0], v[1] + h * k0, v[2])) for v, h in ((p, lo), (q, lo), (q, hi), (p, hi))], m_fence)
+            fence_cols += [FENCE_LOOK[part]] * 4 if part else []
+    for p in pts:
+        fposts.put(fpost_me, (p[0], p[1] - 0.2, p[2]), scale=(1.0, k0, 1.0))
 _ob = fence.build()
 if _ob and FENCE_LOOK:
     vertex_colors(_ob.data, fence_cols)
@@ -3095,6 +3178,21 @@ def drive_y(x, z):
 _drive = {}
 
 
+def dressing_ground():
+    """dressing.ground：[[x, z]]，把最靠近這一點的樹抬到樹根那裡的地面上。
+    撒樹時的 ground_y() 取整個樹冠範圍裡最低的地面，長在陡坡上的會整棵沉進坡裡、只露出樹冠。
+    只改看得到的高度：位置、大小、轉向與碰撞都不動。"""
+    for x, z in DRESS.get('ground', []):
+        k = min(range(len(PLACED)), key=lambda q: (PLACED[q][0]['cat'] != 'tree', math.hypot(PLACED[q][1] - x, PLACED[q][3] - z)))
+        e, px, y, pz, yaw, sc = PLACED[k]
+        if e['cat'] != 'tree' or math.hypot(px - x, pz - z) > 1.0:
+            raise SystemExit(f'dressing.ground：({x}, {z}) 這裡沒有樹')
+        y1 = min(seen_y(px + 0.35 * qx, pz + 0.35 * qz) for qx, qz in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1))) - 0.05  # 樹根下坡那一側也要貼地
+        PLACED_OB[k].matrix_basis = C_ @ M((0, y1 - y, 0)) @ C_.inverted() @ PLACED_OB[k].matrix_basis
+        PLACED[k] = (e, px, y1, pz, yaw, sc)
+        log(f'  dressing ground: {e["name"]} ({px:.1f}, {pz:.1f}) {y:.2f} -> {y1:.2f}')
+
+
 def dressing_rows():
     """dressing.rows：一整排的佈置，等其他東西都擺好才排，所以不會動到原本的樹與碰撞。
     {side, from, to, step, off, kind: [輪流放], yaw, scale, on}。on＝"wall" 站在護牆頂（橋上用）、
@@ -3254,6 +3352,7 @@ if THEME != 'volcano' or not HAS_THEME_LIB:
 dressing_cut()
 dressing_rows()
 dressing_late()
+dressing_ground()
 contact_shade()
 props.build()
 ptris = sum(PSTAT[k] * LIB[k]['tris'] for k in PSTAT)
