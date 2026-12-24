@@ -1138,3 +1138,15 @@ test('spec_3_2_5_row_kept_after_game_3_2_4', () => {
   assert.match(row, /<span class="tag ok">已實作<\/span>/, '3.2.5 的狀態不是「已實作」');
   assert.doesNotMatch(row, /<span class="tag[^"]*">待實作<\/span>/, '3.2.5 那一列還標「待實作」');
 });
+
+// ============================================================ US-034：升版號 3.2.5（加速帶箭頭、櫻花護牆的字；規格內容沒改）
+// 之後還會升版：目前版本只檢查不比 3.2.5 舊，其餘跟 js/version.js 比。這裡的 3.2.5 是遊戲版本，跟規格 3.2.5 是不同編號，只是剛好同號。
+
+// AC1：js/version.js 升到 3.2.5；頂部對應遊戲版本、12.4 寫的目前版本號與首頁顯示都跟它一致
+test('version_3_2_5_matches_spec', () => {
+  assert.ok(cmpVer(VERSION, '3.2.5') >= 0, `js/version.js 的 ${VERSION} 比 3.2.5 舊`);
+  assert.equal(meta('對應遊戲版本'), VERSION, '頂部對應遊戲版本跟 js/version.js 不同');
+  const s124 = text(section('12.4'));
+  assert.ok(s124.includes(`（目前 ${VERSION}）`), `12.4 寫的目前版本號不是 ${VERSION}`);
+  assert.ok(s124.includes(`「v${VERSION}」`), `12.4 寫的首頁版本號不是 v${VERSION}`);
+});
