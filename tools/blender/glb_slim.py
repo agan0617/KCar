@@ -4,6 +4,8 @@
 - 頂點色：32 位元小數 → 16 位元
 - 索引：用不到 32 位元的改 16 位元
 - 內容完全一樣的資料只存一份
+- tight（檔案很緊的賽道才開）：貼圖座標整份落在 0～1 的改 16 位元；byte_colors 點名的物件頂點色改 8 位元（上面還疊岩石紋理，看不出階梯）；
+  沒有貼圖的物件材質（P_ 開頭、護牆頂蓋）不存貼圖座標（路面、加速帶的貼圖是遊戲另外貼的，要留著）
 
 用法：slim('assets/sakura.glb')；單獨跑：python glb_slim.py <glb>
 """
@@ -17,7 +19,7 @@ FMT = {5120: np.int8, 5121: np.uint8, 5122: np.int16, 5123: np.uint16, 5125: np.
 WID = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4, 'MAT4': 16}
 
 
-def slim(path):
+def slim(path, tight=False, byte_colors=()):
     raw = open(path, 'rb').read()
     n = struct.unpack_from('<I', raw, 12)[0]
     g = json.loads(raw[20:20 + n])
@@ -33,12 +35,31 @@ def slim(path):
         idx = np.arange(a['count'])[:, None] * st + np.arange(w * t.itemsize)[None]
         return rows[idx].copy().view(t).reshape(a['count'], w)
 
-    role = {}
+    if tight:
+        for m in g['meshes']:
+            for p in m['primitives']:
+                mt = g['materials'][p['material']]
+                if mt['name'].startswith(('P_', 'WallBannerCap')) and 'Texture' not in json.dumps(mt):
+                    p['attributes'].pop('TEXCOORD_0', None)
+        used = sorted({i for m in g['meshes'] for p in m['primitives'] for i in (p['indices'], *p['attributes'].values())}
+                      | {i for n_ in g['nodes'] for i in n_.get('extensions', {}).get('EXT_mesh_gpu_instancing', {}).get('attributes', {}).values()})
+        at = {old: new for new, old in enumerate(used)}
+        g['accessors'] = acc = [acc[i] for i in used]
+        for m in g['meshes']:
+            for p in m['primitives']:
+                p['indices'] = at[p['indices']]
+                p['attributes'] = {k: at[i] for k, i in p['attributes'].items()}
+        for n_ in g['nodes']:
+            q = n_.get('extensions', {}).get('EXT_mesh_gpu_instancing', {}).get('attributes', {})
+            q.update({k: at[i] for k, i in q.items()})
+    role, byte = {}, set()
     for m in g['meshes']:
         for p in m['primitives']:
             role[p['indices']] = 'index'
             for k, i in p['attributes'].items():
                 role[i] = k
+                if k == 'COLOR_0' and m['name'] in byte_colors:
+                    byte.add(i)
     out, new_bv, seen = bytearray(), [], {}
 
     def store(data, stride=None, target=None):
@@ -64,6 +85,16 @@ def slim(path):
             q = np.clip(np.rint(d * 127), -127, 127).astype(np.int8)
             d, stride, quant = np.hstack([q, np.zeros((len(q), 1), np.int8)]), 4, True  # 每筆補滿 4 位元組才對得齊
             a.update(componentType=5120, normalized=True)
+            a.pop('min', None), a.pop('max', None)
+        elif i in byte and a['componentType'] in (5126, 5123):
+            q = np.clip(d / (65535 if a['componentType'] == 5123 else 1), 0, 1)
+            q = q if q.shape[1] == 4 else np.hstack([q, np.ones((len(q), 1))])
+            d = np.rint(q * 255).astype(np.uint8)
+            a.update(componentType=5121, normalized=True, type='VEC4')
+            a.pop('min', None), a.pop('max', None)
+        elif tight and r == 'TEXCOORD_0' and a['componentType'] == 5126 and d.min() > -1e-4 and d.max() < 1 + 1e-4:
+            d, quant = np.rint(np.clip(d, 0, 1) * 65535).astype(np.uint16), True
+            a.update(componentType=5123, normalized=True)
             a.pop('min', None), a.pop('max', None)
         elif r == 'COLOR_0' and a['componentType'] == 5126:
             q = np.rint(np.clip(d, 0, 1) * 65535).astype(np.uint16)
