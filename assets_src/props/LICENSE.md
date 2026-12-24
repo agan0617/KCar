@@ -336,3 +336,20 @@ Kenney、Quaternius 的素材都是 **CC0 1.0**（公眾領域），可商用、
 | `nobori_rail_b` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
 | `nobori_rail_c` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
 | `nobori_rail_d` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+
+## canyon（`canyon.glb`）
+
+| 物件 | 素材包 | 原檔 | 授權 | 來源網址 |
+|---|---|---|---|---|
+| `maple_red_a` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `maple_red_b` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `maple_red_far` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `maple_orange_a` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `maple_orange_b` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `maple_orange_far` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `maple_gold_a` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `maple_gold_b` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `maple_gold_far` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `maple_trunk_a` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `pine_a` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `pine_far` | 自製（build_props.py 程式產生） | — | 同本 repo | — |

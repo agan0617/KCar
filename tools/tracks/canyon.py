@@ -9,6 +9,14 @@ import sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 from layout_lib import Course  # noqa: E402
 
+# 精細佈置（格式見 tools/blender/TRACK_V2.md 的 dressing）。只換畫面，路線與碰撞不變
+DRESSING = {
+    'note': '整條的遠山、岩壁與楓樹，起點直線的佈置與大松鼠（US-045）',
+    'lib': 'canyon',      # 自己的物件庫與護牆字樣。不能寫 look：會寫進 canyon_path.json，天空也會換掉
+    'ground_far': 100,    # 離路 100 公尺以外的地形切粗
+    'trees': {'near': 40, 'pine': 0.08},
+}
+
 c = Course('canyon', name='楓紅峽谷', theme='autumn', difficulty=3, laps=2,
            defaults=dict(w=7.5, bank=0, curb=1.0, wallL='wall', wallR='wall', run=3.0, edge='grass'),
            note='秋天溪谷（規格 6.9）。由 tools/tracks/canyon.py 產生，不要手改這個檔。')
@@ -82,6 +90,7 @@ segs = [('start', f / 4) for f in range(2, 5)] + [(tg, f / 4) for tg in ('creek1
 inner = [c.pos(tg, f, d=-18) for tg, f in segs]
 outer = [c.pos(tg, f, d=-46) for tg, f in segs]
 c.hazard('water', [(p[0], p[1]) for p in inner] + [(p[0], p[1]) for p in reversed(outer)], y=-1.5)
+c.extra['dressing'] = DRESSING
 c.write()
 print(c.sketch())
 c.report_tags()

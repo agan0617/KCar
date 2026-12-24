@@ -41,13 +41,14 @@ import common  # noqa: E402
 from common import Builder, box, cone, cylinder, sphere, torus, M  # noqa: E402
 import sakura_kit as SK  # noqa: E402
 import beach_kit as BK  # noqa: E402
+import canyon_kit as YK  # noqa: E402
 import coast_kit as CK  # noqa: E402
 
 REPO = os.path.normpath(os.path.join(HERE, '..', '..'))
 OUT = os.path.join(REPO, 'assets_src', 'props')
 TMP = os.path.join(REPO, 'tmp_layout')
 TEXD = os.path.join(TMP, 'props_tex')
-ALL_THEMES = ['common', 'beach', 'sakura', 'snow', 'city', 'volcano', 'autumn', 'hills', 'coast']
+ALL_THEMES = ['common', 'beach', 'sakura', 'snow', 'city', 'volcano', 'autumn', 'hills', 'coast', 'canyon']
 
 argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 SRC = r'D:\GameResources\Art\KCar'
@@ -1857,6 +1858,15 @@ def theme_coast():
             add(f'nobori_rail_{c}', T, 'track', W, '夾在棧橋欄杆上的直式旗', BK.rail_flag(i, f'nobori_rail_{c}'), center='base')
 
 
+def theme_canyon():
+    """楓紅峽谷（主題 autumn）自己的物件，造型在 canyon_kit.py。石頭、倒木這些照用 autumn 的。"""
+    global BAKE
+    BAKE = True
+    YK.use()
+    for nm, ob in YK.trees().items():
+        add(nm, 'tree', 'far' if nm.endswith('_far') else 'roadside', D(per_ha=0), '松樹' if nm.startswith('pine') else '楓樹', ob)
+
+
 def theme_sakura():
     """2026-12-22 起照 Mario Kart 8 等級重做（US-009）：樹、町家、天守、看台、旗幟、地標在 sakura_kit.py。"""
     global BAKE
@@ -2076,7 +2086,7 @@ def theme_hills():
 
 
 BUILDERS = dict(common=theme_common, beach=theme_beach, coast=theme_coast, sakura=theme_sakura, snow=theme_snow,
-                city=theme_city, volcano=theme_volcano, autumn=theme_autumn, hills=theme_hills)
+                city=theme_city, volcano=theme_volcano, autumn=theme_autumn, hills=theme_hills, canyon=theme_canyon)
 
 # ================================================================ 輸出
 

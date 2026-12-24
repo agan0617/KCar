@@ -1,0 +1,358 @@
+{
+ "theme": "canyon",
+ "glb": "canyon.glb",
+ "generator": "tools/blender/build_props.py",
+ "generated": "2026-12-24",
+ "legend": {
+  "size": "[寬(x), 深(z), 高(y)]，公尺；原點在底部中心，正面朝 +Z",
+  "category": "tree 樹／rock 岩石／building 建築／landmark 地標／deco 點綴／trackside 賽道設施",
+  "use": "far 遠景撒／roadside 路邊（護牆外）／landmark 地標（一條賽道放一兩個）／track 跨在或貼在路面上",
+  "density": "per_ha＝撒的區域裡每公頃幾個；per_100m＝沿賽道每 100 公尺幾個（兩側合計）；per_track＝一條賽道放幾個",
+  "emissive": "發光材質（three.js 端用 bloom 發光；名稱以 P_ 開頭）"
+ },
+ "objects": [
+  {
+   "name": "maple_red_a",
+   "category": "tree",
+   "use": "roadside",
+   "density": {
+    "per_ha": 0
+   },
+   "desc": "楓樹",
+   "size": [
+    8.66,
+    7.14,
+    7.82
+   ],
+   "tris": 690,
+   "materials": [
+    "P_JpPaint",
+    "P_JpFoliage",
+    "P_JpFoliageCard"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "maple_red_b",
+   "category": "tree",
+   "use": "roadside",
+   "density": {
+    "per_ha": 0
+   },
+   "desc": "楓樹",
+   "size": [
+    6.83,
+    5.54,
+    9.27
+   ],
+   "tris": 690,
+   "materials": [
+    "P_JpPaint",
+    "P_JpFoliage",
+    "P_JpFoliageCard"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "maple_red_far",
+   "category": "tree",
+   "use": "far",
+   "density": {
+    "per_ha": 0
+   },
+   "desc": "楓樹",
+   "size": [
+    6.43,
+    4.9,
+    6.96
+   ],
+   "tris": 224,
+   "materials": [
+    "P_JpPaint",
+    "P_JpFoliage"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "maple_orange_a",
+   "category": "tree",
+   "use": "roadside",
+   "density": {
+    "per_ha": 0
+   },
+   "desc": "楓樹",
+   "size": [
+    8.25,
+    7.56,
+    8.27
+   ],
+   "tris": 690,
+   "materials": [
+    "P_JpPaint",
+    "P_JpFoliage",
+    "P_JpFoliageCard"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "maple_orange_b",
+   "category": "tree",
+   "use": "roadside",
+   "density": {
+    "per_ha": 0
+   },
+   "desc": "楓樹",
+   "size": [
+    7.31,
+    5.39,
+    9.49
+   ],
+   "tris": 690,
+   "materials": [
+    "P_JpPaint",
+    "P_JpFoliage",
+    "P_JpFoliageCard"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "maple_orange_far",
+   "category": "tree",
+   "use": "far",
+   "density": {
+    "per_ha": 0
+   },
+   "desc": "楓樹",
+   "size": [
+    6.35,
+    4.43,
+    6.99
+   ],
+   "tris": 224,
+   "materials": [
+    "P_JpPaint",
+    "P_JpFoliage"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "maple_gold_a",
+   "category": "tree",
+   "use": "roadside",
+   "density": {
+    "per_ha": 0
+   },
+   "desc": "楓樹",
+   "size": [
+    8.75,
+    6.59,
+    7.8
+   ],
+   "tris": 690,
+   "materials": [
+    "P_JpPaint",
+    "P_JpFoliage",
+    "P_JpFoliageCard"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "maple_gold_b",
+   "category": "tree",
+   "use": "roadside",
+   "density": {
+    "per_ha": 0
+   },
+   "desc": "楓樹",
+   "size": [
+    7.57,
+    5.54,
+    9.35
+   ],
+   "tris": 688,
+   "materials": [
+    "P_JpPaint",
+    "P_JpFoliage",
+    "P_JpFoliageCard"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "maple_gold_far",
+   "category": "tree",
+   "use": "far",
+   "density": {
+    "per_ha": 0
+   },
+   "desc": "楓樹",
+   "size": [
+    6.76,
+    4.55,
+    6.88
+   ],
+   "tris": 224,
+   "materials": [
+    "P_JpPaint",
+    "P_JpFoliage"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "maple_trunk_a",
+   "category": "tree",
+   "use": "roadside",
+   "density": {
+    "per_ha": 0
+   },
+   "desc": "楓樹",
+   "size": [
+    10.05,
+    7.8,
+    9.45
+   ],
+   "tris": 926,
+   "materials": [
+    "P_JpPaint",
+    "P_JpFoliage",
+    "P_JpFoliageCard"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "pine_a",
+   "category": "tree",
+   "use": "roadside",
+   "density": {
+    "per_ha": 0
+   },
+   "desc": "松樹",
+   "size": [
+    5.32,
+    5.27,
+    10.29
+   ],
+   "tris": 556,
+   "materials": [
+    "P_JpPaint",
+    "P_JpFoliage"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "pine_far",
+   "category": "tree",
+   "use": "far",
+   "density": {
+    "per_ha": 0
+   },
+   "desc": "松樹",
+   "size": [
+    5.07,
+    4.64,
+    8.37
+   ],
+   "tris": 190,
+   "materials": [
+    "P_JpPaint",
+    "P_JpFoliage"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  }
+ ]
+}
