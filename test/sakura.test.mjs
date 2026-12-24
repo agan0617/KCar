@@ -3,6 +3,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { THEMES } from '../js/themes.js';
+import { fileURLToPath } from 'node:url';
+import { Track } from '../js/track.js';
+import { Kart } from '../js/kart.js';
+import { readTrackData } from '../server/load_track.mjs';
 
 const at = (p) => new URL(`../${p}`, import.meta.url);
 const json = (p) => JSON.parse(readFileSync(at(p), 'utf8'));
@@ -459,22 +463,82 @@ test('sakura_wall_text_not_blocked', () => {
 });
 
 test('sakura_slope_trees_show_trunk', () => {
-  // 從起點後 236 公尺往右看，土堤上的三棵櫻花：樹根要在地面上，從路上看得到樹幹
-  const TREES = [[261.9, -43.1], [269.4, -35.1], [276.6, -26.7]];
+  // 土堤上抬高的樹（佈置檔的 dressing.ground）全部檢查：樹根要在地面上，從路上看得到樹幹
+  const REPORTED = [[261.9, -43.1], [269.4, -35.1], [276.6, -26.7]]; // 回報的那幾棵，不在佈置檔裡也要檢查
+  const lifted = layout.dressing.ground || [], TREES = [...lifted, ...REPORTED.filter(([x, z]) => !lifted.some((p) => Math.hypot(p[0] - x, p[1] - z) < 0.5))];
   const ground = worldObjects((m) => /^(Terrain|Verge)$/.test(m.name)).flatMap((o) => o.tris);
-  const trees = worldObjects((m) => /^sakura_sakura_[abc]$/.test(m.name));
+  const trees = worldObjects((m) => /^sakura_/.test(m.name));
   assert.ok(ground.length > 1000 && trees.length > 50, '模型裡要找得到地形與櫻花樹');
-  const i = Math.round(236 / path.step) * 3, eye = [path.pts[i], path.pts[i + 1] + 2.4, path.pts[i + 2]];
-  const bad = [];
+  const n = path.pts.length / 3, bad = lifted.length >= 10 ? [] : [`佈置檔只抬了 ${lifted.length} 棵，土堤上半埋的有 10 棵`];
   for (const [x, z] of TREES) {
     const t = trees.find((o) => Math.hypot(o.pos[0] - x, o.pos[2] - z) < 0.5);
     assert.ok(t, `(${x}, ${z}) 這棵樹不見了，位置不能動`);
     // 樹根那一圈（半徑 0.35 公尺）最低的地面比樹根高多少：坡很陡，只看正中央會差到一公尺
     const floor = [[0, 0], [0.35, 0], [-0.35, 0], [0, 0.35], [0, -0.35]].map(([a, b]) => 200 - Math.min(...ground.map((g) => hit([t.pos[0] + a, 200, t.pos[2] + b], [0, -1, 0], g))));
-    const deep = Math.min(...floor) - t.pos[1];
-    const trunk = [t.pos[0], t.pos[1] + 1.4, t.pos[2]], v = sub(trunk, eye);
-    const hidden = ground.some((g) => hit(eye, v, g) < 1 - 0.5 / Math.hypot(...v));
-    if (deep > 0.3 || deep < -0.1 || hidden) bad.push(`(${x}, ${z}) 樹根在地面下 ${deep.toFixed(1)} 公尺${hidden ? '、樹幹被土堤遮住' : ''}`);
+    const deep = Math.min(...floor) - t.pos[1], trunk = [t.pos[0], t.pos[1] + 1.4, t.pos[2]];
+    let shown = false; // 100 公尺內的路上，至少有一個位置看得到樹幹
+    for (let i = 0; i < n && !shown; i += 4) {
+      const eye = [path.pts[i * 3], path.pts[i * 3 + 1] + 2.4, path.pts[i * 3 + 2]], v = sub(trunk, eye);
+      shown = Math.hypot(...v) < 100 && !ground.some((g) => hit(eye, v, g) < 1 - 0.5 / Math.hypot(...v));
+    }
+    if (deep > 0.3 || deep < -0.1 || !shown) bad.push(`(${x}, ${z}) 樹根在地面下 ${deep.toFixed(1)} 公尺${shown ? '' : '、樹幹被土堤遮住'}`);
   }
   assert.deepEqual(bad, [], `tree half buried：${bad.join('；')}`);
+});
+
+test('sakura_no_invisible_wall', () => {
+  // 所見即所得：車撞得到的牆，旁邊一定要看得到圍欄、護牆或物件。用遊戲的物理從整圈往兩側開，記下撞到的每一段
+  const track = new Track(readTrackData(fileURLToPath(new URL('..', import.meta.url)), 'sakura')), col = track.col, W = col.walls;
+  const touched = new Map(), orig = col.eachWallHit;
+  col.eachWallHit = function (x, z, y, r, fn) {
+    return orig.call(this, x, z, y, r, (nx, nz, depth) => {
+      const px = x - nx * (r - depth), pz = z - nz * (r - depth); // 車碰到牆的那一點
+      touched.set(`${px.toFixed(0)},${pz.toFixed(0)}`, [px, y, pz]);
+      fn(nx, nz, depth);
+    });
+  };
+  const inp = { steer: 0, throttle: 1, braking: false, pressed: () => false, held: () => false, released: () => false };
+  for (let s = 0; s < track.length; s += 5) {
+    for (const side of [-1, 1]) {
+      for (const [turn, spd] of [[0.35, 32], [0.8, 25], [1.4, 25], [2.3, 20]]) {
+        const k = new Kart(track);
+        k.place(s, side * 3);
+        k.h -= side * turn; // 車頭往路外轉
+        k.phi = k.h;
+        k.spd = spd;
+        k.vx = Math.sin(k.h) * spd;
+        k.vz = Math.cos(k.h) * spd;
+        for (let i = 0; i < 360; i++) k.step(1 / 120, inp, true);
+      }
+    }
+  }
+  assert.ok(W.length > 1000 && touched.size > 1000, `整圈只碰到 ${touched.size} 處牆`);
+  // 看得到的直立東西：地面、路面、貼地陰影、水以外的全部三角形，按 2 公尺格子放
+  const CELL2 = 2, grid = new Map();
+  for (const o of worldObjects((m) => !/^(Terrain|Verge|Road|Curb|Shortcut|StartLine|Boost|Water|ContactShade|Mountain)/.test(m.name))) {
+    for (const t of o.tris) {
+      const n = Math.max(1, Math.ceil(Math.max(...[0, 1, 2].map((k) => Math.hypot(t[k][0] - t[(k + 1) % 3][0], t[k][2] - t[(k + 1) % 3][2]))) / 1));
+      for (let a = 0; a <= n; a++) for (let b = 0; a + b <= n; b++) {
+        const p = [0, 1, 2].map((k) => t[0][k] + ((t[1][k] - t[0][k]) * a + (t[2][k] - t[0][k]) * b) / n), key = `${Math.floor(p[0] / CELL2)},${Math.floor(p[2] / CELL2)}`;
+        (grid.get(key) || grid.set(key, []).get(key)).push(p);
+      }
+    }
+  }
+  // 已知例外：立體交叉下方的陡坡有兩段邊界本來就沒畫圍欄（另列一個 bug 處理），離這兩條線 1 公尺內的先不算
+  const KNOWN = [[[268.1, -55.8], [267.5, -51.6]], [[286.4, -75.9], [304.1, -77.1]]];
+  const known = (x, z) => KNOWN.some(([[ax, az], [bx, bz]]) => {
+    const dx = bx - ax, dz = bz - az, u = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)));
+    return Math.hypot(x - ax - dx * u, z - az - dz * u) < 1;
+  });
+  // 碰到的那一點 1.5 公尺內要有東西
+  const bad = [];
+  for (const [x, y, z] of touched.values()) {
+    if (known(x, z)) continue;
+    let ok = false;
+    for (let a = -1; a <= 1 && !ok; a++) for (let b = -1; b <= 1 && !ok; b++) {
+      ok = (grid.get(`${Math.floor(x / CELL2) + a},${Math.floor(z / CELL2) + b}`) || []).some((p) => Math.hypot(p[0] - x, p[2] - z) < 1.5 && Math.abs(p[1] - y) < 3);
+    }
+    if (!ok) { const l = locate(x, z); bad.push(`${sideName(l.side)}側 ${Math.round(l.s)} 公尺（${x.toFixed(0)}, ${z.toFixed(0)}）`); }
+  }
+  assert.deepEqual(bad, [], `invisible wall：${bad.join('、')}`);
 });
