@@ -81,6 +81,18 @@ def village():
             row(1, 2608, 2984, 17, 18.5, 'palm_c', 'palm_a', 'palm_b')]
 
 
+# 最後一個彎右側，輪胎牆（有碰撞、不能搬）擋住的七個詞改素面，才不會露出「F COA」「GP」這種殘字（Ken 2026-12-24 選 2A，US-040）；
+# 頭尾對齊字與字的分隔，深藍、米白相間（跟捷徑兩旁沒有字的護牆同色），分成七格，兩頭都是深藍
+PLAIN = ['#1b4f8f', '#f6f1e4', '#123a6b']
+TYRE_BLANK, TYRE_PANELS = (2918.845, 2947.639), 7
+
+
+def tyre_blank():
+    a, b = TYRE_BLANK
+    e = [round(a + (b - a) * k / TYRE_PANELS, 3) for k in range(TYRE_PANELS + 1)]
+    return [{'side': 1, 'from': e[k], 'to': e[k + 1], 'color': PLAIN[k % 2]} for k in range(TYRE_PANELS)]
+
+
 # 精細佈置（格式見 tools/blender/TRACK_V2.md 的 dressing）。只換畫面，路線與碰撞不變
 DRESSING = {
     'note': '港口起跑直線到第一個彎、東岸公路、燈塔到三連髮夾的佈置，整條的懸崖與海（US-036、US-037、US-038）',
@@ -98,8 +110,8 @@ DRESSING = {
               {'to': 2990, 'tex': 'wall', 'cap': '#123a6b', 'cuts': WALL_CUTS, 'plain': 0.0165, 'arc': True},
               {'tex': 'wall', 'cap': '#123a6b', 'cuts': WALL_CUTS, 'plain': 0.0165}],
     # 棧橋的土堤蓋住左側 80～88 公尺的護牆（地形有碰撞、不能動）：這兩個詞留素面，才不會只露出半個字
-    'walls_blank': [{'side': -1, 'from': 78.43, 'to': 88.60}],
-    'wall_plain': ['#1b4f8f', '#f6f1e4', '#123a6b'],  # 捷徑巷弄兩旁沒有字的護牆：深藍、白相間
+    'walls_blank': [{'side': -1, 'from': 78.43, 'to': 88.60}, *tyre_blank()],
+    'wall_plain': PLAIN,  # 捷徑巷弄兩旁沒有字的護牆：深藍、白相間
     'fence': {'rail': '#123a6b', 'plank': '#f6f1e4', 'post': '#c08a55'},
     'cut': [{'side': -1, 'from': -40, 'to': 285, 'off': 13}, {'side': 1, 'from': -40, 'to': 285, 'off': 13},
             {'side': -1, 'from': 2596, 'to': 3050, 'off': 17}, {'side': 1, 'from': 2600, 'to': 3050, 'off': 17}],  # 漁村：讓位給小屋
