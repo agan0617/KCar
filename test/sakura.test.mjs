@@ -339,3 +339,142 @@ test('sakura_file_under_8_million_bytes_and_tri_budget', () => {
   const others = readdirSync(at('assets/')).filter((f) => f.endsWith('.glb') && !/^(sakura|kart|testbed)/.test(f)).map((f) => loadGlb(`assets/${f}`).total);
   assert.ok(glb.total <= Math.max(...others) * 1.3, `總面數 ${glb.total}，上限 ${Math.max(...others) * 1.3}`);
 });
+
+// ---- 整圈護牆的字不能被木圍欄或路邊佈置擋住、陡坡上的樹要看得到樹幹（BUG-011）
+const sub = (a, b) => a.map((v, k) => v - b[k]), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+/** 從 o 沿 d 射出，碰到三角形的位置（d 的倍數）；沒碰到回 Infinity。整圈要算上億次，拆成純數字、不產生陣列 */
+function hit([ox, oy, oz], [dx, dy, dz], [[ax, ay, az], [bx, by, bz], [cx, cy, cz]]) {
+  const ex = bx - ax, ey = by - ay, ez = bz - az, fx = cx - ax, fy = cy - ay, fz = cz - az;
+  const hx = dy * fz - dz * fy, hy = dz * fx - dx * fz, hz = dx * fy - dy * fx, a = ex * hx + ey * hy + ez * hz;
+  if (Math.abs(a) < 1e-9) return Infinity;
+  const sx = ox - ax, sy = oy - ay, sz = oz - az, u = (sx * hx + sy * hy + sz * hz) / a;
+  if (u < 0 || u > 1) return Infinity;
+  const qx = sy * ez - sz * ey, qy = sz * ex - sx * ez, qz = sx * ey - sy * ex, v = (dx * qx + dy * qy + dz * qz) / a;
+  const r = (fx * qx + fy * qy + fz * qz) / a;
+  return v < 0 || u + v > 1 || r <= 0 ? Infinity : r;
+}
+/** 從 eye 往外看，把三角形按水平方位分成 180 格；回傳「這個方向可能碰到的三角形」 */
+function byBearing(tris, eye) {
+  const N = 180, bins = Array.from({ length: N }, () => []), at = (p) => ((Math.atan2(p[2] - eye[2], p[0] - eye[0]) / Math.PI + 1) * N) / 2;
+  for (const t of tris) {
+    const a = at(t[0]), rel = t.map((p) => { const d = at(p) - a; return d > N / 2 ? d - N : d < -N / 2 ? d + N : d; }), lo = Math.min(...rel), hi = Math.max(...rel);
+    if (hi - lo >= N / 2) bins.forEach((b) => b.push(t)); // 跨過頭頂的，每個方向都算
+    else for (let k = Math.floor(a + lo - 0.01); k <= Math.floor(a + hi + 0.01); k++) bins[(k + N) % N].push(t);
+  }
+  return (p) => bins[Math.floor(at(p)) % N];
+}
+/** 每個擺出來的物件（instancing、旋轉、縮放都展開）：{name, pos, r（離 pos 最遠的點）, tris（世界座標三角形，用到才算）} */
+function worldObjects(want) {
+  const out = [];
+  for (const nd of glb.g.nodes) {
+    if (nd.mesh === undefined) continue;
+    const m = glb.g.meshes[nd.mesh];
+    if (!want(m)) continue;
+    const parts = m.primitives.map((q) => ({ mat: glb.mat(q).name, V: glb.read(q.attributes.POSITION), I: glb.read(q.indices).map((i) => i[0]) }));
+    const at = nd.extensions?.EXT_mesh_gpu_instancing?.attributes, T = at ? glb.read(at.TRANSLATION) : [[0, 0, 0]];
+    const R = at?.ROTATION !== undefined ? glb.read(at.ROTATION) : T.map(() => [0, 0, 0, 1]), S = at?.SCALE !== undefined ? glb.read(at.SCALE) : T.map(() => [1, 1, 1]);
+    const turn = (p, [x, y, z, w]) => { const c = cross([x, y, z], p).map((v) => 2 * v), e = cross([x, y, z], c); return p.map((v, k) => v + w * c[k] + e[k]); };
+    const place = (p, t, r, s) => turn(p.map((v, k) => v * s[k]), r).map((v, k) => v + t[k]);
+    const nt = nd.translation || [0, 0, 0], nr = nd.rotation || [0, 0, 0, 1], ns = nd.scale || [1, 1, 1];
+    const far = parts.reduce((b, { V }) => V.reduce((q, p) => Math.max(q, Math.hypot(...p)), b), 0) * Math.max(...ns.map(Math.abs));
+    T.forEach((t, i) => {
+      let tris;
+      out.push({
+        name: m.name.replace(/^(sakura|common)_/, ''), pos: place(t, nt, nr, ns), r: far * Math.max(...S[i]),
+        get tris() {
+          return tris ||= parts.flatMap(({ mat, V, I }) => {
+            const P = V.map((p) => place(place(p, t, R[i], S[i]), nt, nr, ns)), list = [];
+            for (let k = 0; k < I.length; k += 3) list.push(Object.assign([P[I[k]], P[I[k + 1]], P[I[k + 2]]], { mat }));
+            return list;
+          });
+        },
+      });
+    });
+  }
+  return out;
+}
+
+test('sakura_wall_text_not_blocked', () => {
+  const mats = (m) => m.primitives.map((q) => glb.mat(q).name);
+  const d = layout.dressing, kinds = new Set([...d.items, ...(d.rows || []), ...(d.late || [])].flatMap((r) => r.kind));
+  const isDressing = (m) => kinds.has(m.name.replace(/^(sakura|common)_/, ''));
+  const wall = [], text = [];
+  for (const o of worldObjects((m) => mats(m).some((n) => /^WallBanner/.test(n)))) {
+    for (const t of o.tris) {
+      wall.push(t);
+      if (!/Cap/.test(t.mat)) text.push(t);
+    }
+  }
+  // 遮擋物：木圍欄（貼在同一面上也算）與 layout 指定的路邊佈置
+  const wood = worldObjects((m) => mats(m).includes('Fence')).flatMap((o) => o.tris);
+  const deco = worldObjects(isDressing);
+  assert.ok(wood.length > 1000 && text.length > 100 && deco.length > 100, '模型裡要找得到木圍欄、護牆字樣與路邊佈置');
+  const memo = new Map(), locateText = (p) => { const k = `${p[0].toFixed(0)},${p[2].toFixed(0)}`; return memo.get(k) || memo.set(k, locate(p[0], p[2])).get(k); };
+  const spots = text.flatMap((t) => { // 每個三角形撒 10 點
+    const n = cross(sub(t[1], t[0]), sub(t[2], t[0])), out = [];
+    for (let i = 0; i < 4; i++) {
+      for (let j = 0; j < 4 - i; j++) {
+        const a = (i + 0.33) / 4, b = (j + 0.33) / 4;
+        out.push({ n, p: t[0].map((v, k) => v * (1 - a - b) + t[1][k] * a + t[2][k] * b) });
+      }
+    }
+    return out;
+  });
+  // 沿整圈每 8 公尺站在路中間、追車鏡頭的高度往前看 60 公尺。木圍欄怎麼看都不能蓋到字；
+  // 路邊佈置只管正要開過去的那一段（隔著場地看到對面的牆，中間有樹是正常的前後景），
+  // 同一個位置看過去，每 6 公尺護牆的字最多遮一半（鳥居柱、旗桿這種細的掃過去還讀得到）
+  const N = path.pts.length / 3, P = (i) => path.pts.slice((i % N) * 3, (i % N) * 3 + 3), REACH = 60, blocked = new Map(), views = new Map();
+  let seen = 0;
+  for (let i = 0; i < N; i += 4) {
+    const c = P(i), fwd = sub(P(i + 1), c), eye = [c[0], c[1] + 2.4, c[2]];
+    const near = (list) => list.filter((t) => Math.hypot(t[0][0] - c[0], t[0][2] - c[2]) < REACH + 12);
+    const wood1 = byBearing(near(wood), eye), wall1 = byBearing(near(wall), eye);
+    const deco1 = deco.filter((o) => Math.hypot(o.pos[0] - c[0], o.pos[2] - c[2]) < REACH + o.r).map((o) => ({ o, w: sub(o.pos, eye), r2: o.r * o.r, near: null }));
+    for (const { p, n } of spots) {
+      if (Math.abs(p[0] - eye[0]) > REACH || Math.abs(p[2] - eye[2]) > REACH) continue;
+      const v = sub(p, eye), L2 = dot(v, v), len = Math.sqrt(L2);
+      if (len > REACH || dot(v, fwd) <= 0 || dot(n, v) >= 0) continue;
+      seen++;
+      let by = wood1(p).some((t) => hit(eye, v, t) < 1 + 0.05 / len) ? '木圍欄' : null;
+      const l = locateText(p), ahead = (l.s - i * path.step + 2 * path.length) % path.length < REACH + 12;
+      for (const q of by || !ahead ? [] : deco1) { // 先看視線有沒有穿過包住它的球，再逐面算
+        const { o, w, r2 } = q, u = Math.max(0, Math.min(1, dot(w, v) / L2)), x = w[0] - v[0] * u, y = w[1] - v[1] * u, z = w[2] - v[2] * u;
+        if (x * x + y * y + z * z < r2 && (q.near ||= byBearing(o.tris, eye))(p).some((t) => hit(eye, v, t) < 1 - 0.05 / len)) { by = o.name; break; }
+      }
+      if (wall1(p).some((t) => hit(eye, v, t) < 1 - 0.05 / len)) continue; // 本來就被護牆自己遮住的不算
+      if (by !== '木圍欄') {
+        const k = `${i}:${l.side}:${Math.round(l.s / 6)}`, w = views.get(k) || views.set(k, { all: 0, hid: 0, by: new Set(), at: `從 ${Math.round(i * path.step)} 公尺看${sideName(l.side)}側 ${Math.round(l.s)} 公尺` }).get(k);
+        w.all++;
+        if (by) { w.hid++; w.by.add(by); }
+        continue;
+      }
+      const key = `${sideName(l.side)}側 ${Math.round(l.s)} 公尺被${by}`;
+      blocked.set(key, (blocked.get(key) || 0) + 1);
+    }
+  }
+  assert.ok(seen > 1000, `整圈只看到 ${seen} 點字樣`);
+  for (const w of views.values()) if (w.all >= 6 && w.hid > w.all / 2) blocked.set(`${w.at}被${[...w.by].join('與')}`, `${w.hid}/${w.all}`);
+  assert.equal(blocked.size, 0, `wall text covered：${[...blocked].map(([k, v]) => `${k}（${v} 點）`).join('、')}`);
+});
+
+test('sakura_slope_trees_show_trunk', () => {
+  // 從起點後 236 公尺往右看，土堤上的三棵櫻花：樹根要在地面上，從路上看得到樹幹
+  const TREES = [[261.9, -43.1], [269.4, -35.1], [276.6, -26.7]];
+  const ground = worldObjects((m) => /^(Terrain|Verge)$/.test(m.name)).flatMap((o) => o.tris);
+  const trees = worldObjects((m) => /^sakura_sakura_[abc]$/.test(m.name));
+  assert.ok(ground.length > 1000 && trees.length > 50, '模型裡要找得到地形與櫻花樹');
+  const i = Math.round(236 / path.step) * 3, eye = [path.pts[i], path.pts[i + 1] + 2.4, path.pts[i + 2]];
+  const bad = [];
+  for (const [x, z] of TREES) {
+    const t = trees.find((o) => Math.hypot(o.pos[0] - x, o.pos[2] - z) < 0.5);
+    assert.ok(t, `(${x}, ${z}) 這棵樹不見了，位置不能動`);
+    // 樹根那一圈（半徑 0.35 公尺）最低的地面比樹根高多少：坡很陡，只看正中央會差到一公尺
+    const floor = [[0, 0], [0.35, 0], [-0.35, 0], [0, 0.35], [0, -0.35]].map(([a, b]) => 200 - Math.min(...ground.map((g) => hit([t.pos[0] + a, 200, t.pos[2] + b], [0, -1, 0], g))));
+    const deep = Math.min(...floor) - t.pos[1];
+    const trunk = [t.pos[0], t.pos[1] + 1.4, t.pos[2]], v = sub(trunk, eye);
+    const hidden = ground.some((g) => hit(eye, v, g) < 1 - 0.5 / Math.hypot(...v));
+    if (deep > 0.3 || deep < -0.1 || hidden) bad.push(`(${x}, ${z}) 樹根在地面下 ${deep.toFixed(1)} 公尺${hidden ? '、樹幹被土堤遮住' : ''}`);
+  }
+  assert.deepEqual(bad, [], `tree half buried：${bad.join('；')}`);
+});
