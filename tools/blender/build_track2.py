@@ -1529,17 +1529,43 @@ for k, hz in enumerate(HAZ):
             ib, ic = ic, ib
         hb.tri(ia, ib, ic, m, smooth=False, surf=SURF['hazard'])
     hb.build()
+DRY = [tuple(float(v) for v in r) for r in LAYOUT.get('dry', [])]  # 陸地上比海面低的窪地 [x0, z0, x1, z1]：海面（畫面與碰撞）挖掉這幾塊
+
+
+def sea_cells(x0, z0, x1, z1):
+    """海面切成方格、丟掉 DRY。整排整列對齊著切，相鄰的格子共用頂點，不會有細縫。"""
+    xs = sorted({x0, x1} | {v for r in DRY for v in (r[0], r[2])})
+    zs = sorted({z0, z1} | {v for r in DRY for v in (r[1], r[3])})
+    for xa, xb in zip(xs, xs[1:]):
+        for za, zb in zip(zs, zs[1:]):
+            mx, mz = (xa + xb) / 2, (za + zb) / 2
+            if not any(r[0] < mx < r[2] and r[1] < mz < r[3] for r in DRY):
+                yield xa, za, xb, zb
+
+
 if TH['terrain'] in ('sea', 'quay'):
+    for r in DRY:  # 四邊都要在高過海面的地上，不然海面會看到破口
+        edge = [(r[0] + (r[2] - r[0]) * t / 100, z) for t in range(101) for z in (r[1], r[3])] + [(x, r[1] + (r[3] - r[1]) * t / 100) for t in range(101) for x in (r[0], r[2])]
+        low = [(round(x), round(z)) for x, z in edge if tinfo(x, z)[0] < WATER_Y]
+        if low:
+            raise SystemExit(f'dry {r} 的邊有 {len(low)} 點低於海面：{low[:5]}')
     sea = MB('Sea')
     E = 3000
-    q = [sea.add(p) for p in ((cx - E, WATER_Y, cz - E), (cx + E, WATER_Y, cz - E), (cx + E, WATER_Y, cz + E), (cx - E, WATER_Y, cz + E))]
-    sea.face((q[0], q[3], q[2], q[1]), HZ_MAT['water']())
+    sv = {}
+    for xa, za, xb, zb in sea_cells(cx - E, cz - E, cx + E, cz + E):
+        q = []
+        for p in ((xa, za), (xb, za), (xb, zb), (xa, zb)):
+            if p not in sv:
+                sv[p] = sea.add((p[0], WATER_Y, p[1]))
+            q.append(sv[p])
+        sea.face((q[0], q[3], q[2], q[1]), HZ_MAT['water']())
     sea.build()
     x0, x1 = minx + MARGIN - 80, maxx - MARGIN + 80
     z0, z1 = minz + MARGIN - 80, maxz - MARGIN + 80
-    a, b, c, d = (x0, WATER_Y, z0), (x0, WATER_Y, z1), (x1, WATER_Y, z1), (x1, WATER_Y, z0)
-    col_tri(a, b, c, SURF['hazard'])
-    col_tri(a, c, d, SURF['hazard'])
+    for xa, za, xb, zb in sea_cells(x0, z0, x1, z1):
+        a, b, c, d = (xa, WATER_Y, za), (xa, WATER_Y, zb), (xb, WATER_Y, zb), (xb, WATER_Y, za)
+        col_tri(a, b, c, SURF['hazard'])
+        col_tri(a, c, d, SURF['hazard'])
 
 # ================================================================ 加速帶
 boost = MB('Boost', uv=True)

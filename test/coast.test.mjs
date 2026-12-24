@@ -2,7 +2,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { Collision, SURF } from '../js/collision.js';
+import { Kart } from '../js/kart.js';
 import { THEMES } from '../js/themes.js';
+import { Track } from '../js/track.js';
+import { readTrackData } from '../server/load_track.mjs';
 
 const at = (p) => new URL(`../${p}`, import.meta.url);
 const json = (p) => JSON.parse(readFileSync(at(p), 'utf8'));
@@ -741,4 +746,93 @@ test('coast3_whole_track_budget', () => {
   for (const k of ['cottage_a', 'fishrack_a', 'boat_fish_a', 'arch_flags_a']) assert.ok(glb.placed.some((o) => kindOf(o.mesh) === k), `少了 ${k}`);
   assert.ok(glb.total <= 1_500_000, `總面數 ${glb.total}，上限 1,500,000`);
   assert.ok(glb.bytes <= 8_000_000, `coast.glb ${glb.bytes} bytes，上限 8,000,000`);
+});
+
+// ---- 海水不能蓋在路上（BUG-016）：第一個彎右側、終點前最後一個彎左側的路面往內傾，最低處比海面低
+const newTrack = () => new Track(readTrackData(fileURLToPath(at('.')), 'coast'));
+const LOW_BENDS = [{ from: 120, to: 240, side: 1 }, { from: 2900, to: 3000, side: -1 }]; // side：右 1、左 -1
+const across = (tr, s, d) => { const p = tr.pointAt(s); return [p.x - p.tz * d, p.z + p.tx * d, p.y]; }; // 沿線 s、橫向 d（右正）
+/** 從路中間往 side 那一側，走多遠碰到護牆（沒有護牆就看到 18 公尺） */
+function wallDist(tr, s, side) {
+  for (let d = 5; d < 18; d += 0.1) {
+    const [x, z, y] = across(tr, s, d * side);
+    let hitWall = false;
+    tr.col.eachWallHit(x, z, y + 0.3, 0.1, () => { hitWall = true; });
+    if (hitWall) return d;
+  }
+  return 18;
+}
+
+test('coast_road_surface_not_hazard', () => {
+  const tr = newTrack(), bad = [], g = {};
+  for (let s = 0; s < tr.length; s += 2) {
+    const i = tr.pointAt(s).i, w = tr.hw[i] + tr.curb;
+    if ([-2, -1, 0, 1, 2].some((k) => tr.gap[(i + k + tr.n) % tr.n])) continue; // 跳台缺口
+    for (let d = -w; d <= w; d += 0.2) {
+      const [x, z, y] = across(tr, s, d), q = tr.col.ground(x, z, y + 3, g);
+      if (!q || q.surf === SURF.HAZARD) { bad.push(`${s} 公尺${sideName(d)}側 ${Math.abs(d).toFixed(1)}`); break; }
+    }
+  }
+  assert.equal(bad.length, 0, `柏油或路緣被當成危險區 ${bad.length} 處：${bad.slice(0, 8).join('、')}`);
+});
+
+test('coast_low_bends_no_sea_over_road', () => {
+  const tr = newTrack(), pos = [], kind = [];
+  for (const o of worldObjects((m) => /^(Sea|Road|Curbs|Verge|Terrain)$/.test(m.name))) {
+    for (const t of o.tris) { pos.push(...t.flat()); kind.push(o.name === 'Sea' ? SURF.HAZARD : SURF.ROAD); }
+  }
+  const b64 = (a) => Buffer.from(a.buffer).toString('base64');
+  const seen = new Collision({ tris: b64(Float32Array.from(pos)), surf: b64(Uint8Array.from(kind)) }), bad = [], g = {};
+  for (const { from, to, side } of LOW_BENDS) {
+    for (let s = from; s <= to; s += 2) {
+      const end = wallDist(tr, s, side);
+      for (let d = 0; d < end; d += 0.25) {
+        const [x, z, y] = across(tr, s, d * side), q = seen.ground(x, z, y + 3, g);
+        assert.ok(q, `${s} 公尺 ${d} 公尺處沒有地面`);
+        if (q.surf === SURF.HAZARD) { bad.push(`${s} 公尺${sideName(side)}側 ${d}`); break; }
+      }
+    }
+  }
+  assert.equal(bad.length, 0, `海水蓋在路面、路緣或路肩上 ${bad.length} 處：${bad.slice(0, 8).join('、')}`);
+});
+
+test('coast_low_bends_inside_line_no_respawn', () => {
+  const tr = newTrack(), bad = [];
+  for (const { from, to, side } of LOW_BENDS) for (const v of [8, 14]) for (const off of [-1, 0.5, 1.5]) { // off：離柏油邊多遠（路緣寬 1 公尺，1.5 已壓到路肩）
+    const k = new Kart(tr), inp = { steer: 0, throttle: 0, braking: false, driftHeld: false, pressed: () => false };
+    k.place(from, side * (tr.hw[tr.pointAt(from).i] + off));
+    let t = 0;
+    for (; k.lastS < to && t < 60; t += 1 / 120) {
+      const s = k.lastS + 5, [x, z] = across(tr, s, side * (tr.hw[tr.pointAt(s).i] + off));
+      const e = Math.atan2(x - k.x, z - k.z) - k.phi, turn = Math.atan2(Math.sin(e), Math.cos(e));
+      inp.steer = turn > 0.02 ? -1 : turn < -0.02 ? 1 : 0;
+      inp.throttle = k.spd < v ? 1 : 0;
+      k.step(1 / 120, inp, true);
+      if (k.events.some((q) => q.type === 'fall')) break;
+      k.events.length = 0;
+    }
+    if (k.events.length) bad.push(`${v} m/s 離柏油邊 ${off} 公尺：${k.lastS.toFixed(0)} 公尺處被送回`);
+    else assert.ok(k.lastS >= to, `${v} m/s 離柏油邊 ${off} 公尺：停在 ${k.lastS.toFixed(0)} 公尺，沒開完`);
+  }
+  assert.equal(bad.length, 0, `壓內側開過去被送回 ${bad.length} 次：${bad.join('、')}`);
+});
+
+test('coast_real_sea_still_hazard', () => {
+  const tr = newTrack(), { tris: T, surf } = tr.col, sea = [], g = {};
+  for (let t = 0; t < surf.length; t++) if (surf[t] === SURF.HAZARD && [1, 4, 7].every((k) => Math.abs(T[t * 9 + k] - SEA) < 1e-4)) sea.push(t);
+  const xs = sea.flatMap((t) => [T[t * 9], T[t * 9 + 3], T[t * 9 + 6]]), zs = sea.flatMap((t) => [T[t * 9 + 2], T[t * 9 + 5], T[t * 9 + 8]]);
+  const near = LOW_BENDS.flatMap(({ from, to }) => Array.from({ length: (to - from) / 5 + 1 }, (_, i) => across(tr, from + i * 5, 0)));
+  let wet = 0;
+  const dry = [];
+  for (let x = Math.min(...xs) + 1; x < Math.max(...xs); x += 6) for (let z = Math.min(...zs) + 1; z < Math.max(...zs); z += 6) {
+    if (near.some((p) => Math.hypot(p[0] - x, p[1] - z) < 45)) continue; // 兩個彎附近另外驗
+    const q = tr.col.ground(x, z, SEA + 0.001, g);
+    if (q?.surf === SURF.HAZARD) wet++; else dry.push([x, z]);
+  }
+  assert.ok(wet > 5000, `海面取樣只有 ${wet} 點`);
+  assert.equal(dry.length, 0, `海面破洞 ${dry.length} 點：${dry.slice(0, 5).join(' / ')}`);
+  for (let i = 0; i < tr.n; i++) { // 跳台缺口正中間
+    if (!tr.gap[i] || !tr.gap[(i + 1) % tr.n] || !tr.gap[(i - 1 + tr.n) % tr.n]) continue;
+    assert.equal(tr.col.ground(tr.x[i], tr.z[i], tr.y[i] + 3, g)?.surf, SURF.HAZARD, `缺口 ${(i * tr.step).toFixed(0)} 公尺處要會送回`);
+  }
 });

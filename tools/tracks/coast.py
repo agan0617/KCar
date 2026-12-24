@@ -232,6 +232,11 @@ c.shortcut('v_out', 'to_start', via=[c.pos('final', 0.5, d=-30)], w=3.5, surf='d
 # ---- 地標
 c.prop('lighthouse', 'light', 0.5, d=-30)
 c.extra['dressing'] = DRESSING
+# ---- 海面要挖掉的低窪地：兩個彎的路面往內傾，最低處比海面還低。四邊都要落在高過海面的地上（build_track2.py 會檢查）
+c.extra['dry'] = [
+    [123, 5, 194, 27],      # 第一個彎右側
+    [-138, -43, -107, -6],  # 終點前最後一個彎左側
+]
 c.write()
 print(c.sketch())
 c.report_tags()
