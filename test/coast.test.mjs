@@ -367,6 +367,234 @@ test('coast_within_budget_with_light_far_palms', () => {
   const far = glb.placed.filter((o) => /(^|_)palm_/.test(o.mesh.name)).map((o) => ({ o, d: Math.min(...roads.map(([x, z]) => Math.hypot(o.pos[0] - x, o.pos[2] - z))) })).filter(({ d }) => d > 62);
   assert.ok(far.length >= 10, `離路 62 公尺以外只有 ${far.length} 棵椰子樹`);
   for (const { o } of far) assert.ok(glb.tris(o.mesh) <= 300, `遠處的 ${o.mesh.name} 有 ${glb.tris(o.mesh)} 面，要用省面版`);
-  assert.ok(glb.total <= 1_350_000, `總面數 ${glb.total}，上限 1,350,000`);
+  assert.ok(glb.total <= 1_420_000, `總面數 ${glb.total}，上限 1,420,000`); // 第 2 項放寬（US-037 工作單）
+  assert.ok(glb.bytes <= 8_000_000, `coast.glb ${glb.bytes} bytes，上限 8,000,000`);
+});
+
+// ---- 第 2 項（US-037）：東岸公路、燈塔、三連髮夾（沿線 281～2,160 公尺），加第 1 項的四個小修
+const AHEAD = 5.5, EYE = 2.6; // 追車鏡頭：車後幾公尺、離路面多高
+const frameAt = (s) => { // 沿線 s 公尺：路中間、前進方向、右手方向
+  const i = Math.round(((s + path.length) % path.length) / path.step) % N, c = P(i), n = P(i + 1), l = Math.hypot(n[0] - c[0], n[2] - c[2]), f = [(n[0] - c[0]) / l, (n[2] - c[2]) / l];
+  return { i, c, f, r: [-f[1], f[0]], eye: [c[0] - f[0] * AHEAD, c[1] + EYE, c[2] - f[1] * AHEAD] };
+};
+/** 只跟沿線 a～b 這一段比的 locate()（棧橋、髮夾的其他段不會搶走） */
+function locateIn(x, z, a, b) {
+  let best = { d: Infinity };
+  for (let i = Math.floor(a / path.step); i * path.step <= b; i++) { const p = P(i), d = Math.hypot(x - p[0], z - p[2]); if (d < best.d) best = { d, i }; }
+  const { c, r } = frameAt(best.i * path.step);
+  return { s: best.i * path.step, d: best.d, side: (x - c[0]) * r[0] + (z - c[2]) * r[1] >= 0 ? 1 : -1, hw: path.hw[best.i] };
+}
+const rowKinds = (from, to) => new Set(layout.dressing.rows.filter((r) => r.from < to && r.to > from).flatMap((r) => r.kind).filter((k) => !/^palm_/.test(k)));
+/** 不是 instancing 的物件：世界座標三角形，附每個角的顏色 */
+function colored(name) {
+  const out = [];
+  for (const nd of glb.g.nodes) {
+    if (nd.mesh === undefined || glb.g.meshes[nd.mesh].name !== name) continue;
+    const t = nd.translation || [0, 0, 0], k = nd.scale || [1, 1, 1];
+    for (const q of glb.g.meshes[nd.mesh].primitives) {
+      const V = glb.read(q.attributes.POSITION).map((p) => p.map((v, a) => v * k[a] + t[a])), C = glb.read(q.attributes.COLOR_0), I = glb.read(q.indices);
+      for (let i = 0; i < I.length; i += 3) { const ids = [I[i][0], I[i + 1][0], I[i + 2][0]]; out.push(Object.assign(ids.map((j) => V[j]), { mat: glb.mat(q).name, col: ids.map((j) => C[j]) })); }
+    }
+  }
+  return out;
+}
+
+test('coast2_inland_dressing_every_40m', () => {
+  const kinds = rowKinds(290, 2160), cells = new Set();
+  for (const o of glb.placed) {
+    if (!kinds.has(kindOf(o.mesh).replace(/_skin$/, '')) && !kinds.has(kindOf(o.mesh))) continue;
+    const l = locate(o.pos[0], o.pos[2]), s = (l.s + path.length) % path.length; // locate() 過半圈的是負的
+    if (l.side > 0 && s >= 281 && s < 2160 && l.d - l.hw <= 25) cells.add(Math.floor((s - 281) / 40));
+  }
+  const empty = [];
+  for (let k = 0; 281 + k * 40 < 2160; k++) {
+    const a = 281 + k * 40, b = Math.min(2160, a + 40);
+    if (!cells.has(k) && !(a < 560 && b > 490)) empty.push(`${a}～${b}`); // 海蝕洞 490～560 不算
+  }
+  assert.equal(empty.length, 0, `靠山側 25 公尺內沒有佈置：${empty.join('、')} 公尺`);
+});
+
+test('coast2_hairpin_wall_text', () => {
+  const A = 1460, B = 2160, turns = new Map(); // 取樣 → 這一段護牆上字樣的輪數範圍（由下往上看同一點）
+  for (const o of glb.placed) {
+    for (const q of o.mesh.primitives) {
+      const m = glb.mat(q);
+      if (!/^WallBanner/.test(m.name) || /Cap/.test(m.name)) continue;
+      assert.match(glb.g.images[glb.g.textures[m.pbrMetallicRoughness.baseColorTexture.index].source].name, /coast_wall/, '字樣要用斷崖海岸自己的');
+      const V = glb.read(q.attributes.POSITION), U = glb.read(q.attributes.TEXCOORD_0), I = glb.read(q.indices).map((v) => v[0]);
+      for (let k = 0; k < I.length; k += 3) {
+        const t = [I[k], I[k + 1], I[k + 2]], c = [0, 1, 2].map((a) => (V[t[0]][a] + V[t[1]][a] + V[t[2]][a]) / 3), l = locateIn(c[0], c[2], A - 2, B + 6);
+        if (l.d > 14 || l.side < 0 || Math.abs(c[1] - P(Math.round(l.s / path.step))[1]) > 4) continue;
+        // 右側的牆：從路上看，左邊是前進方向，所以字（u）要隨著沿線公尺數變小；而且上緣的 v 比下緣大（沒有上下顛倒）
+        const { f } = frameAt(l.s), at = (j) => V[j][0] * f[0] + V[j][2] * f[1], s = [...t].sort((a, b) => at(a) - at(b)), du = U[s[2]][0] - U[s[0]][0];
+        if (at(s[2]) - at(s[0]) > 0.5) assert.ok(du < 0, `${l.s.toFixed(0)} 公尺：字左右相反`);
+        const hi = t.reduce((a, b) => (V[b][1] > V[a][1] ? b : a)), lo = t.reduce((a, b) => (V[b][1] < V[a][1] ? b : a));
+        assert.ok(U[hi][1] !== U[lo][1], `${l.s.toFixed(0)} 公尺：字樣沒有高度`);
+        const len = Math.hypot(V[s[2]][0] - V[s[0]][0], V[s[2]][2] - V[s[0]][2]);
+        const w = turns.get(l.s) || turns.set(l.s, { u: [], per: [] }).get(l.s);
+        w.u.push(...t.map((j) => U[j][0]));
+        if (Math.abs(du) > 1e-3) w.per.push(len / Math.abs(du)); // 一輪字實際多長
+      }
+    }
+  }
+  const bare = [], squeezed = [];
+  for (let i = Math.ceil(A / path.step) + 1; i * path.step < B; i++) {
+    const s = i * path.step, w = turns.get(s) || turns.get((i - 1) * path.step) || turns.get((i + 1) * path.step);
+    if (!w) bare.push(Math.round(s));
+    else if (w.per.some((v) => v < 13 || v > 19)) squeezed.push(Math.round(s));
+  }
+  assert.equal(bare.length, 0, `右側護牆沒有字樣：${bare.join('、')} 公尺`);
+  assert.equal(squeezed.length, 0, `字被擠扁或拉長：${squeezed.join('、')} 公尺`);
+  const all = [...turns.values()].flatMap((w) => w.u), ends = [Math.min(...all), Math.max(...all)];
+  for (const u of ends) assert.ok(Math.abs(u - Math.round(u)) < 0.02, `護牆頭尾的字切到一半（第 ${u.toFixed(2)} 輪）`); // 頭尾都在一輪字的接縫
+  assert.ok(ends[1] - ends[0] > 35, `只有 ${(ends[1] - ends[0]).toFixed(0)} 輪字`);
+  assert.ok(!(layout.dressing.walls_blank || []).some((w) => w.side > 0 && w.to > A && w.from < B), '這一段不能留素面');
+});
+
+test('coast2_low_dressing_on_slope', () => {
+  const open = layout.dressing.rows.filter((r) => r.side > 0 && r.from >= 281 && r.from < 1116 && r.on === 'open'), kinds = new Set(open.flatMap((r) => r.kind));
+  assert.ok(kinds.size >= 4, `草坡上的佈置至少 4 種，現在 ${kinds.size}`);
+  const col = json('assets/coast_col.json'), wb = Buffer.from(col.walls, 'base64'), walls = []; // 碰撞牆：每段六個小數（x0 z0 x1 z1 y0 y1）
+  for (let k = 0; k + 24 <= wb.length; k += 24) walls.push([0, 4, 8, 12].map((o) => wb.readFloatLE(k + o)));
+  assert.equal(wb.length % 24, 0);
+  assert.ok(walls.some(([x0, z0]) => Math.hypot(x0 - 235, z0 - 80) < 60), '碰撞牆的座標要對得上賽道');
+  let n = 0;
+  const bad = [];
+  for (const o of worldObjects((m) => kinds.has(kindOf(m)))) {
+    const l = locate(o.pos[0], o.pos[2]);
+    if (l.side < 0 || l.s < 281 || l.s > 1116) continue;
+    n++;
+    const name = `${o.name}（${l.s.toFixed(0)} 公尺、離路 ${(l.d - l.hw).toFixed(0)}）`, V = o.tris.flat(), g = V.map((p) => p[1] - groundAt(p[0], p[2]));
+    if (Math.max(...g) > 0.9 + 0.15) bad.push(`${name}高出地面 ${Math.max(...g).toFixed(2)}`);
+    const here = o.pos[1] - groundAt(o.pos[0], o.pos[2]);
+    if (Math.abs(here) > 0.15) bad.push(`${name}離地 ${here.toFixed(2)}`);
+    // 沿長邊切三段，每一段最低的地方都要貼著地，不能一頭浮空、一頭埋進去
+    const [cx, cz] = [o.pos[0], o.pos[2]], m = V.reduce((q, p) => { const x = p[0] - cx, z = p[2] - cz; return [q[0] + x * x, q[1] + x * z, q[2] + z * z]; }, [0, 0, 0]), th = 0.5 * Math.atan2(2 * m[1], m[0] - m[2]);
+    const u = V.map((p) => (p[0] - cx) * Math.cos(th) + (p[2] - cz) * Math.sin(th)), lo = Math.min(...u), wide = Math.max(...u) - lo;
+    for (let k = 0; k < 3; k++) {
+      const low = Math.min(...g.filter((_, j) => Math.min(2, Math.floor((u[j] - lo) / wide * 3)) === k));
+      if (Math.abs(low) > 0.15) bad.push(`${name}第 ${k + 1} 段離地 ${low.toFixed(2)}`);
+    }
+    const near = walls.some(([x0, z0, x1, z1]) => { const dx = x1 - x0, dz = z1 - z0, u = Math.max(0, Math.min(1, ((cx - x0) * dx + (cz - z0) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(cx - x0 - dx * u, cz - z0 - dz * u) < 0.6; });
+    if (near) bad.push(`${name}有碰撞`);
+  }
+  assert.ok(n >= 40, `草坡上只有 ${n} 件`);
+  assert.equal(bad.length, 0, bad.join('、'));
+});
+
+test('coast2_lighthouse_new_look', () => {
+  const [o, ...more] = worldObjects((m) => /lighthouse/.test(m.name));
+  assert.ok(o && !more.length, '燈塔要剛好一座');
+  assert.ok(!glb.placed.some((q) => q.mesh.name === 'beach_lighthouse_a'), '還是椰林海灘那座舊燈塔');
+  const ys = o.tris.flat().map((p) => p[1]), H = Math.max(...ys) - Math.min(...ys);
+  assert.ok(H >= 22.7, `高 ${H.toFixed(1)} 公尺，換之前是 22.7`);
+  assert.ok(Math.hypot(o.pos[0] - LIGHT[0], o.pos[2] - LIGHT[2]) < 0.3 && Math.abs(Math.min(...ys) - LIGHT[1]) < 0.3, `底座搬走了：${o.pos.map((v) => v.toFixed(1))}`);
+  // 塔身從下往上收（胖瘦有變化，不是一根直筒）：以塔頂那條中心線量半徑
+  const top = o.tris.flat().filter((p) => p[1] > Math.max(...ys) - 6), cx = [0, 2].map((a) => (Math.min(...top.map((p) => p[a])) + Math.max(...top.map((p) => p[a]))) / 2);
+  const wide = (a, b) => Math.max(...o.tris.filter((t) => t.every((p) => p[1] > LIGHT[1] + a && p[1] < LIGHT[1] + b)).flat().map((p) => Math.hypot(p[0] - cx[0], p[2] - cx[1])));
+  assert.ok(wide(6, 9) > wide(12, 15) * 1.12, '塔身要往上收');
+});
+const LIGHT = [223.6, 50.4, 756.0]; // 換造型之前燈塔底座的位置（碰撞照舊，不能搬）
+
+test('coast2_sea_stacks_rock', () => {
+  const list = layout.dressing.cliff.stacks || [];
+  assert.ok(list.length >= 1, '海上要有岩柱');
+  assert.ok(!glb.placed.some((o) => /cliff_stack/.test(o.mesh.name)), '舊的岩柱還在');
+  const all = colored('SeaStack'), foam = colored('SeaStackFoam');
+  assert.ok(all.length > 500 && all.every((t) => t.mat === 'Cliff'), '岩柱要用崖壁的岩石紋理（材質 Cliff）');
+  for (const q of list) {
+    const tris = all.filter((t) => Math.hypot(t[0][0] - q.x, t[0][2] - q.z) < q.r * 1.9), at = `岩柱（${q.x}, ${q.z}）`, runs = [];
+    // 從 8 個方位水平往內打，一路往上看顏色：同一個顏色連續多高＝那一層多厚；草皮（偏綠）另外量
+    let turf = Infinity;
+    for (let k = 0; k < 8; k++) {
+      const a = (k + 0.3) * Math.PI / 4, d = [-Math.sin(a), 0, -Math.cos(a)];
+      let last = null, h0 = 0, green = 0;
+      for (let y = 3; y < q.h * 1.2; y += 0.2) {
+        const o = [q.x + Math.sin(a) * q.r * 3, SEA + y, q.z + Math.cos(a) * q.r * 3];
+        let best = Infinity, hit1 = null;
+        for (const t of tris) { const u = hit(o, d, t); if (u < best) { best = u; hit1 = t; } }
+        if (!hit1) break;
+        const c = avg(hit1.col.map((v) => v.slice(0, 3)));
+        if (c[1] > c[0] * 1.15) { green += 0.2; continue; }
+        if (last && Math.hypot(...c.map((v, i) => v - last[i])) > 0.06) { runs.push(y - h0); h0 = y; }
+        last = c;
+      }
+      turf = Math.min(turf, green);
+    }
+    const m = runs.reduce((s, v) => s + v, 0) / runs.length, sd = Math.sqrt(runs.reduce((s, v) => s + (v - m) ** 2, 0) / runs.length);
+    assert.ok(runs.length >= 16 && sd / m >= 0.3, `${at}層次太規則：厚薄變化 ${(sd / m).toFixed(2)}`);
+    assert.ok(turf >= 1.2, `${at}草皮最薄只有 ${turf.toFixed(1)} 公尺`);
+    let ring = 0; // 柱腳：12 個方位至少 10 個有浪花或落石
+    for (let k = 0; k < 12; k++) {
+      const a = (k + 0.5) * Math.PI / 6;
+      ring += foam.some((t) => t.some((p) => { const r = Math.hypot(p[0] - q.x, p[2] - q.z), b = Math.atan2(p[0] - q.x, p[2] - q.z); return r > q.r * 0.9 && r < q.r * 2 && Math.cos(b - a) > 0.95 && Math.abs(p[1] - SEA) < 0.6; }));
+    }
+    assert.ok(ring >= 10, `${at}柱腳只有 ${ring}/12 個方位有浪花`);
+  }
+});
+
+test('coast2_whale_spout_gap', () => {
+  const [w] = worldObjects((m) => kindOf(m) === 'whale_a'), V = w.tris.flat(), top = Math.max(...V.map((p) => p[1]));
+  // 起點看過去是側向（z）：每半公尺一片，量那一片有多寬
+  const slices = [];
+  for (let y = top - 0.5; y > top - 40; y -= 0.5) {
+    const z = [];
+    for (const t of w.tris) for (let k = 0; k < 3; k++) { const a = t[k], b = t[(k + 1) % 3]; if ((a[1] >= y) !== (b[1] >= y)) z.push(a[2] + (b[2] - a[2]) * (y - a[1]) / (b[1] - a[1])); }
+    slices.push({ y, lo: Math.min(...z), hi: Math.max(...z), w: Math.max(...z) - Math.min(...z) });
+  }
+  const splash = Math.max(...slices.filter((q) => q.y > top - 12).map((q) => q.w)), first = slices.findIndex((q) => q.w < 10 && q.y < top - 3);
+  assert.ok(first >= 0, '帽子跟水花之間沒有露出水柱');
+  let n = first;
+  while (n < slices.length && slices[n].w < 10) n++;
+  assert.ok((n - first) * 0.5 >= 5, `水柱只露出 ${((n - first) * 0.5).toFixed(1)} 公尺`);
+  assert.ok(slices[n + 2].w > 18, '水柱下面要接著船長帽');
+  const col = slices[first], mid = (col.lo + col.hi) / 2, wide = slices.filter((q) => q.y > col.y);
+  assert.ok(splash > 3.5 * col.w, `水花只有 ${splash.toFixed(0)} 公尺寬，水柱 ${col.w.toFixed(0)}`);
+  for (const side of [Math.min(...wide.map((q) => q.lo)) - mid, Math.max(...wide.map((q) => q.hi)) - mid]) assert.ok(Math.abs(side) > 15, `水花要往兩側散開，有一側只有 ${Math.abs(side).toFixed(0)} 公尺`);
+});
+
+/** 追車鏡頭畫面（水平約 98 度、垂直約 66 度）裡，每一格最先看到哪個三角形 */
+function viewFrom(s, W = 64, H = 36) {
+  const { eye, f, r } = frameAt(s), near = byBearing(worldObjects((m) => !/^(Sea|Water|Mountain|ContactShade)$/.test(m.name) && !/^Mountain/.test(m.name)).filter((o) => o.r > 60 || Math.hypot(o.pos[0] - eye[0], o.pos[2] - eye[2]) < 160 + o.r).flatMap((o) => o.tris.map((t) => Object.assign(t, { of: o.name }))), eye), out = [];
+  for (let a = 0; a < W; a++) for (let b = 0; b < H; b++) {
+    const x = ((a + 0.5) / W * 2 - 1) * 1.15, y = (1 - (b + 0.5) / H * 2) * 0.647 - 0.08, d = [f[0] + r[0] * x, y, f[1] + r[1] * x], p = eye.map((v, k) => v + d[k]);
+    let best = 400, t1 = null;
+    for (const t of near(p)) { const u = hit(eye, d, t); if (u < best) { best = u; t1 = t; } }
+    if (t1) out.push({ x, y, t: t1, p: eye.map((v, k) => v + d[k] * best) });
+  }
+  return { hits: out, all: W * H };
+}
+
+test('coast2_headland_rock_seen', () => {
+  // 右彎的外側（左手邊）至少一處崖邊往外凸：離路中間 35 公尺還是陸地（換之前這裡是海）
+  const bulge = [];
+  for (let s = 400; s <= 720; s += 10) {
+    if (s > 470 && s < 570) continue; // 海蝕洞的山本來就凸出去
+    const a = frameAt(s - 14), b = frameAt(s + 14), turn = a.f[0] * b.f[1] - a.f[1] * b.f[0], { c, r } = frameAt(s);
+    if (turn > 0.1 && groundAt(c[0] - r[0] * 35, c[2] - r[1] * 35) > c[1]) bulge.push(s);
+  }
+  assert.ok(bulge.length >= 1, '右彎外側的崖邊沒有外凸');
+  // 開過去的時候看得到自己這一側帶紋理的岩壁（CoastCliff、材質 Cliff，在前方 40～200 公尺、左側）
+  const share = [310, 330, 350].map((s) => {
+    const { hits, all } = viewFrom(s);
+    return hits.filter(({ t, p, x }) => { const l = x < 0 && t.of === 'CoastCliff' && t.mat === 'Cliff' && locateIn(p[0], p[2], s, s + 200); return l && l.side < 0 && l.s > s + 30 && l.d < 60; }).length / all;
+  });
+  assert.ok(Math.max(...share) >= 0.02, `自己這一側的岩壁最多只占畫面 ${(Math.max(...share) * 100).toFixed(1)}%`);
+});
+
+test('coast2_start_boat_hull_seen', () => {
+  const { eye } = frameAt(-18), boats = worldObjects((m) => /^rowboat/.test(kindOf(m))).filter((o) => o.pos[0] > -20 && o.pos[0] < 16 && o.pos[2] > 8 && o.pos[2] < 40);
+  assert.ok(boats.length >= 1, '起點右側要有小船');
+  const block = byBearing(worldObjects((m) => !/^(Sea|Mountain)/.test(m.name) && !/^rowboat/.test(kindOf(m))).filter((o) => o.r > 60 || Math.hypot(o.pos[0], o.pos[2]) < 70).flatMap((o) => o.tris), eye);
+  const seen = boats.map((o) => { // 船身外側（朝外往下斜、朝鏡頭的面），船舷以下到船底有多少沒被護牆擋住
+    const top = Math.max(...o.tris.flat().map((p) => p[1])), pts = o.tris.filter((t) => { const n = cross(sub(t[1], t[0]), sub(t[2], t[0])); return n[1] < 0 && dot(n, sub(t[0], eye)) < 0; }).map((t) => [0, 1, 2].map((k) => (t[0][k] + t[1][k] + t[2][k]) / 3)).filter((p) => p[1] > top - 1.45 && p[1] < top - 0.45);
+    return pts.filter((p) => !block(p).some((t) => hit(eye, sub(p, eye), t) < 1)).length / pts.length;
+  });
+  assert.ok(Math.max(...seen) >= 0.85, `船身只露出 ${(Math.max(...seen) * 100).toFixed(0)}%`);
+});
+
+test('coast2_section_within_budget', () => {
+  assert.ok(rowKinds(290, 2160).size >= 10, `281～2,160 公尺的佈置至少 10 種，現在 ${rowKinds(290, 2160).size}`);
+  assert.ok(glb.total <= 1_420_000, `總面數 ${glb.total}，上限 1,420,000`);
   assert.ok(glb.bytes <= 8_000_000, `coast.glb ${glb.bytes} bytes，上限 8,000,000`);
 });
