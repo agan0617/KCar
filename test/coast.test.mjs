@@ -419,6 +419,8 @@ test('coast2_inland_dressing_every_40m', () => {
   assert.equal(empty.length, 0, `靠山側 25 公尺內沒有佈置：${empty.join('、')} 公尺`);
 });
 
+// 髮夾右側護牆全部要有字，只有這三處例外：輪胎牆（有碰撞、不能搬）擋住後面的字，只露出「LIFF COA」「GP」「KOM」，改成素面（Ken 2026-12-24 選 1A，US-042）
+const HAIRPIN_BLANKS = [[1743.5, 1769.58], [1806.84, 1832.69], [2087.52, 2117.46]];
 test('coast2_hairpin_wall_text', () => {
   const A = 1460, B = 2160, turns = new Map(); // 取樣 → 這一段護牆上字樣的輪數範圍（由下往上看同一點）
   for (const o of glb.placed) {
@@ -445,6 +447,7 @@ test('coast2_hairpin_wall_text', () => {
   const bare = [], squeezed = [];
   for (let i = Math.ceil(A / path.step) + 1; i * path.step < B; i++) {
     const s = i * path.step, w = turns.get(s) || turns.get((i - 1) * path.step) || turns.get((i + 1) * path.step);
+    if (HAIRPIN_BLANKS.some(([a, b]) => s > a && s < b)) continue;
     if (!w) bare.push(Math.round(s));
     else if (w.per.some((v) => v < 13 || v > 19)) squeezed.push(Math.round(s));
   }
@@ -453,7 +456,7 @@ test('coast2_hairpin_wall_text', () => {
   const all = [...turns.values()].flatMap((w) => w.u), ends = [Math.min(...all), Math.max(...all)];
   for (const u of ends) assert.ok(Math.abs(u - Math.round(u)) < 0.02, `護牆頭尾的字切到一半（第 ${u.toFixed(2)} 輪）`); // 頭尾都在一輪字的接縫
   assert.ok(ends[1] - ends[0] > 35, `只有 ${(ends[1] - ends[0]).toFixed(0)} 輪字`);
-  assert.ok(!(layout.dressing.walls_blank || []).some((w) => w.side > 0 && w.to > A && w.from < B), '這一段不能留素面');
+  assert.ok(!(layout.dressing.walls_blank || []).some((w) => w.side > 0 && w.to > A && w.from < B && !HAIRPIN_BLANKS.some(([a, b]) => w.from > a - 0.1 && w.to < b + 0.1)), '除了三處輪胎牆後面，這一段不能留素面');
 });
 
 test('coast2_low_dressing_on_slope', () => {
@@ -942,5 +945,73 @@ test('coast_last_bend_plain_wall_seen_from_shots', () => {
     const see = seeWall(s), n = { tyre: 0, seen: 0 };
     for (const t of plain) for (const w of GRID) { const how = see(mix(t.p, w), t.n); if (how) n[how]++; }
     assert.ok(n.tyre > 20 && n.seen > 20, `從 ${s} 公尺看，素面護牆露出 ${n.seen} 點、被輪胎牆擋 ${n.tyre} 點`);
+  }
+});
+
+// ---- 三連髮夾右側的三處輪胎牆（US-042）：做法跟最後一個彎一樣，被擋住的詞改素面（Ken 2026-12-24 選 1A）
+const HAIRPIN_EYES = [[1630, 1820], [2000, 2110]].flatMap(([a, b]) => Array.from({ length: (b - a) / 10 + 1 }, (_, i) => a + i * 10));
+const lookOf = (c) => (c[2] - c[0] > 60 ? '深藍' : c[0] > 225 && c[2] > 200 ? '米白' : `其他（${c.map((v) => v.toFixed(0))}）`);
+/** 右側護牆在 from～to 公尺的素面，由前往後排：[{t, from, to, look}] */
+const plainRun = (faces, from, to) => faces.plain.map((t) => ({ t, from: Math.min(...t.s), to: Math.max(...t.s), look: lookOf(t.col) })).filter((q) => q.to > from - 6 && q.from < to + 6).sort((a, b) => a.from - b.from);
+/** 牆面實際長度：一塊牆面是兩個三角形，各量水平長度 */
+const wallLength = (list) => list.reduce((sum, { t: { p } }) => sum + Math.max(...[0, 1, 2].map((i) => Math.hypot(p[i][0] - p[(i + 1) % 3][0], p[i][2] - p[(i + 1) % 3][2]))), 0) / 2;
+
+test('coast_hairpin_no_text_behind_tyres', () => {
+  const tyres = worldObjects((m) => /tire_wall/.test(m.name)).map((o) => locateIn(o.pos[0], o.pos[2], 1460, 2160)).filter((l) => l.side > 0 && l.d < 16);
+  for (const [a, b] of HAIRPIN_BLANKS) assert.ok(tyres.filter((l) => l.s > a && l.s < b).length >= 4, `${a}～${b} 公尺右側要有輪胎牆`);
+  const faces = wallFaces(1460, 2160, 1), bad = [];
+  assert.ok(faces.text.length > 400, `右側只找到 ${faces.text.length} 個字樣三角形`);
+  // 隔著山坡看到的對面髮夾：整個詞都被地形遮住的不算殘字
+  const land = worldObjects((m) => m.name === 'Terrain').flatMap((o) => o.tris);
+  assert.ok(land.length > 5000, '模型裡要找得到地形');
+  for (const s of HAIRPIN_EYES) {
+    const torn = tornWords(s, faces);
+    if (!torn.length) continue;
+    const { eye } = frameAt(s), see = seeWall(s), hill = byBearing(land.filter((t) => t.some((p) => Math.hypot(p[0] - eye[0], p[2] - eye[2]) < 170)), eye);
+    for (const w of torn) {
+      const open = faces.text.some((t) => GRID.some((g) => {
+        const at = mix(t.s.map((x) => [x]), g)[0], p = mix(t.p, g);
+        return at >= w.from && at <= w.to && see(p, t.n) && !hill(p).some((q) => hit(eye, sub(p, eye), q) < 0.99);
+      }));
+      if (open) bad.push(`從 ${s} 公尺看 ${w.from.toFixed(0)}～${w.to.toFixed(0)} 公尺的「${w.word}」被擋 ${(w.hid * 100).toFixed(0)}%`);
+    }
+  }
+  assert.equal(bad.length, 0, `被輪胎牆擋成殘字：${bad.join('、')}`);
+});
+
+test('coast_hairpin_blank_edges_on_separators', () => {
+  const faces = wallFaces(1460, 2160, 1), runs = [];
+  for (const [a, b] of faces.text.map((t) => { const u = t.u.map(([x]) => x); return [Math.min(...u), Math.max(...u)]; }).sort((a, b) => a[0] - b[0])) {
+    if (runs.length && a <= runs.at(-1)[1] + 0.003) runs.at(-1)[1] = Math.max(runs.at(-1)[1], b);
+    else runs.push([a, b]);
+  }
+  assert.equal(runs.length, HAIRPIN_BLANKS.length + 1, `右側的字要剛好被三處素面分成四段，現在 ${runs.length} 段`);
+  for (const u of runs.flat().slice(1, -1)) assert.ok(SEPS.some((c) => Math.abs(u - Math.floor(u) - c) < 0.002), `素面的交界切到字（第 ${u.toFixed(4)} 輪）`);
+  const last = wallLength(plainRun(wallFaces(2890, 2980, 1), ...TYRE_BLANK)) / 7; // 最後一個彎每格實際多寬
+  for (const [a, b] of HAIRPIN_BLANKS) {
+    const list = plainRun(faces, a, b), tag = `${a}～${b} 公尺`;
+    assert.ok(list.length, `${tag}找不到素面護牆`);
+    let end = list[0].from;
+    for (const q of list) { assert.ok(q.from < end + 0.6, `${end.toFixed(1)}～${q.from.toFixed(1)} 公尺沒有牆面`); end = Math.max(end, q.to); }
+    assert.ok(Math.abs(list[0].from - a) < 0.8 && Math.abs(end - b) < 0.8, `${tag}的素面在 ${list[0].from.toFixed(1)}～${end.toFixed(1)} 公尺`);
+    // 七格深藍、米白相間，兩頭深藍，每格跟最後一個彎差不多寬
+    const panels = list.map((q) => ({ look: q.look, mid: (q.from + q.to) / 2 })).sort((x, y) => x.mid - y.mid).map((q) => q.look).filter((v, i, all) => v !== all[i - 1]);
+    assert.deepEqual(panels, ['深藍', '米白', '深藍', '米白', '深藍', '米白', '深藍'], `${tag}的格子`);
+    const wide = wallLength(list) / 7;
+    assert.ok(Math.abs(wide / last - 1) < 0.1, `${tag}每格 ${wide.toFixed(2)} 公尺，最後一個彎是 ${last.toFixed(2)} 公尺`);
+    // 只改真的被擋到的：頭尾各一個詞的範圍裡，都有被輪胎牆擋到的地方
+    const see = HAIRPIN_EYES.filter((s) => s > a - 120 && s < b).map(seeWall);
+    const covered = (from, to) => list.some(({ t }) => GRID.some((w) => { const s = mix(t.s.map((x) => [x]), w)[0]; return s > from && s < to && see.some((f) => f(mix(t.p, w), t.n) === 'tyre'); }));
+    assert.ok(covered(a, a + 4) && covered(b - 4, b), `${tag}留太長：頭或尾的那個詞沒有被輪胎牆擋到`);
+  }
+});
+
+test('coast_hairpin_plain_wall_seen_from_shots', () => {
+  // 對照圖的六個鏡位：輪胎牆上方露出來的是素面護牆
+  const faces = wallFaces(1460, 2160, 1);
+  for (const [s, k] of [[1700, 0], [1740, 0], [1790, 1], [1810, 1], [2060, 2], [2090, 2]]) {
+    const see = seeWall(s), n = { tyre: 0, seen: 0 }, [a, b] = HAIRPIN_BLANKS[k];
+    for (const { t } of plainRun(faces, a, b)) for (const w of GRID) { const how = see(mix(t.p, w), t.n); if (how) n[how]++; }
+    assert.ok(n.tyre > 20 && n.seen > 20, `從 ${s} 公尺看，${a}～${b} 公尺的素面露出 ${n.seen} 點、被輪胎牆擋 ${n.tyre} 點`);
   }
 });
