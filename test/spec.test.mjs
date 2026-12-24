@@ -1260,3 +1260,15 @@ test('spec_3_2_6_implemented_in_3_3_0', () => {
   assert.match(row, /<span class="tag ok">已實作<\/span>/, '3.2.6 的狀態不是「已實作」');
   assert.doesNotMatch(row, /<span class="tag[^"]*">待實作<\/span>/, '3.2.6 那一列還標「待實作」');
 });
+
+// ============================================================ US-041：升版號 3.3.1（斷崖海岸兩個彎不再泡水、輪胎牆後的護牆改素面）
+// 只是修正，規格內容沒改：規格版本與版本歷史不動。之後還會升版：目前版本只檢查不比 3.3.1 舊，其餘跟 js/version.js 比。
+
+// AC1：js/version.js 升到 3.3.1；頂部對應遊戲版本、12.4 寫的目前版本號與首頁顯示都跟它一致
+test('version_3_3_1_matches_spec', () => {
+  assert.ok(cmpVer(VERSION, '3.3.1') >= 0, `js/version.js 的 ${VERSION} 比 3.3.1 舊`);
+  assert.equal(meta('對應遊戲版本'), VERSION, '頂部對應遊戲版本跟 js/version.js 不同');
+  const s124 = text(section('12.4'));
+  assert.ok(s124.includes(`（目前 ${VERSION}）`), `12.4 寫的目前版本號不是 ${VERSION}`);
+  assert.ok(s124.includes(`「v${VERSION}」`), `12.4 寫的首頁版本號不是 v${VERSION}`);
+});
