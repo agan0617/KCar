@@ -765,7 +765,24 @@
    {"side": 1, "from": -4, "to": 212, "off": 13}
   ],
   "late": [
-   {"kind": "octopus_a", "x": 222, "z": -10, "y": -1.4, "yaw": 90, "scale": 3.0}
+   {"kind": "octopus_a", "x": 222, "z": -10, "y": -1.4, "yaw": 90, "scale": 3.0},
+   {"kind": "sailboat_a", "x": 211, "z": -396, "y": -0.85, "yaw": 133, "scale": 1.4},
+   {"kind": "slide_a", "x": 193, "z": -384, "y": -0.85, "yaw": 43, "scale": 1.2},
+   {"kind": "float_b", "x": 218, "z": -505, "y": -0.85, "yaw": 0, "scale": 4.0},
+   {"kind": "float_a", "x": 229, "z": -559, "y": -0.85, "yaw": 60, "scale": 4.0},
+   {"kind": "sailboat_b", "x": 176, "z": -366, "y": -0.85, "yaw": 133, "scale": 1.2},
+   {"kind": "float_a", "x": 556, "z": -482, "y": -0.85, "yaw": -60, "scale": 2.0},
+   {"kind": "sailboat_b", "x": 568, "z": -508, "y": -0.85, "yaw": 30, "scale": 1.4},
+   {"kind": "float_b", "x": 586, "z": -496, "y": -0.85, "yaw": 0, "scale": 2.0},
+   {"kind": "float_b", "x": 620, "z": -524, "y": -0.85, "yaw": 0, "scale": 1.8},
+   {"kind": "sailboat_a", "x": 656, "z": -546, "y": -0.85, "yaw": 30, "scale": 1.4},
+   {"kind": "sailboat_b", "x": 704, "z": -578, "y": -0.85, "yaw": 30, "scale": 1.5},
+   {"kind": "sailboat_a", "x": 752, "z": -606, "y": -0.85, "yaw": 30, "scale": 1.6},
+   {"kind": "float_a", "x": 588, "z": -360, "y": -0.85, "yaw": -20, "scale": 1.8},
+   {"kind": "float_a", "x": 750, "z": -373, "y": -0.85, "yaw": -60, "scale": 1.0},
+   {"kind": "sailboat_a", "x": 792, "z": -246, "y": -0.85, "yaw": 110, "scale": 1.8},
+   {"kind": "sailboat_b", "x": 784, "z": -150, "y": -0.85, "yaw": 120, "scale": 1.8},
+   {"kind": "sailboat_a", "x": 488, "z": -254, "y": -0.85, "yaw": 0, "scale": 1.6}
   ],
   "rows": [
    {"side": -1, "from": 14, "to": 40, "step": 13, "off": 5.4, "kind": ["stand_a"]},
@@ -793,15 +810,9 @@
    {"side": 1, "from": 346, "to": 1706, "step": 16, "off": 4.6, "kind": ["toys_d", "toys_b", "toys_a", "toys_c"], "on": "open"},
    {"side": -1, "from": 334, "to": 1690, "step": 26, "off": 0, "kind": ["lounge_a", "nobori_b", "shack_b", "surf_b", "nobori_d", "lounge_b", "shack_d", "surf_a"], "on": "fence"},
    {"side": 1, "from": 340, "to": 1690, "step": 26, "off": 0, "kind": ["surf_a", "nobori_a", "shack_c", "lounge_a", "nobori_c", "surf_b", "shack_a", "lounge_b"], "on": "fence"},
-   {"side": -1, "from": 446, "to": 762, "step": 8, "off": -1.4, "kind": ["bloom_low_a", "toys_a", "bloom_low_b", "toys_b", "bloom_low_a", "toys_d"], "on": "edge"},
-   {"side": -1, "from": 470, "to": 640, "step": 24, "off": 30, "kind": ["sailboat_a", "slide_a", "sailboat_b"], "on": "sea", "scale": 1.4},
-   {"side": -1, "from": 640, "to": 1180, "step": 26, "off": 7, "kind": ["float_a", "boat_a", "float_b", "buoy_a"], "on": "sea"},
-   {"side": -1, "from": 665, "to": 760, "step": 42, "off": 24, "kind": ["float_a", "float_b"], "on": "sea", "scale": 2.4},
-   {"side": -1, "from": 800, "to": 1120, "step": 80, "off": 40, "kind": ["sailboat_b", "sailboat_a"], "on": "sea"},
-   {"side": -1, "from": 1480, "to": 1700, "step": 45, "off": 45, "kind": ["sailboat_a", "sailboat_b"], "on": "sea", "scale": 1.2},
-   {"side": 1, "from": 806, "to": 1180, "step": 26, "off": 7, "kind": ["float_b", "buoy_a", "float_a", "boat_a"], "on": "sea"},
-   {"side": -1, "from": 772, "to": 1100, "step": 20, "off": -0.52, "kind": ["railflag_a", "railflag_b", "railflag_c", "railflag_d"], "on": "wall", "lift": -0.8},
-   {"side": 1, "from": 822, "to": 990, "step": 20, "off": -0.52, "kind": ["railflag_c", "railflag_d", "railflag_a", "railflag_b"], "on": "wall", "lift": -0.8}
+   {"side": -1, "from": 446, "to": 762, "step": 5.5, "off": -1.4, "kind": ["bloom_low_a", "toys_a", "bloom_low_b", "toys_b", "bloom_low_a", "toys_d"], "on": "edge"},
+   {"side": -1, "from": 772, "to": 1100, "step": 20, "off": -0.52, "kind": ["railflag_a", "railflag_b", "railflag_c", "railflag_d"], "on": "wall", "lift": -0.01},
+   {"side": 1, "from": 822, "to": 990, "step": 20, "off": -0.52, "kind": ["railflag_c", "railflag_d", "railflag_a", "railflag_b"], "on": "wall", "lift": -0.01}
   ]
  }
 }

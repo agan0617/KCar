@@ -3034,7 +3034,7 @@ def dressing_cut():
 def dressing_late():
     """dressing.late：[{kind, x, z, y, yaw, scale}]，最後才擺、不登記占位也沒有碰撞（車到不了的大地標），yaw＝正面朝 +Z 起轉幾度。"""
     for it in DRESS.get('late', []):
-        if rv_at(it['x'], it['z']) < 0:
+        if rv_at(it['x'], it['z']) < 0 and gh(it['x'], it['z']) > WATER_Y - 0.4:  # 水面上可以：車一碰水就被送回路上
             raise SystemExit(f'dressing.late 的 {it["kind"]} 在車開得到的地方')
         put(L(it['kind']), it['x'], it['y'], it['z'], math.radians(it.get('yaw', 0)), it.get('scale', 1.0))
 
