@@ -413,6 +413,9 @@ test('sakura_wall_text_not_blocked', () => {
   // 遮擋物：木圍欄（貼在同一面上也算）與 layout 指定的路邊佈置
   const wood = worldObjects((m) => mats(m).includes('Fence')).flatMap((o) => o.tris);
   const deco = worldObjects(isDressing);
+  // 地形與路面：字本來就被土坡或路面遮住的那一點，不算被木圍欄擋住（橋面板不算地面）
+  const land = worldObjects((m) => /^(Terrain|Verge|Road)$/.test(m.name)).flatMap((o) => o.tris).filter((t) => t.mat !== 'Bridge');
+  assert.ok(land.length > 10000, '模型裡要找得到地形與路面');
   assert.ok(wood.length > 1000 && text.length > 100 && deco.length > 100, '模型裡要找得到木圍欄、護牆字樣與路邊佈置');
   const memo = new Map(), locateText = (p) => { const k = `${p[0].toFixed(0)},${p[2].toFixed(0)}`; return memo.get(k) || memo.set(k, locate(p[0], p[2])).get(k); };
   const spots = text.flatMap((t) => { // 每個三角形撒 10 點
@@ -434,6 +437,7 @@ test('sakura_wall_text_not_blocked', () => {
     const c = P(i), fwd = sub(P(i + 1), c), eye = [c[0], c[1] + 2.4, c[2]];
     const near = (list) => list.filter((t) => Math.hypot(t[0][0] - c[0], t[0][2] - c[2]) < REACH + 12);
     const wood1 = byBearing(near(wood), eye), wall1 = byBearing(near(wall), eye);
+    let land1; // 有字被木圍欄擋到才需要看地形
     const deco1 = deco.filter((o) => Math.hypot(o.pos[0] - c[0], o.pos[2] - c[2]) < REACH + o.r).map((o) => ({ o, w: sub(o.pos, eye), r2: o.r * o.r, near: null }));
     for (const { p, n } of spots) {
       if (Math.abs(p[0] - eye[0]) > REACH || Math.abs(p[2] - eye[2]) > REACH) continue;
@@ -453,6 +457,7 @@ test('sakura_wall_text_not_blocked', () => {
         if (by) { w.hid++; w.by.add(by); }
         continue;
       }
+      if ((land1 ||= byBearing(near(land), eye))(p).some((t) => hit(eye, v, t) < 1 - 0.05 / len)) continue;
       const key = `${sideName(l.side)}側 ${Math.round(l.s)} 公尺被${by}`;
       blocked.set(key, (blocked.get(key) || 0) + 1);
     }
@@ -460,6 +465,45 @@ test('sakura_wall_text_not_blocked', () => {
   assert.ok(seen > 1000, `整圈只看到 ${seen} 點字樣`);
   for (const w of views.values()) if (w.all >= 6 && w.hid > w.all / 2) blocked.set(`${w.at}被${[...w.by].join('與')}`, `${w.hid}/${w.all}`);
   assert.equal(blocked.size, 0, `wall text covered：${[...blocked].map(([k, v]) => `${k}（${v} 點）`).join('、')}`);
+});
+
+test('sakura_wall_words_restored', () => {
+  // PAGODA HILL、HANAMI、RIVERSIDE 這三段護牆要印字，不能是素面（BUG-014）。座標是護牆字樣面的走向（x, z）
+  const SPOTS = {
+    '左 484 公尺': [[425.8, -123.7], [427.1, -123.9], [428.4, -124.3], [429.3, -124.6]],
+    '左 -723 公尺': [[278.8, -46], [276, -48.8], [273.2, -51.7], [272.1, -52.7]],
+    '右 253 公尺': [[243.8, -38.2], [244.9, -39.2], [248.4, -39.2], [252, -39.2]],
+  };
+  const faces = []; // 字樣面的每個三角形：平面上的三個點。貼圖座標沒有沿牆變化的是素面，不算
+  for (const o of glb.placed) {
+    for (const q of o.mesh.primitives) {
+      const m = glb.mat(q);
+      if (!/^WallBanner/.test(m.name) || /Cap/.test(m.name) || !m.pbrMetallicRoughness.baseColorTexture) continue;
+      const V = glb.read(q.attributes.POSITION), U = glb.read(q.attributes.TEXCOORD_0), I = glb.read(q.indices).map((i) => i[0]);
+      for (let k = 0; k < I.length; k += 3) {
+        const t = [I[k], I[k + 1], I[k + 2]], u = t.map((i) => U[i][0]);
+        if (Math.max(...u) - Math.min(...u) > 0.001) faces.push(t.map((i) => [V[i][0], V[i][2]]));
+      }
+    }
+  }
+  assert.ok(faces.length > 1000, '模型裡要找得到護牆字樣');
+  const gap = ([x, z], [ax, az], [bx, bz]) => {
+    const dx = bx - ax, dz = bz - az, u = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
+    return Math.hypot(x - ax - dx * u, z - az - dz * u);
+  };
+  const bad = [];
+  for (const [name, line] of Object.entries(SPOTS)) {
+    let all = 0, plain = 0;
+    for (let k = 0; k + 1 < line.length; k++) { // 沿牆每 10% 一點，0.3 公尺內要有字樣面
+      for (let u = 0.05; u < 1; u += 0.1) {
+        const p = line[k].map((v, a) => v + (line[k + 1][a] - v) * u);
+        all++;
+        if (!faces.some((t) => [0, 1, 2].some((i) => gap(p, t[i], t[(i + 1) % 3]) < 0.3))) plain++;
+      }
+    }
+    if (plain) bad.push(`${name}（${plain}/${all} 點）`);
+  }
+  assert.deepEqual(bad, [], `wall words missing：${bad.join('、')}`);
 });
 
 test('sakura_slope_trees_show_trunk', () => {

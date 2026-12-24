@@ -956,10 +956,7 @@
       {"tex": "wall", "cap": "#db2930", "cuts": [0.669], "plain": 0.004}
     ],
     "walls_blank": [
-      {"side": 1, "from": 250.35, "to": 258},
-      {"side": -1, "from": 479.75, "to": 485.26},
-      {"side": 1, "from": 959.52, "to": 970},
-      {"side": -1, "from": 1083.17, "to": 1092.95}
+      {"side": 1, "from": 959.52, "to": 970}
     ],
     "rows": [
       {"side": -1, "from": 222, "to": 378, "step": 18, "off": 2.0, "kind": ["azalea_b", "hedge_a", "azalea_a"], "scale": 1.3},
