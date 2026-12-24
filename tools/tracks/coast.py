@@ -81,16 +81,18 @@ def village():
             row(1, 2608, 2984, 17, 18.5, 'palm_c', 'palm_a', 'palm_b')]
 
 
-# 最後一個彎右側，輪胎牆（有碰撞、不能搬）擋住的七個詞改素面，才不會露出「F COA」「GP」這種殘字（Ken 2026-12-24 選 2A，US-040）；
-# 頭尾對齊字與字的分隔，深藍、米白相間（跟捷徑兩旁沒有字的護牆同色），分成七格，兩頭都是深藍
+# 右側四處輪胎牆（有碰撞、不能搬）各擋住七個詞，改素面才不會露出「F COA」「GP」這種殘字：三連髮夾三處（Ken 2026-12-24 選 1A，US-042）、
+# 最後一個彎（Ken 2026-12-24 選 2A，US-040）。頭尾對齊字與字的分隔，深藍、米白相間（跟捷徑兩旁沒有字的護牆同色），每處分成七格，兩頭都是深藍
 PLAIN = ['#1b4f8f', '#f6f1e4', '#123a6b']
-TYRE_BLANK, TYRE_PANELS = (2918.845, 2947.639), 7
+TYRE_BLANKS, TYRE_PANELS = [(1743.505, 1769.575), (1806.838, 1832.694), (2087.516, 2117.462), (2918.845, 2947.639)], 7
 
 
 def tyre_blank():
-    a, b = TYRE_BLANK
-    e = [round(a + (b - a) * k / TYRE_PANELS, 3) for k in range(TYRE_PANELS + 1)]
-    return [{'side': 1, 'from': e[k], 'to': e[k + 1], 'color': PLAIN[k % 2]} for k in range(TYRE_PANELS)]
+    out = []
+    for a, b in TYRE_BLANKS:
+        e = [round(a + (b - a) * k / TYRE_PANELS, 3) for k in range(TYRE_PANELS + 1)]
+        out += [{'side': 1, 'from': e[k], 'to': e[k + 1], 'color': PLAIN[k % 2]} for k in range(TYRE_PANELS)]
+    return out
 
 
 # 精細佈置（格式見 tools/blender/TRACK_V2.md 的 dressing）。只換畫面，路線與碰撞不變
