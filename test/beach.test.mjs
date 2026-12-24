@@ -372,3 +372,85 @@ test('beach_foothill_edge_crisp', () => {
     assert.ok(sharp <= turns.length * 0.05, `${o.name} 的交界線有 ${sharp}/${turns.length} 個轉折超過 40 度，看起來是鋸齒`);
   }
 });
+
+// ---- 畫面小修（BUG-010）
+const vertsOf = (o, re = /./) => o.mesh.primitives.filter((q) => re.test(glb.mat(q).name)).flatMap((q) => glb.read(q.attributes.POSITION).map((p) => p.map((v, k) => v * o.scale[k] + o.pos[k])));
+
+test('beach_roadside_dressed_after_420', () => {
+  // 420 公尺之後到終點：左右兩側路邊 25 公尺內，每 40 公尺至少一件佈置物（樹、石頭與撒出來的草不算）
+  const kinds = new Set(layout.dressing.rows.flatMap((r) => r.kind).filter((k) => !/^palm_/.test(k))), cells = new Set(), starts = [];
+  for (let a = 420; a + 40 < path.length; a += 40) starts.push(a);
+  starts.push(path.length - 40); // 最後一格貼著終點線
+  for (const o of glb.placed) {
+    if (!kinds.has(o.mesh.name.replace(/^beach_/, ''))) continue;
+    const l = locate(o.pos[0], o.pos[2]), s = (l.s + path.length) % path.length;
+    if (l.d - l.hw <= 25) starts.forEach((a) => s >= a && s < a + 40 && cells.add(`${l.side}:${a}`));
+  }
+  const empty = [];
+  for (const side of [-1, 1]) {
+    for (const a of starts) if (!cells.has(`${side}:${a}`)) empty.push(`${sideName(side)}側 ${Math.round(a)}`);
+  }
+  assert.equal(empty.length, 0, `roadside empty after 420 m：${empty.join('、')}（每格 40 公尺）沒有佈置物`);
+});
+
+test('beach_wall_end_joins_fence', () => {
+  // 護牆末端接木圍欄的地方：有收邊柱蓋住接縫，圍欄跟牆頭一樣高、上緣同一個顏色
+  const wall = glb.placed.flatMap((o) => vertsOf(o, /^WallBannerCap$/)), posts = glb.placed.filter((o) => o.mesh.name === 'beach_wallpost_a');
+  const board = glb.placed.filter((o) => /^Fence/.test(o.mesh.name) && !/^FencePost/.test(o.mesh.name)).flatMap((o) => vertsOf(o, /^Fence$/));
+  const cap = layout.dressing.walls[0].cap, joints = [];
+  assert.ok(board.length > 1000, '模型裡要找得到木圍欄');
+  assert.equal(layout.dressing.fence?.rail, cap, 'fence joint：圍欄上緣要跟護牆蓋子同色');
+  for (const p of board) {
+    const near = wall.filter((w) => Math.hypot(w[0] - p[0], w[2] - p[2]) < 1.5);
+    if (near.length && !joints.some((j) => Math.hypot(j.p[0] - p[0], j.p[2] - p[2]) < 4)) joints.push({ p, wallTop: Math.max(...near.map((w) => w[1])) });
+  }
+  assert.ok(joints.length >= 2, `護牆接木圍欄的地方至少起點兩側，只找到 ${joints.length} 處`);
+  for (const { p, wallTop } of joints) {
+    const l = locate(p[0], p[2]), at_ = `${sideName(l.side)}側 ${Math.round(l.s)} 公尺`;
+    const d = Math.min(...posts.map((o) => Math.hypot(o.pos[0] - p[0], o.pos[2] - p[2])));
+    assert.ok(d <= 1.5, `fence joint：${at_} 沒有收邊柱，最近的在 ${d.toFixed(1)} 公尺外`);
+    const top = Math.max(...board.filter((b) => Math.hypot(b[0] - p[0], b[2] - p[2]) < 1.5).map((b) => b[1]));
+    assert.ok(Math.abs(top - wallTop) <= 0.25, `fence joint：${at_} 圍欄比牆頭低 ${(wallTop - top).toFixed(2)} 公尺`);
+  }
+});
+
+test('beach_arch_themed_same_opening', () => {
+  // 跨路拱門：海灘自己的造型與顏色，開口的寬高跟原本的（common 的 arch_a：半寬 8.0、下緣 8.61）一樣
+  const arches = glb.placed.filter((o) => /_arch_a$/.test(o.mesh.name));
+  assert.equal(arches.length, 2, '兩座跨路拱門');
+  for (const o of arches) {
+    assert.equal(o.mesh.name, 'beach_arch_a', 'plain arch：拱門還是共用的素面灰白造型');
+    const V = o.mesh.primitives.flatMap((q) => glb.read(q.attributes.POSITION));
+    const inner = Math.min(...V.filter((p) => p[1] < 8).map((p) => Math.abs(p[0])));
+    const under = Math.min(...V.filter((p) => Math.abs(p[0]) < 7.9).map((p) => p[1]));
+    assert.ok(Math.abs(inner - 8) <= 0.1, `開口半寬 ${inner.toFixed(2)}，要是 8.0`);
+    assert.ok(Math.abs(under - 8.61) <= 0.05, `開口高 ${under.toFixed(2)}，要是 8.61`);
+    const hues = new Set(o.mesh.primitives.filter((q) => q.attributes.COLOR_0 !== undefined).flatMap((q) => glb.read(q.attributes.COLOR_0))
+      .filter((c) => Math.max(...c.slice(0, 3)) - Math.min(...c.slice(0, 3)) > 0.25).map((c) => (c[0] > c[2] ? (c[1] > c[0] * 0.45 ? '黃' : '橘') : '藍綠')));
+    assert.ok(hues.size >= 3, `拱門要有海灘的橘、黃、藍綠，現在只有 ${[...hues].join('、') || '灰白'}`);
+  }
+});
+
+test('beach_wall_flowers_clear_of_stripes', () => {
+  // 護牆貼圖白色區塊（椰林海灘）：兩朵花各自獨立，跟斜紋、字至少隔 8 像素
+  const { w, d } = readPixels([fileURLToPath(at('assets_src/tex/beach_wall.png'))])[0];
+  const near = (x, y, c, t) => Math.hypot(d[(y * w + x) * 3] - c[0], d[(y * w + x) * 3 + 1] - c[1], d[(y * w + x) * 3 + 2] - c[2]) < t;
+  const PINK = [255, 127, 165], TOL = 24, WHITE = [241, 234, 216], NAVY = [23, 72, 107];
+  const span = (c, x0, x1, tol = 40) => {
+    const xs = [];
+    for (let y = 10; y <= 100; y++) for (let x = x0; x < x1; x++) if (near(x, y, c, tol)) xs.push(x);
+    return [Math.min(...xs), Math.max(...xs)];
+  };
+  const text = span(NAVY, 830, 1400), flowers = [span(PINK, 822, text[0], TOL), span(PINK, text[1], 1402, TOL)]; // 兩側斜紋之間的白底
+  for (const [x0, x1] of flowers) {
+    assert.ok(x1 - x0 >= 50, '花要夠大');
+    assert.ok(x0 - text[1] >= 8 || text[0] - x1 >= 8, `花（${x0}～${x1}）跟字（${text}）太近`);
+    for (let y = 10; y <= 100; y++) { // 同一列上，花的左右 8 像素內除了白底不能有別的顏色
+      const xs = [];
+      for (let x = x0; x <= x1; x++) if (near(x, y, PINK, TOL)) xs.push(x);
+      if (!xs.length) continue;
+      const a = Math.min(...xs), b = Math.max(...xs);
+      for (let k = 3; k <= 8; k++) for (const x of [a - k, b + k]) assert.ok(near(x, y, WHITE, 40), `flower touches stripe：花的邊緣 (${x}, ${y}) 旁邊不是白底`);
+    }
+  }
+});
