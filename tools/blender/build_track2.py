@@ -37,7 +37,7 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.dirname(HERE))  # tools\：check_layout2
 if _SELF != HERE:
     sys.path.insert(0, _SELF)  # 開發用副本旁邊若有 check_layout2.py 就用它
-from common import (B, Builder, Instances, M, basis, box, cone, cylinder, export_glb, mat, reset_scene, sphere)  # noqa: E402
+from common import (B, Builder, Instances, M, _lin, basis, box, cone, cylinder, export_glb, hexc, mat, reset_scene, sphere)  # noqa: E402
 import check_layout2 as L2  # noqa: E402
 
 # 參數：<repo> <賽道 id> [--out <輸出目錄>] [--theme <主題>]（後兩個是測試用：輸出到別處、換主題試撒）
@@ -937,6 +937,8 @@ if DRESS:
     import sakura_kit
     if SKIN != 'sakura':
         sakura_kit.use(SKIN)  # 護牆字樣讀 assets_src/tex/<主題>_wall.png
+for _m, _c in zip((m_wall_a, m_wall_b, m_wall_top), DRESS.get('wall_plain', ())):  # 沒有字樣的護牆（捷徑兩旁）的配色
+    _m.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (*(_lin(v) for v in hexc(_c)), 1.0)
 BANNER_LEN = 16.0  # 字樣一輪大約多長（公尺）；每一段取整數輪，接縫才不會切到字
 banner = {'v': [], 'f': [], 'uv': [], 'col': [], 'fm': [], 'key': {}, 'mats': []}
 
@@ -950,12 +952,13 @@ def banner_sections():
         out.append({'i0': i0, 'i1': i1, 's0': s0, 'len': (s1 - s0) / max(1, round((s1 - s0) / BANNER_LEN)), 'tex': w['tex'],
                     'cap': tuple(int(w.get('cap', '#ffffff')[k:k + 2], 16) / 255 for k in (1, 3, 5)), 'cuts': w.get('cuts'), 'plain': w.get('plain', 0.0)})
         if w.get('arc'):  # 急彎：內圈的牆比路中間短很多，照中心線排字會被擠扁；改成沿牆面實際的長度排
-            out[-1]['arc'] = arcs = {}
+            out[-1]['arc'], out[-1]['real'] = arcs, real = {}, {}
             for side in (-1, 1):
                 q = [MAIN.point(i % N, side * MAIN.eo(i % N)) for i in range(i0, i1 + 1)]
                 run = [0.0]
                 for a, b in zip(q, q[1:]):
                     run.append(run[-1] + math.hypot(b[0] - a[0], b[2] - a[2]))
+                real[side] = run[-1] / max(1, round(run[-1] / BANNER_LEN))  # 一輪字在牆面上實際多長
                 arcs[side] = [v * max(1, round(run[-1] / BANNER_LEN)) / run[-1] for v in run]  # 每個取樣是第幾輪字
         i0 = i1
     if out and i0 != N:
@@ -1073,6 +1076,8 @@ def banner_tail(s_end, dirn, side, sec, L):
     if not sec['cuts']:
         return L, 1.0
     u0, du = (s_end - sec['s0']) / sec['len'] * -side, dirn * -side / sec['len']
+    if 'arc' in sec:
+        u0, du = banner_u(sec, side, s_end) * -side, dirn * -side / sec['real'][side]
     ts = sorted((n + c - u0) / du for c in sec['cuts'] for n in range(math.floor(u0) - 2, math.floor(u0) + 3))
     ts = [t for t in ts if 0.05 < t <= L * 1.1]
     if not ts:
@@ -1244,9 +1249,15 @@ for st in STRIPS:
 
                                 def mid(u, f0=b_last, f1=fpt):
                                     return lambda p: lerp3(f0(p), f1(p), u)
+
+                                def along(q):
+                                    """斜收段上離牆頭 q 公尺的字，換成沿線公尺數；彎道內側牆比路短，要照牆面實際長度接下去才不會被拉長。"""
+                                    if 'arc' not in sec:
+                                        return s_end + q * sq * dirn
+                                    return banner_s(sec, side, banner_u(sec, side, s_end) + q * sq * dirn / sec['real'][side])  # noqa: B023
                                 stops = [ta] + ([cut] if ta < cut < tb else []) + [tb]
                                 for t0, t1 in zip(stops, stops[1:]):
-                                    A, Z = ((mid((q - ta) / (tb - ta)), s_end + q * sq * dirn, ('end', ii, rev, round(q, 3)) if q else (segs[-1] + 1 if rev else segs[0]))
+                                    A, Z = ((mid((q - ta) / (tb - ta)), along(q), ('end', ii, rev, round(q, 3)) if q else (segs[-1] + 1 if rev else segs[0]))
                                             for q in (t0, t1))
                                     (p0, s0, k0), (p1, s1, k1) = (A, Z) if rev else (Z, A)
                                     banner_run(p0, p1, s0, s1, side, sec, k0, k1, outside=True, plain=t0 >= cut)
@@ -3245,6 +3256,7 @@ def dressing_rows():
     "fence" 放到開放路肩外面、車開不到的地方、"sea" 浮在離路 off～off＋14 公尺的水面上（lift＝物件底部離水面多高）。
     "edge" 擺在路肩最外緣（外面是陡坡、"open" 放不下的路段；off 給負的，車開得到、沒有碰撞，一樣只准矮東西）。
     slope: true（只給 "open"）＝整個底面順著坡擺，坡面起伏超過 8 公分的位置跳過；wide：只放大長寬不變高。
+    "span"（串旗）橫跨在路上，桿子立在兩側護牆外 1.6 公尺，照那裡的路寬拉寬；沒有碰撞，繩子要高過車子。
     "wall" 的 lift＝底部離路面多高（預設 1.0，欄杆上用小一點）。位置被占了就前後挪，挪不出來就空著。"""
     n_, miss, rough = 0, [], []
     for row in DRESS.get('rows', []):
@@ -3261,6 +3273,12 @@ def dressing_rows():
             done = False
             for ds in (0, 1.5, -1.5, 3, -3, 4.5, -4.5):
                 offs = [6 + 2 * q for q in range(26)] if row.get('on') == 'fence' else [row['off'] + 2 * q for q in range(8)] if row.get('on') == 'sea' else [row['off']]
+                if row.get('on') == 'span':
+                    p, t, rr, a, eo = at_s(MAIN, s % MAIN.length, 0.0, 1)
+                    q = MAIN.pos_at_s(s % MAIN.length)
+                    put(e, q[0], min(gh(*(q[k] + v * rr[k] * (eo + 1.6) for k in (0, 2))) for v in (-1, 1)) - 0.05, q[2], yaw_face(-t[0], -t[2]), (2 * (eo + 1.6) / 20.0, 1.0, 1.0))
+                    done = True
+                    break
                 for off in offs:
                     p, t, rr, a, eo = at_s(MAIN, (s + ds) % MAIN.length, 0.7 + off, side)
                     yaw = yaw_face(-side * rr[0], -side * rr[2]) + math.radians(row.get('yaw', 0))
@@ -3288,7 +3306,7 @@ def dressing_rows():
                             put_slope(e, p[0], y - 0.03, p[2], yaw, (sc * wide, sc, sc * wide), gx, gz)
                             done = True
                             break
-                        big = e['cat'] in ('building', 'landmark') or e['name'] == 'stand_a'
+                        big = e['cat'] in ('building', 'landmark') or e['name'].startswith(('stand_a', 'cottage_'))
                         gy = drive_y(p[0], p[2]) if row.get('on') == 'open' else gh(p[0], p[2])
                         put(e, p[0], ground_y(p[0], p[2], w, d) if big else gy - 0.03, p[2], yaw, sc)
                     else:
@@ -3510,6 +3528,8 @@ def contact_shade():
     for e, x, y, z, yaw, sc in PLACED:
         if track_margin(x, z, 45) > 28 or e['cat'] == 'rock' or (e['name'].endswith(('_low_a', '_low_b')) and gh(x, z) < y - 0.02 and DRESS.get('cliff')) or abs(y - gh(x, z)) > 1.2:
             continue
+        if e['name'].startswith(('arch_flags', 'nobori_rail')):
+            continue
         s = sc if not hasattr(sc, '__len__') else sc[0]
         w, d, h = (v * s for v in e['size'])
         if e['name'] in ('torii_a', 'torii_large_a', 'gate_start_a', 'arch_start_a', 'arch_a', 'chochin_a', 'wallpost_a', 'torii_small_a', 'boost_arrow_a'):
@@ -3617,7 +3637,7 @@ glb = os.path.join(OUTDIR, TRACK + '.glb')
 export_glb(glb)
 if DRESS:  # 有精細佈置的賽道東西多，存成小一點的格式（KHR_mesh_quantization）
     from glb_slim import slim
-    log('slim: %d -> %d bytes' % slim(glb))
+    log('slim: %d -> %d bytes' % slim(glb, tight=bool(DRESS.get('cliff')), byte_colors=('CoastCliff', 'SeaStack') if DRESS.get('cliff') else ()))
 
 
 def r3(v):

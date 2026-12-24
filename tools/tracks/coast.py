@@ -28,9 +28,62 @@ def verge(a, b, n=40):
             row(1, a + 14, b, 21, 17.0, 'bloom_low_b', 'bloom_low_a', 'rocks_low_a', wide=1.6, **k)]
 
 
+def pier():
+    """髮夾出口到棧橋（2,160～2,400 公尺，兩側低護欄）：欄杆上的旗，土堤上的漁具與花叢。"""
+    flags = [f'nobori_rail_{c}' for c in 'abcd']
+    return [row(-1, 2176, 2392, 18, -0.52, *flags, on='wall', lift=-0.01),
+            row(1, 2185, 2392, 18, -0.52, *flags[2:], *flags[:2], on='wall', lift=-0.01),
+            row(-1, 2172, 2392, 18, 4.6, 'crates_b', 'nets_a', 'anchor_a', 'rowboat_a'),
+            row(1, 2168, 2392, 18, 4.6, 'rowboat_a', 'crates_a', 'nets_a', 'anchor_a'),
+            row(-1, 2166, 2392, 9, 1.8, 'bloom_a', 'bloom_b'),
+            row(1, 2164, 2392, 9, 1.8, 'bloom_b', 'bloom_a')]
+
+
+def beach():
+    """海灣沙灘（2,430～2,594 公尺，兩側開放、車開得到）：0.9 公尺以下、沒有碰撞的矮東西；圍欄外才放高的。"""
+    k = dict(on='open', slope=True)
+    return [*(row(s, a, 2592, 10, 3.0, *kinds, wide=1.3, **k) for s, a, kinds in ((-1, 2446, ('shade_low_a', 'toys_a', 'shade_low_b', 'toys_c')), (1, 2446, ('shade_low_b', 'toys_d', 'shade_low_a', 'toys_b')))),
+            *(row(s, a, 2592, 11, 9.0, *kinds, wide=1.3, **k) for s, a, kinds in ((-1, 2446, ('toys_b', 'shade_low_a', 'toys_d', 'shade_low_b')), (1, 2450, ('toys_c', 'shade_low_b', 'toys_a', 'shade_low_a')))),
+            *(row(s, a, 2592, 14, 15.5, 'shade_low_b', 'bloom_low_a', 'shade_low_a', 'bloom_low_b', **k) for s, a in ((-1, 2450), (1, 2454))),
+            *(row(s, a, 2592, 14, 5.8, 'bloom_low_a', 'bloom_low_b', wide=1.3, **k) for s, a in ((-1, 2452), (1, 2451))),
+            row(-1, 2440, 2590, 14, 0, 'lounge_a', 'nobori_a', 'fishstall_a', 'lounge_b', 'nobori_c', on='fence'),
+            row(1, 2470, 2592, 6, 0, 'lounge_b', 'palm_b', 'nobori_b', 'fishstall_b', 'lounge_a', 'palm_c', 'nobori_d', 'fishstall_a', on='fence')]
+
+
+def village():
+    """漁村窄巷（2,594～2,990 公尺，兩側護牆）：小屋一間接一間不重複，中間是曬魚架、漁船、漁具，頭上跨路串旗。"""
+    H = [f'cottage_{c}' for c in 'abcde']
+    F = ('fishrack_a', 'rowboat_b', 'crates_b', 'fishrack_a', 'nets_a')
+    wall = dict(on='wall', lift=1.04)
+    low = dict(on='open', slope=True)
+    return [row(-1, 2606, 2836, 14, 12.2, *(H[i] for i in (0, 1, 4, 2, 3))),
+            row(1, 2600, 2962, 14, 12.2, *(H[i] for i in (2, 0, 3, 1, 4))),
+            row(-1, 2599, 2832, 14, 3.9, *F),
+            row(1, 2607, 2984, 14, 3.9, *F[2:], *F[:2]),
+            row(-1, 2599, 2832, 14, 1.4, 'bloom_a', 'bollards_a', 'bloom_b'),
+            row(1, 2607, 2984, 14, 1.4, 'bollards_a', 'bloom_b', 'bloom_a'),
+            # 彎內側（2,836～2,884）與捷徑圍起來的小島（2,926～2,976）：車會越過這裡看到對面護牆的字，東西避開那幾條視線
+            row(-1, 2842, 2882, 9, 1.2, 'bollards_a'),
+            row(-1, 2942, 2943, 9, 6.5, 'nobori_a'),
+            row(-1, 2952, 2974, 9, 6.5, 'nobori_a', 'anchor_a', 'crates_a'),  # 小島靠捷徑那一側，不在看對面字的視線上
+            row(-1, 2912, 2918, 6, 18, 'anchor_a', 'nobori_a'),  # 捷徑外側
+            # 捷徑進出口（車開得到）：矮東西
+            *(row(-1, a, b, 6, off, 'bloom_low_a', 'toys_a', 'bloom_low_b', **low) for a, b in ((2892, 2910), (2984, 3010)) for off in (9.0, 11.5)),
+            # 看台與維修站前面沒有空地：旗插在護牆頂
+            row(-1, 3024, 3074, 12, -0.35, 'nobori_a', 'nobori_b', 'nobori_c', 'nobori_d', **wall),
+            row(1, 3018, 3074, 12, -0.35, 'nobori_c', 'nobori_d', 'nobori_a', 'nobori_b', **wall),
+            row(-1, 3010, 3032, 10, 1.4, 'bloom_a', 'bollards_a'),
+            row(1, 2992, 3030, 10, 1.4, 'bollards_a', 'bloom_b', 'bloom_a'),
+            *(row(1, s, s, 9, 0, 'arch_flags_a', on='span') for s in (2622, 2662, 2690, 2742, 2782, 2806, 2862)),
+            row(-1, 2612, 2832, 28, 1.0, 'nobori_a', 'nobori_b', 'nobori_c', 'nobori_d'),
+            row(1, 2620, 2984, 28, 1.0, 'nobori_c', 'nobori_d', 'nobori_a', 'nobori_b'),
+            row(-1, 2604, 2836, 17, 18.5, 'palm_b', 'palm_c', 'palm_a'),
+            row(1, 2608, 2984, 17, 18.5, 'palm_c', 'palm_a', 'palm_b')]
+
+
 # 精細佈置（格式見 tools/blender/TRACK_V2.md 的 dressing）。只換畫面，路線與碰撞不變
 DRESSING = {
-    'note': '港口起跑直線到第一個彎、東岸公路、燈塔到三連髮夾的佈置，整條的懸崖與海（US-036、US-037）',
+    'note': '港口起跑直線到第一個彎、東岸公路、燈塔到三連髮夾的佈置，整條的懸崖與海（US-036、US-037、US-038）',
     # 整座島外圍切成岩壁直落到海（island_kit.py）；東岸公路到燈塔大彎貼著護欄外 4 公尺就是崖邊，坐在車上才看得到海
     'cliff': {'lip': 20, 'near': [{'side': -1, 'from': 300, 'to': 1290, 'lip': 4}],
               # 右彎外側（左手邊）的崖頭往海裡凸：開過來時看得到自己這一側的岩壁
@@ -38,17 +91,24 @@ DRESSING = {
                         {'side': -1, 's': 1050, 'off': 26, 'r': 21, 'up': 9, 'ease': 9}],  # 燈塔右邊那塊：放小攤與樹群當中景
               'stacks': [{'x': 302, 'z': 170, 'r': 7, 'h': 25, 'seed': 3, 'small': [15, -5]}]},
     'far_palm': {'kind': 'palm_far_a', 'off': 40},
-    # 0～282 公尺、三連髮夾右側與最後接回起點的直線是新字樣；282～1460 公尺沒有護牆，2164 公尺之後維持素面（第 3 項再換）
+    # 0～282 公尺、三連髮夾右側與最後接回起點的直線是新字樣；282～1460 與 2164～2592 公尺沒有護牆，漁村從 2592 公尺起兩側都有字
     # arc：髮夾內圈的牆比路中間短很多，字照牆面實際長度排才不會被擠扁
     'walls': [{'to': 282, 'tex': 'wall', 'cap': '#123a6b', 'cuts': WALL_CUTS, 'plain': 0.0165}, {'to': 1460, 'tex': None},
-              {'to': 2164, 'tex': 'wall', 'cap': '#123a6b', 'cuts': WALL_CUTS, 'plain': 0.0165, 'arc': True}, {'to': 2990, 'tex': None},
+              {'to': 2164, 'tex': 'wall', 'cap': '#123a6b', 'cuts': WALL_CUTS, 'plain': 0.0165, 'arc': True}, {'to': 2592, 'tex': None},
+              {'to': 2990, 'tex': 'wall', 'cap': '#123a6b', 'cuts': WALL_CUTS, 'plain': 0.0165, 'arc': True},
               {'tex': 'wall', 'cap': '#123a6b', 'cuts': WALL_CUTS, 'plain': 0.0165}],
     # 棧橋的土堤蓋住左側 80～88 公尺的護牆（地形有碰撞、不能動）：這兩個詞留素面，才不會只露出半個字
     'walls_blank': [{'side': -1, 'from': 78.43, 'to': 88.60}],
+    'wall_plain': ['#1b4f8f', '#f6f1e4', '#123a6b'],  # 捷徑巷弄兩旁沒有字的護牆：深藍、白相間
     'fence': {'rail': '#123a6b', 'plank': '#f6f1e4', 'post': '#c08a55'},
-    'cut': [{'side': -1, 'from': -40, 'to': 285, 'off': 13}, {'side': 1, 'from': -40, 'to': 285, 'off': 13}],
+    'cut': [{'side': -1, 'from': -40, 'to': 285, 'off': 13}, {'side': 1, 'from': -40, 'to': 285, 'off': 13},
+            {'side': -1, 'from': 2596, 'to': 3050, 'off': 17}, {'side': 1, 'from': 2600, 'to': 3050, 'off': 17}],  # 漁村：讓位給小屋
     # 大鯨魚直立探出海面：起點看過去，棧橋橫過肚子，臉、船長帽與水柱在橋面上方；海上的岩柱在 cliff 的 stacks
-    'late': [{'kind': 'whale_a', 'x': 385, 'z': 2, 'y': -0.7, 'yaw': -82, 'scale': 2.85}],
+    'late': [{'kind': 'whale_a', 'x': 385, 'z': 2, 'y': -0.7, 'yaw': -82, 'scale': 2.85},
+             # 海灣與漁村外的漁船（船底半公尺在水裡）
+             *({'kind': f'boat_fish_{c}', 'x': x, 'z': z, 'y': -1.3, 'yaw': yaw, 'scale': 1.5}
+               for c, x, z, yaw in (('a', 126, -318, 70), ('b', 30, -346, 115), ('a', 96, -352, 70), ('b', 156, -168, 30), ('a', -62, -312, 60), ('a', -100, -226, 150),
+                                    ('b', -112, -206, 40), ('b', -196, -186, 120), ('a', -212, -96, 20)))],
     'rows': [
         # 第一排：貼著護牆的旗、三角旗、繫船柱與花叢；第二排：攤位、看台、木箱、漁網、小船
         row(-1, 6, 280, 24, 1.0, 'nobori_a', 'nobori_b', 'nobori_c', 'nobori_d'),
@@ -97,6 +157,7 @@ DRESSING = {
         row(1, 1464, 2158, 12, 1.4, 'bloom_a', 'bloom_b', 'bollards_a', 'bloom_b', 'bloom_a'),
         # 髮夾外側（左邊低護欄外）：只放矮的，不擋對面的景
         row(-1, 1300, 2150, 24, 1.8, 'bloom_b', 'rock_b_skin', 'bloom_a'),
+        *pier(), *beach(), *village(),
     ],
 }
 

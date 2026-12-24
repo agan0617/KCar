@@ -398,8 +398,9 @@ def _kind(m):
     return 'paint', c
 
 
-def finish(b, sp=None, reach=1.3, rays=20, cell=1.9, ground=True, floor=0.34):
-    """把 Builder（材質用 tag()）轉成帶遮蔽的三角形。大面先切細（cell 公尺），屋簷下、牆腳的暗部才烘得出來。"""
+def finish(b, sp=None, reach=1.3, rays=20, cell=1.9, ground=True, floor=0.34, strict=False):
+    """strict：判斷「埋住的面」時多看幾個點，大片屋頂的邊角才不會被誤刪。
+    把 Builder（材質用 tag()）轉成帶遮蔽的三角形。大面先切細（cell 公尺），屋簷下、牆腳的暗部才烘得出來。"""
     own = sp is None
     sp = sp or Soup(b.name)
     me = b.mesh()
@@ -453,6 +454,8 @@ def finish(b, sp=None, reach=1.3, rays=20, cell=1.9, ground=True, floor=0.34):
         base = color
         if isinstance(kind, str) and kind in ('paint', 'roof'):
             pts = [cen] + [lp.vert.co.lerp(cen, 0.06) for lp in fc.loops]
+            if strict:
+                pts += [p.lerp(cen, q) for p in [lp.vert.co for lp in fc.loops] + [(e.verts[0].co + e.verts[1].co) / 2 for e in fc.edges] for q in (0.3, 0.65)]
             if all(ao(q, n, (round(q.x, 2), round(q.y, 2), round(q.z, 2), round(n.x, 1), round(n.y, 1), round(n.z, 1))) <= buried for q in pts):
                 continue
         for lp in fc.loops:
