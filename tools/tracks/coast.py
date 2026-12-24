@@ -16,13 +16,26 @@ def row(side, a, b, step, off, *kind, **k):
     return {'side': side, 'from': a, 'to': b, 'step': step, 'off': off, 'kind': list(kind), **k}
 
 
+def verge(a, b, n=40):
+    """開放草坡 a～b 公尺（右側，車開得到）：0.9 公尺以下、沒有碰撞、順著坡擺。"""
+    k = dict(on='open', slope=True)
+    return [row(1, a + 35, b, 2 * n, 3.0, 'scope_low_a', **k),
+            row(1, a + 32, b, n, 6.8, 'rocks_low_a', 'rocks_low_b', wide=1.9, **k),
+            row(1, a + 38, b, n, 7.2, 'rocks_low_b', 'rocks_low_a', wide=1.4, **k),
+            *(row(1, a + 6.1 * q, b, n, 1.9, *kinds, wide=1.45, **k) for q, kinds in enumerate((('bloom_low_a', 'bloom_low_b'), ('bloom_low_b', 'bloom_low_a'), ('bloom_low_a',), ('bloom_low_b',), ('bloom_low_a', 'bloom_low_b')))),
+            row(1, a + 3, b, 13, 5.2, 'bloom_low_b', 'rocks_low_a', 'bloom_low_a', wide=1.3, **k),
+            row(1, a + 8, b, 15, 10.0, 'bloom_low_a', 'rocks_low_b', 'bloom_low_b', wide=1.6, **k),
+            row(1, a + 14, b, 21, 17.0, 'bloom_low_b', 'bloom_low_a', 'rocks_low_a', wide=1.6, **k)]
+
+
 # 精細佈置（格式見 tools/blender/TRACK_V2.md 的 dressing）。只換畫面，路線與碰撞不變
 DRESSING = {
     'note': '港口起跑直線到第一個彎、東岸公路、燈塔到三連髮夾的佈置，整條的懸崖與海（US-036、US-037）',
     # 整座島外圍切成岩壁直落到海（island_kit.py）；東岸公路到燈塔大彎貼著護欄外 4 公尺就是崖邊，坐在車上才看得到海
     'cliff': {'lip': 20, 'near': [{'side': -1, 'from': 300, 'to': 1290, 'lip': 4}],
               # 右彎外側（左手邊）的崖頭往海裡凸：開過來時看得到自己這一側的岩壁
-              'heads': [{'side': -1, 's': 462, 'off': 31, 'r': 16.5, 'up': 7}, {'side': -1, 's': 700, 'off': 33, 'r': 18, 'up': 7}],
+              'heads': [{'side': -1, 's': 462, 'off': 31, 'r': 16.5, 'up': 7}, {'side': -1, 's': 700, 'off': 33, 'r': 18, 'up': 7},
+                        {'side': -1, 's': 1050, 'off': 26, 'r': 21, 'up': 9, 'ease': 9}],  # 燈塔右邊那塊：放小攤與樹群當中景
               'stacks': [{'x': 302, 'z': 170, 'r': 7, 'h': 25, 'seed': 3, 'small': [15, -5]}]},
     'far_palm': {'kind': 'palm_far_a', 'off': 40},
     # 0～282 公尺、三連髮夾右側與最後接回起點的直線是新字樣；282～1460 公尺沒有護牆，2164 公尺之後維持素面（第 3 項再換）
@@ -63,11 +76,15 @@ DRESSING = {
         row(-1, -36, 0, 12, 1.4, 'bloom_a', 'bollards_a', 'bloom_b'),
         row(1, -36, 0, 12, 1.4, 'bollards_a', 'bloom_b', 'bloom_a'),
         # 東岸公路靠山側的開放草坡（車開得到）：一律 0.9 公尺以下、沒有碰撞，順著坡擺；478～572 公尺是海蝕洞
-        *(row(1, a, b, step, off, *kinds, on='open', slope=True) for a, b in ((298, 476), (574, 1112)) for step, off, kinds in (
-            (13, 2.6, ('bloom_low_a', 'rocks_low_a', 'bloom_low_b', 'scope_low_a', 'bloom_low_a', 'rocks_low_b', 'bloom_low_b')),
-            (17, 6.5, ('rocks_low_b', 'bloom_low_b', 'bloom_low_a', 'rocks_low_a', 'bloom_low_a')),
-            (21, 12.0, ('bloom_low_a', 'bloom_low_b', 'rocks_low_a')),
-            (27, 19.0, ('bloom_low_b', 'rocks_low_b', 'bloom_low_a')))),
+        # 每 40 公尺一組：望遠鏡站在空位、旁邊大石頭，花叢沿路緣連成帶狀，後面再兩排
+        *(r for a, b in ((302, 476), (574, 1112)) for r in verge(a, b)),
+        # 圍欄後面（車到不了）有高度的中景：樹群夾小屋
+        row(1, 300, 476, 11, 0, 'palm_b', 'palm_c', 'bungalow_a', 'palm_a', 'palm_b', on='fence'),
+        row(1, 590, 860, 16, 0, 'palm_a', 'palm_c', 'bungalow_a', 'palm_b', on='fence'),
+        # 燈塔右邊的崖頭（低護欄外）：小攤、旗、樹群
+        row(-1, 1042, 1043, 9, 18, 'fishstall_a', scale=1.3),
+        row(-1, 1032, 1072, 10, 13, 'nobori_a', 'nobori_c'),
+        *(row(-1, a, 1076, 7, off, 'palm_b', 'palm_c', 'palm_a') for a, off in ((1053, 16), (1050, 23), (1034, 30))),
         # 盲坡與下坡掃彎（1116～1460 公尺兩側都是低護欄，車出不去）
         row(1, 1124, 1452, 36, 2.0, 'scope_a'),
         row(1, 1130, 1452, 12, 1.6, 'bloom_a', 'bloom_b', 'rock_b_skin'),

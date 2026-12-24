@@ -6,7 +6,7 @@ build_track2.py 在所有東西都擺好以後才呼叫（layout 的 dressing.cl
 import math
 import random
 
-GRASS = ((0.62, 0.93, 0.45), (0.50, 0.82, 0.36))   # 草地：(亮處, 暗處)，乘在 js/themes.js 的地面底色上
+GRASS = ((0.70, 0.97, 0.45), (0.42, 0.75, 0.33))   # 草地：(亮處, 暗處)，乘在 js/themes.js 的地面底色上
 SAND = ((1.0, 0.98, 0.93), (0.95, 0.89, 0.80))
 TURF = '#5f9a37'                                    # 崖頂垂下來的草皮
 STRATA = ('#e3bd8f', '#c68f61', '#dcb082', '#b97f54', '#cf9f72', '#a9734d', '#7f5a45')  # 岩壁由上往下一層一層
@@ -73,8 +73,8 @@ class Mesh:
                 self.f.append(t)
                 self.c.append((cols[0], cols[k], cols[k + 1]))
 
-    def write(self, me, smooth=True):
-        """換掉 me 的內容（材質留著）。"""
+    def write(self, me, smooth=True, box=False):
+        """換掉 me 的內容（材質留著）。box：岩石用，見 box_normals()。"""
         me.clear_geometry()
         me.from_pydata([(x, -z, y) for x, y, z in self.v], [], self.f)
         me.polygons.foreach_set('use_smooth', [smooth] * len(self.f))
@@ -88,6 +88,40 @@ class Mesh:
                 k += 1
         me.color_attributes.active_color = at
         me.update()
+        if box:
+            box_normals(me)
+
+
+def box_normals(me):
+    """遊戲貼岩石紋理時，每個頂點各自照法線挑投影方向（js/world.js 的 worldUV）。平滑法線在轉角會讓同一個三角形的
+    頂點挑到不同方向，紋理就被拉成一條條直紋。這裡照每個面的朝向先決定方向，再把面角的法線夾進那個方向的範圍：
+    同一個面一定用同一個方向，轉角那一圈頂點自動分開；法線只在交界附近動一點點，明暗看不出差別。"""
+    out = []
+    for f in me.polygons:
+        fn = (f.normal.x, f.normal.z, -f.normal.y)                      # 遊戲座標（Y 朝上）
+        kind = 1 if abs(fn[1]) >= 0.6 else 0 if abs(fn[0]) > abs(fn[2]) else 2
+        for i in f.loop_indices:
+            q = me.corner_normals[i].vector
+            n = [q.x, q.z, -q.y]
+            if sum(a * b for a, b in zip(n, fn)) <= 0:
+                n = list(fn)
+            if kind == 1:
+                if abs(n[1]) < 0.66:
+                    n[1] = math.copysign(0.66, fn[1])
+                    h = math.hypot(n[0], n[2]) or 1.0
+                    n[0], n[2] = n[0] / h * 0.751, n[2] / h * 0.751
+            else:
+                o = 2 - kind
+                n[1] = max(-0.54, min(0.54, n[1]))
+                h = math.sqrt(1 - n[1] ** 2)
+                q0, q1 = abs(n[kind]), abs(n[o])
+                if n[kind] * fn[kind] <= 0 or q0 < q1 * 1.08:
+                    n[kind], n[o] = math.copysign(h * 0.735, fn[kind]), math.copysign(h * 0.678, n[o])
+                else:
+                    r = h / math.hypot(q0, q1)
+                    n[kind], n[o] = n[kind] * r, n[o] * r
+            out.append((n[0], -n[2], n[1]))
+    me.normals_split_custom_set(out)
 
 
 def paint(mesh, poly, line, shade):
@@ -162,7 +196,21 @@ def stack(rock, foam, x, z, r, h, seed, nz, water, n=28, small=False):
     rnd = random.Random(seed)
     ph = [rnd.uniform(0, 6.28) for _ in range(6)]
     N3 = lambda a, y, k: nz(math.sin(a) * 1.3 + seed * 3.1, y, math.cos(a) * 1.3 + k)  # noqa: E731
-    outline = lambda a: 1 + 0.15 * math.sin(2 * a + ph[0]) + 0.08 * math.sin(3 * a + ph[1]) + 0.05 * math.sin(5 * a + ph[2])  # noqa: E731
+    corners = sorted((2 * math.pi * (i + rnd.uniform(-0.28, 0.28)) / 6, rnd.uniform(0.92, 1.24)) for i in range(6))  # 平面是不規則的六角形
+
+    def poly(a):
+        a %= 2 * math.pi
+        c = [(corners[-1][0] - 2 * math.pi, corners[-1][1])] + corners + [(corners[0][0] + 2 * math.pi, corners[0][1])]
+        (a0, r0), (a1, r1) = next((p, q) for p, q in zip(c, c[1:]) if p[0] <= a <= q[0])
+        return r0 * r1 * math.sin(a1 - a0) / (r0 * math.sin(a - a0) + r1 * math.sin(a1 - a) or 1.0)
+    lump = lambda a, c, w: max(0.0, math.cos(min(math.pi / 2, abs((a - c + math.pi) % (2 * math.pi) - math.pi) / w * math.pi / 2)))  # noqa: E731
+    a_out, a_in = ph[0], ph[0] + 2.5                                    # 凸台、缺角各在哪個方位
+
+    def outline(a, t=0.5):
+        o = poly(a) + 0.04 * math.sin(5 * a + ph[2])
+        if not small:
+            o += 0.42 * lump(a, a_out, 0.75) * (1.0 if t < 0.44 else 0.0) - 0.30 * lump(a, a_in, 0.6) * (1.0 if t > 0.62 else 0.0)
+        return o
     lean = (0.10 * h * math.sin(ph[3]), 0.10 * h * math.cos(ph[3]))
     turf = 0.0 if small else max(1.5, 0.085 * h)                         # 草皮厚度
     top, bot = h - turf * 0.8, -3.0
@@ -181,8 +229,9 @@ def stack(rock, foam, x, z, r, h, seed, nz, water, n=28, small=False):
 
     def P(a, y, dr=0.0):
         t = y / h
-        R = r * outline(a) * (taper(y) + dr + 0.10 * N3(a, y * 0.16, 1.0))
-        return (x + lean[0] * t + R * math.sin(a), water + y, z + lean[1] * t + R * math.cos(a))
+        R = r * outline(a, t) * (taper(y) + dr + 0.10 * N3(a, y * 0.16, 1.0))
+        up = 0.0 if small else -0.13 * h * max(0.0, t - 0.45) / 0.55 * (0.5 + 0.5 * math.tanh(3.0 * math.sin(a - a_in + 1.2)))  # 頂面一邊高一邊低
+        return (x + lean[0] * t + R * math.sin(a), water + y + up, z + lean[1] * t + R * math.cos(a))
     A = [2 * math.pi * i / n for i in range(n + 1)]
     for i in range(n):
         a0, a1 = A[i], A[(i + 1) % n]
@@ -210,6 +259,7 @@ def stack(rock, foam, x, z, r, h, seed, nz, water, n=28, small=False):
             rock.add([P(a0, top + 0.05 * h, -0.42), P(a1, top + 0.05 * h, -0.42), (x + lean[0], water + top + 0.07 * h, z + lean[1])], (c,) * 3, f't{seed}')
             continue
         hang = [turf * (0.95 + 0.75 * abs(math.sin(a * 4 + ph[5])) + 0.5 * N3(a, 3.0, 2.0)) for a in (a0, a1)]  # 草皮邊緣一垂一垂的
+        hang = [g * (1.0 + 0.9 * lump(a, a_out + 0.6, 0.9)) for a, g in zip((a0, a1), hang)]
         rings = [[P(a, top + 0.02 * h - g, push[0] + 0.02) for a, g in zip((a0, a1), hang)], [P(a, top + 0.02 * h - 0.6 * g, push[0] + 0.085) for a, g in zip((a0, a1), hang)],
                  [P(a, top + 0.45 * turf, push[0] + 0.07) for a in (a0, a1)], [P(a, top + 1.0 * turf, push[0] - 0.10) for a in (a0, a1)],
                  [P(a, top + 1.35 * turf, -0.42) for a in (a0, a1)]]
@@ -221,13 +271,13 @@ def stack(rock, foam, x, z, r, h, seed, nz, water, n=28, small=False):
     for k in range(5 if small else 11):
         a = 2 * math.pi * (k + rnd.uniform(-0.3, 0.3)) / (5 if small else 11)
         q = r * rnd.choice((0.13, 0.17, 0.22, 0.30)) * (0.8 if small else 1.0)
-        R = r * outline(a) * taper(0.0) + q * rnd.uniform(0.1, 0.7)
+        R = r * outline(a, 0.0) * taper(0.0) + q * rnd.uniform(0.1, 0.7)
         boulders.append((a, R, q))
         blob(rock, (x + R * math.sin(a), water + q * 0.12, z + R * math.cos(a)), (q, q * rnd.uniform(0.7, 0.95), q * rnd.uniform(0.8, 1.1)), hexc(rnd.choice(STRATA[:5])), seed * 50 + k, nz)
     # 浪花：貼著柱腳與落石外圍，寬窄不一
     rim = []
     for a in A[:-1]:
-        R = r * outline(a) * taper(0.0)
+        R = r * outline(a, 0.0) * taper(0.0)
         for b, Rb, q in boulders:
             d = abs((a - b + math.pi) % (2 * math.pi) - math.pi) * Rb
             if d < q:

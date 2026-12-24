@@ -396,20 +396,16 @@ def rocks_low(name, seed):
 
 
 def scope_low(name='scope_low_a'):
-    """給小朋友看海的矮望遠鏡：圓石座、深藍鏡筒、橘紅鏡口，總高不到 0.9 公尺（車開得到的草坡上用，沒有碰撞）。"""
+    """草坡上的矮望遠鏡：石板底座、白色鏡筒、黃銅環與橘紅鏡口，側面朝路才認得出來；總高不到 0.9 公尺（沒有碰撞）。"""
     b = Builder(name)
-    b.add(cylinder(0.62, 0.12, 16), tag('#c9cdcf'))
-    b.add(cylinder(0.44, 0.12, 16), tag(WHITE), M((0, 0.12, 0)))
-    b.add(cylinder(0.13, 0.30, 10), tag(NAVY), M((0, 0.22, 0)))
-    m = M((0, 0.60, 0), rot=(0.0, math.pi, 0))
-    b.add(cylinder(0.17, 1.0, 14, r2=0.21), tag(NAVY), m @ M((0, 0, -0.5), rot=(math.pi / 2, 0, 0)))
-    b.add(cylinder(0.235, 0.14, 14), tag(ORANGE), m @ M((0, 0, 0.45), rot=(math.pi / 2, 0, 0)))
-    b.add(cylinder(0.12, 0.16, 10), tag(ROPE), m @ M((0, 0, -0.62), rot=(math.pi / 2, 0, 0)))
-    for s in (-1, 1):                                                   # 兩旁的矮繫船柱
-        b.add(cylinder(0.14, 0.42, 10), tag(WHITE), M((s * 1.05, 0, 0.1)))
-        b.add(cylinder(0.145, 0.12, 10), tag(ORANGE), M((s * 1.05, 0.16, 0.1)))
-        b.add(sphere(0.19, 10, 6), tag(DEEP), M((s * 1.05, 0.46, 0.1), scale=(1, 0.6, 1)))
-    return finish(b, reach=0.4, rays=10, cell=1.0)
+    b.add(box(2.7, 0.10, 1.7, base=True), tag('#cfc4b0'))               # 石板
+    b.add(box(2.3, 0.06, 1.3, base=True), tag('#e9e2d2'), M((0, 0.10, 0)))
+    b.add(cylinder(0.34, 0.10, 12, r2=0.2), tag(DEEP), M((0, 0.16, 0)))
+    b.add(cylinder(0.12, 0.26, 10), tag(DEEP), M((0, 0.24, 0)))
+    m = M((0, 0.55, 0), rot=(0, 0, -math.pi / 2 + 0.06))                # 鏡筒橫著，鏡口微微朝上
+    for y, L, r0, r1, c in ((-1.05, 0.28, 0.10, 0.10, DEEP), (-0.80, 0.62, 0.13, 0.15, WHITE), (-0.18, 0.10, 0.19, 0.19, ROPE), (-0.08, 0.86, 0.17, 0.21, WHITE), (0.40, 0.12, 0.215, 0.215, ROPE), (0.78, 0.24, 0.23, 0.245, ORANGE)):
+        b.add(cylinder(r0, L, 12, r2=r1), tag(c), m @ M((0, y, 0)))
+    return finish(b, reach=0.4, rays=10, cell=1.2)
 
 
 def lighthouse(name='lighthouse_a_skin'):

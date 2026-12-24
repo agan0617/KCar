@@ -3218,7 +3218,7 @@ def put_slope(e, x, y, z, yaw, sc, gx, gz):
     up = Vector((-gx, 1.0, -gz)).normalized()
     fwd = Vector((math.sin(yaw), 0, math.cos(yaw)))
     za = (fwd - up * fwd.dot(up)).normalized()
-    ob = put_basis(e, (x, y, z), up.cross(za), up, za, (sc, sc, sc))
+    ob = put_basis(e, (x, y, z), up.cross(za), up, za, sc)
     PLACED.append((e, x, y, z, yaw, sc))
     PLACED_OB.append(ob)
 
@@ -3244,9 +3244,9 @@ def dressing_rows():
     "open" 擺在開放路肩上（車開得到、沒有碰撞，只准 0.9 公尺以下的矮東西）、
     "fence" 放到開放路肩外面、車開不到的地方、"sea" 浮在離路 off～off＋14 公尺的水面上（lift＝物件底部離水面多高）。
     "edge" 擺在路肩最外緣（外面是陡坡、"open" 放不下的路段；off 給負的，車開得到、沒有碰撞，一樣只准矮東西）。
-    slope: true（只給 "open"）＝整個底面順著坡擺，坡面起伏超過 10 公分的位置跳過。
+    slope: true（只給 "open"）＝整個底面順著坡擺，坡面起伏超過 8 公分的位置跳過；wide：只放大長寬不變高。
     "wall" 的 lift＝底部離路面多高（預設 1.0，欄杆上用小一點）。位置被占了就前後挪，挪不出來就空著。"""
-    n_, miss = 0, []
+    n_, miss, rough = 0, [], []
     for row in DRESS.get('rows', []):
         side, k = row['side'], 0
         s = row['from']
@@ -3254,6 +3254,8 @@ def dressing_rows():
             e = L(row['kind'][k % len(row['kind'])])
             sc = row.get('scale', 1.0)
             w, d, h = (v * sc for v in e['size'])
+            wide = row.get('wide', 1.0)  # 只放大長寬、不變高（矮花叢連成帶狀、石頭放大）
+            w, d = w * wide, d * wide
             if row.get('on') == 'open' and h > 0.9:
                 raise SystemExit(f'dressing.rows：{e["name"]} 高 {h:.2f}，放在車開得到的地方要 0.9 公尺以下')
             done = False
@@ -3280,9 +3282,10 @@ def dressing_rows():
                     elif row_spot(e, p[0], p[2], yaw, w, d, row.get('on') == 'open'):
                         if row.get('slope'):
                             y, gx, gz, gap = slope_fit(p[0], p[2], yaw, w, d)
-                            if gap > 0.10:  # 坡面起伏太大，貼不平
+                            if gap > 0.08:  # 坡面起伏太大，貼不平
+                                rough.append(f'{s:.0f}+{off:.0f}')
                                 continue
-                            put_slope(e, p[0], y - 0.03, p[2], yaw, sc, gx, gz)
+                            put_slope(e, p[0], y - 0.03, p[2], yaw, (sc * wide, sc, sc * wide), gx, gz)
                             done = True
                             break
                         big = e['cat'] in ('building', 'landmark') or e['name'] == 'stand_a'
@@ -3301,13 +3304,13 @@ def dressing_rows():
             k += 1
             s += row['step']
     if DRESS.get('rows'):
-        log(f'dressing rows: {n_} items, no room for {len(miss)}: {" ".join(miss)}')
+        log(f'dressing rows: {n_} items, no room for {len(miss)}: {" ".join(miss)}; slope too rough: {len(rough)} {" ".join(rough[:40])}')
 
 
 def island():
     """dressing.cliff：整條賽道外圍切成一座島（island_kit.py）。
     {"lip": 平常離車到不了的地方幾公尺開始是海, "near": [{side, from, to, lip}] 靠海的路段貼近一點,
-    "heads": [{side, s, off, r, up}] 崖頭：護欄外 off 公尺處、半徑 r 的崖邊往外凸並墊高 up 公尺（從車上看得到岩壁）,
+    "heads": [{side, s, off, r, up, ease}] 崖頭：護欄外 off 公尺處、半徑 r 的崖邊往外凸並墊高 up 公尺（從車上看得到岩壁）,
     "stacks": [{x, z, r, h, seed, small: [dx, dz]}] 海上的岩柱，small＝旁邊再一根矮的}。
     放在所有東西都擺好之後：樹與碰撞早就定了，這裡只改看得到的地形，懸在海上的東西清掉、變低的地面上的東西跟著放低。"""
     cfg = DRESS.get('cliff')
@@ -3377,7 +3380,7 @@ def island():
     line = lambda p: p[1] - 3.4 - 1.5 * noise.noise(Vector((p[0] * 0.022, p[2] * 0.022, 13.0)))  # noqa: E731
 
     def shade(p, pal):
-        n = noise.noise(Vector((p[0] * 0.018, p[2] * 0.018, 9.0))) + 0.5 * noise.noise(Vector((p[0] * 0.06, p[2] * 0.06, 3.0)))
+        n = noise.noise(Vector((p[0] * 0.018, p[2] * 0.018, 9.0))) + 0.8 * noise.noise(Vector((p[0] * 0.06, p[2] * 0.06, 3.0)))
         return L2.lerp3(pal[0], pal[1], smooth(-0.35, 0.45, n))
     land, edges = IK.Mesh(), []
     for f in terrain.f:
@@ -3426,7 +3429,7 @@ def island():
             continue
         me = bpy.data.meshes.new(nm)
         me.materials.append(m_)
-        ms.write(me)
+        ms.write(me, box=m_ is m_cliff)
         bpy.context.scene.collection.objects.link(bpy.data.objects.new(nm, me))
     # 東西：懸在海上的清掉（車到不了、沒有碰撞的才會在這裡），地面變低的跟著放低
     gone = {}
@@ -3490,6 +3493,7 @@ def contact_shade():
         return
     import sakura_kit as SK
     vs, fs, uvs = [], [], []
+    fine = 2 if DRESS.get('cliff') else 3  # 斷崖海岸的檔案大小很緊：小東西的陰影切粗一點，柔邊在貼圖上，看不出差別
 
     def patch(x, z, yaw, hw_, hd, n=4):
         b0 = len(vs)
@@ -3515,9 +3519,9 @@ def contact_shade():
                 px, pz = loc2w(x, z, yaw, q * w * 0.46, 0)
                 patch(px, pz, 0, 0.8, 0.8, 2)
         elif e['cat'] == 'tree':
-            patch(x, z, 0, 0.42 * w, 0.42 * d, 3)
+            patch(x, z, 0, 0.42 * w, 0.42 * d, fine)
         elif track_margin(x, z, 30) > 0.62 * min(w, d) or min(w, d) < 3:
-            patch(x, z, yaw, w * 0.5 + 0.9, d * 0.5 + 0.9, 6 if max(w, d) > 6 else 3)
+            patch(x, z, yaw, w * 0.5 + 0.9, d * 0.5 + 0.9, 6 if max(w, d) > 6 else fine)
     if not fs:
         return
     me = bpy.data.meshes.new('ContactShade')
