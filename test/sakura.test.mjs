@@ -1,7 +1,7 @@
 // 櫻花古都樣稿（US-009）：起點到第一個彎的場景。直接讀 GLB 的內容（面數、頂點色、法線、貼圖、擺放位置）與 layout。
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { THEMES } from '../js/themes.js';
 import { fileURLToPath } from 'node:url';
 import { Track } from '../js/track.js';
@@ -139,13 +139,12 @@ test('sakura_first_section_wall_has_banner_texture', () => {
 });
 
 test('sakura_landmark_shade_within_budget', () => {
-  // 新場景（大地標、貼地陰影）放進去之後，仍在 8 MB 與規格 12.1 的面數預算內
+  // 新場景（大地標、貼地陰影）放進去之後，仍在規格 12.1 的檔案大小與面數上限內
   const statue = glb.placed.find((o) => o.mesh.name === 'sakura_shiba_a');
   assert.ok(statue, '要有招福大柴犬地標');
   assert.ok(glb.g.meshes.some((m) => m.primitives.some((q) => glb.mat(q).name === 'ContactShade' && glb.mat(q).alphaMode === 'BLEND')), '要有貼地陰影');
-  assert.ok(glb.bytes <= 8 * 1024 * 1024, `sakura.glb ${(glb.bytes / 1048576).toFixed(2)} MB`);
-  const others = readdirSync(at('assets/')).filter((f) => f.endsWith('.glb') && !/^(sakura|kart|testbed)/.test(f)).map((f) => loadGlb(`assets/${f}`).total);
-  assert.ok(glb.total <= Math.max(...others) * 1.3, `總面數 ${glb.total}，上限 ${Math.max(...others) * 1.3}`);
+  assert.ok(glb.bytes <= 8_000_000, `sakura.glb ${glb.bytes} bytes，上限 8,000,000`);
+  assert.ok(glb.total <= 1_500_000, `總面數 ${glb.total}，上限 1,500,000`);
 });
 
 // ---- 遠山修形（US-012）：照 GLB 內容把每一座擺出來的遠山攤開（含擺放的縮放），再照遊戲的霧算顏色
@@ -340,8 +339,7 @@ test('sakura_all_walls_have_banner_texture', () => {
 
 test('sakura_file_under_8_million_bytes_and_tri_budget', () => {
   assert.ok(glb.bytes <= 8_000_000, `sakura.glb ${glb.bytes} bytes，上限 8,000,000`);
-  const others = readdirSync(at('assets/')).filter((f) => f.endsWith('.glb') && !/^(sakura|kart|testbed)/.test(f)).map((f) => loadGlb(`assets/${f}`).total);
-  assert.ok(glb.total <= Math.max(...others) * 1.3, `總面數 ${glb.total}，上限 ${Math.max(...others) * 1.3}`);
+  assert.ok(glb.total <= 1_500_000, `總面數 ${glb.total}，上限 1,500,000`);
 });
 
 // ---- 整圈護牆的字不能被木圍欄或路邊佈置擋住、陡坡上的樹要看得到樹幹（BUG-011）

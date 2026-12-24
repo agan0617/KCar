@@ -1,7 +1,7 @@
 // 椰林海灘新場景（US-019）：遠山、椰子樹、起點到第一個彎的護牆與佈置。直接讀 GLB 的內容與 layout 量。
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { THEMES } from '../js/themes.js';
 import { readPixels } from './sky_pixels.mjs';
@@ -238,8 +238,7 @@ test('beach_landmark_within_budget', () => {
   const ys = o.mesh.primitives.flatMap((q) => glb.read(q.attributes.POSITION).map((p) => p[1]));
   assert.ok((Math.max(...ys) - Math.min(...ys)) * o.scale[1] >= 30, '地標要夠大，遠遠就看得到');
   assert.ok(glb.bytes <= 8_000_000, `beach.glb ${glb.bytes} bytes，上限 8,000,000`);
-  const others = readdirSync(at('assets/')).filter((f) => f.endsWith('.glb') && !/^(beach|kart|testbed)/.test(f)).map((f) => loadGlb(`assets/${f}`).total);
-  assert.ok(glb.total <= Math.max(...others) * 1.3, `總面數 ${glb.total}，上限 ${Math.max(...others) * 1.3}`);
+  assert.ok(glb.total <= 1_500_000, `總面數 ${glb.total}，上限 1,500,000`);
 });
 
 /** 護牆貼圖橘色區塊裡，跟底色不同的每一塊連在一起的圖形（貼著範圍邊緣的是分隔斜紋，不算） */
