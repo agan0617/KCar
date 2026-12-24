@@ -244,6 +244,8 @@ class Course:
                        for i, sg in enumerate(self.segs) if sg['tag']}
         if self.extra.get('dressing'):
             lay['dressing'] = self.extra['dressing']
+        if self.extra.get('dry'):
+            lay['dry'] = self.extra['dry']
         out = os.path.join(OUT_DIR, f'{self.id}_layout.json')
         with open(out, 'w', encoding='utf-8') as f:
             json.dump(lay, f, ensure_ascii=False, indent=1)
