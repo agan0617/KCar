@@ -285,7 +285,8 @@ export class Hud {
     this.tSpeed.position.set(speedX, H - 54 * s);
     this.tKmh.position.set(speedX + 44 * s, H - 62 * s);
     this.gaugePos = { x: W / 2, y: H - 34 * s, w: 300 * s, s };
-    this.meterPos = { x: W / 2, y: H - 150 * s, w: 300 * s, s };
+    // 量表的指針下緣在 y + 34 × 縮放 + 7；時速數字（含描邊）的上緣在 H - 120 × 縮放，中間留 3 像素
+    this.meterPos = { x: W / 2, y: H - 154 * s - 10, w: 300 * s, s };
     this.tMeter.scale.set(s);
     this.tCount.scale.set(s);
     this.tCount.position.set(W / 2, H * 0.4);
