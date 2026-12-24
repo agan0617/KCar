@@ -632,6 +632,8 @@ test('coast3_dressing_every_20m', () => {
 
 /** 沒有護牆的地方：捷徑（漁村巷弄）的進出口，左側 */
 const OPENING = [[2884, 2930], [2970, 3012]];
+/** 不印字的例外（US-040）：最後一個彎右側的字被輪胎牆擋成「F COA」「GP」這類殘字，輪胎牆有碰撞、不能搬，Ken 2026-12-24 選 2A 改素面 */
+const TYRE_WALL = { side: 1, from: 2918.8, to: 2947.7 };
 test('coast3_village_wall_text', () => {
   const A = V0, CUTS = [0, 0.0065, 0.3628, 0.6558, 1], has = { '-1': new Set(), 1: new Set() }, spans = {};
   let n = 0;
@@ -667,6 +669,7 @@ test('coast3_village_wall_text', () => {
     for (let i = Math.ceil(A / path.step) + 1; i * path.step < LAP - 2; i++) {
       const s = i * path.step;
       if (side < 0 && OPENING.some(([a, b]) => s > a && s < b)) continue;
+      if (side === TYRE_WALL.side && s > TYRE_WALL.from && s < TYRE_WALL.to) continue;
       if (![-1, 0, 1].some((k) => has[side].has(i + k))) bare.push(Math.round(s));
     }
     assert.equal(bare.length, 0, `${sideName(side)}側護牆沒有字樣：${bare.join('、')} 公尺`);
@@ -677,7 +680,7 @@ test('coast3_village_wall_text', () => {
     for (const q of list) q[0] <= run.at(-1)[1] + 0.003 ? (run.at(-1)[1] = Math.max(run.at(-1)[1], q[1])) : run.push([...q]);
     for (const u of run.flat()) { const v = u - Math.floor(u); assert.ok(CUTS.some((c) => Math.abs(v - c) < 0.012), `${key} 的字切到一半（第 ${u.toFixed(3)} 輪）`); }
   }
-  assert.ok(!(layout.dressing.walls_blank || []).some((w) => w.to > A), '這一段不能留素面');
+  assert.ok(!(layout.dressing.walls_blank || []).some((w) => w.to > A && !(w.side === TYRE_WALL.side && w.from >= TYRE_WALL.from && w.to <= TYRE_WALL.to)), '除了輪胎牆後面，這一段不能留素面');
 });
 
 const cottages = () => worldObjects((m) => /^cottage_/.test(kindOf(m))).map((o) => ({ o, l: locateIn(o.pos[0], o.pos[2], V0 - 10, 3000) }));
@@ -834,5 +837,110 @@ test('coast_real_sea_still_hazard', () => {
   for (let i = 0; i < tr.n; i++) { // 跳台缺口正中間
     if (!tr.gap[i] || !tr.gap[(i + 1) % tr.n] || !tr.gap[(i - 1 + tr.n) % tr.n]) continue;
     assert.equal(tr.col.ground(tr.x[i], tr.z[i], tr.y[i] + 3, g)?.surf, SURF.HAZARD, `缺口 ${(i * tr.step).toFixed(0)} 公尺處要會送回`);
+  }
+});
+
+// ---- 最後一個彎右側的輪胎牆（US-040）：輪胎牆有碰撞、不能搬，後面的字只會露出「F COA」「GP」，那幾個詞改素面（Ken 2026-12-24 選 2A）
+const WORDS = [['KOMUGI GP', 0.027, 0.343], ['斷崖海岸', 0.38, 0.64], ['CLIFF COAST', 0.679, 0.984]]; // 貼圖上每個詞（含兩旁船錨）的左右界
+const SEPS = [0, 0.0065, 0.3628, 0.6558, 1]; // 詞與詞之間的分隔
+/** 沿線 a～b 公尺 side 側護牆朝路的那一面：字樣面 text 與素面的 plain，每個三角形附沿線公尺數、貼圖座標、顏色 */
+function wallFaces(a, b, side) {
+  const text = [], plain = [];
+  for (const nd of glb.g.nodes) {
+    if (nd.mesh === undefined) continue;
+    const mv = nd.translation || [0, 0, 0], k = nd.scale || [1, 1, 1];
+    for (const q of glb.g.meshes[nd.mesh].primitives) {
+      const name = glb.mat(q).name;
+      if (!/^WallBanner/.test(name)) continue;
+      const cap = /Cap/.test(name), V = glb.read(q.attributes.POSITION).map((p) => p.map((v, i) => v * k[i] + mv[i])), I = glb.read(q.indices).map((i) => i[0]);
+      const U = cap ? null : glb.read(q.attributes.TEXCOORD_0), C = cap ? glb.read(q.attributes.COLOR_0) : null;
+      for (let j = 0; j < I.length; j += 3) {
+        const ids = [I[j], I[j + 1], I[j + 2]], p = ids.map((i) => V[i]), c = [0, 1, 2].map((i) => (p[0][i] + p[1][i] + p[2][i]) / 3), l = locateIn(c[0], c[2], a - 8, b + 8);
+        if (l.side !== side || l.d > 20 || l.s <= a || l.s >= b || Math.abs(c[1] - P(Math.round(l.s / path.step))[1]) > 3) continue;
+        const n = cross(sub(p[1], p[0]), sub(p[2], p[0])), { c: mid } = frameAt(l.s), len = Math.hypot(...n), ys = p.map((v) => v[1]);
+        if (n[0] * (mid[0] - c[0]) + n[2] * (mid[2] - c[2]) <= 0.7 * len * Math.hypot(mid[0] - c[0], mid[2] - c[2])) continue; // 只要正對著路的面
+        const s = p.map((v) => { const o = locateIn(v[0], v[2], a - 4, b + 4), g = frameAt(o.s); return o.s + (v[0] - g.c[0]) * g.f[0] + (v[2] - g.c[2]) * g.f[1]; });
+        if (!cap) text.push({ p, n, s, u: ids.map((i) => U[i]) });
+        else if (Math.max(...ys) - Math.min(...ys) > 0.5) { // 頂蓋、下緣都很矮，夠高的才是牆面
+          const col = ids.map((i) => C[i].slice(0, 3).map(srgb)).reduce((x, y) => (lum(y) > lum(x) ? y : x)); // 上緣最亮的那個角
+          if (Math.max(...col) > 150 || Math.max(...col) - Math.min(...col) > 40) plain.push({ p, n, s, col }); // 又暗又灰的是牆腳埋進地裡的那一截
+        }
+      }
+    }
+  }
+  return { text, plain };
+}
+/** 從追車鏡頭（沿線 s 公尺）看牆面上的點 p（牆面朝 n）：畫面外、背面、被護牆擋住回 null；被輪胎牆擋住回 'tyre'；看得到回 'seen' */
+function seeWall(s) {
+  const { eye, f, r } = frameAt(s), close = (o) => o.r > 60 || Math.hypot(o.pos[0] - eye[0], o.pos[2] - eye[2]) < 160 + o.r;
+  const tyre = byBearing(worldObjects((m) => /tire_wall/.test(m.name)).filter(close).flatMap((o) => o.tris), eye);
+  const wall = byBearing(worldObjects((m) => m.primitives.some((q) => /^WallBanner/.test(glb.mat(q).name))).flatMap((o) => o.tris).filter((t) => Math.hypot(t[0][0] - eye[0], t[0][2] - eye[2]) < 160), eye);
+  return (p, n) => {
+    const v = sub(p, eye), z = v[0] * f[0] + v[2] * f[1], x = v[0] * r[0] + v[2] * r[1], len = Math.hypot(...v);
+    if (z < 1 || Math.abs(x) > 1.15 * z || dot(n, v) >= 0 || len > 150) return null;
+    if (wall(p).some((t) => hit(eye, v, t) < 1 - 0.05 / len)) return null;
+    return tyre(p).some((t) => hit(eye, v, t) < 1) ? 'tyre' : 'seen';
+  };
+}
+/** 三角形裡均勻的 21 點：[重心座標] */
+const GRID = Array.from({ length: 6 }, (_, i) => Array.from({ length: 6 - i }, (_, j) => [1 - (i + j + 0.66) / 6, (i + 0.33) / 6, (j + 0.33) / 6])).flat();
+const mix = (t, w) => t[0].map((_, k) => t[0][k] * w[0] + t[1][k] * w[1] + t[2][k] * w[2]);
+/** 沿線 s 公尺往前看，被輪胎牆擋到的詞：[{word, from, to（沿線公尺）, hid（擋掉幾成）}] */
+function tornWords(s, faces) {
+  const see = seeWall(s), words = new Map();
+  for (const t of faces.text) for (const w of GRID) {
+    const [u, v] = mix(t.u, w), k = Math.floor(u), hitWord = WORDS.find(([, a, b]) => u - k > a && u - k < b);
+    if (!hitWord || v < 0.15 || v > 0.75) continue; // 只看字，不看底下的海浪
+    const at = mix(t.s.map((x) => [x]), w)[0], how = see(mix(t.p, w), t.n);
+    if (!how) continue;
+    const key = `${k}:${hitWord[0]}:${at > 2990}`, o = words.get(key) || words.set(key, { word: hitWord[0], from: at, to: at, all: 0, tyre: 0 }).get(key);
+    o.all++; if (how === 'tyre') o.tyre++;
+    o.from = Math.min(o.from, at); o.to = Math.max(o.to, at);
+  }
+  return [...words.values()].filter((o) => o.tyre).map((o) => ({ word: o.word, from: o.from, to: o.to, hid: o.tyre / o.all, n: o.all }));
+}
+
+const TYRE_BLANK = [2918.85, 2947.64]; // 最後一個彎右側改素面的範圍（輪胎牆在 2,919～2,944 公尺）
+const EYES = [2880, 2890, 2900, 2910, 2920, 2930, 2940, 2950, 2960];
+
+test('coast_last_bend_no_text_behind_tyres', () => {
+  const tyres = worldObjects((m) => /tire_wall/.test(m.name)).filter((o) => { const l = locateIn(o.pos[0], o.pos[2], 2880, 2990); return l.side > 0 && l.d < 16; });
+  assert.ok(tyres.length >= 5, `最後一個彎右側要有輪胎牆，只找到 ${tyres.length} 個`);
+  const faces = wallFaces(2880, LAP - 2, 1), bad = [];
+  assert.ok(faces.text.length > 150, `右側只找到 ${faces.text.length} 個字樣三角形`);
+  for (const s of EYES) for (const w of tornWords(s, faces)) bad.push(`從 ${s} 公尺看 ${w.from.toFixed(0)}～${w.to.toFixed(0)} 公尺的「${w.word}」被擋 ${(w.hid * 100).toFixed(0)}%`);
+  assert.equal(bad.length, 0, `被輪胎牆擋成殘字：${bad.join('、')}`);
+});
+
+test('coast_last_bend_blank_edges_on_separators', () => {
+  const { text, plain } = wallFaces(2890, 2980, 1), runs = [];
+  for (const [a, b] of text.map((t) => { const u = t.u.map(([x]) => x); return [Math.min(...u), Math.max(...u)]; }).sort((a, b) => a[0] - b[0])) {
+    if (runs.length && a <= runs.at(-1)[1] + 0.003) runs.at(-1)[1] = Math.max(runs.at(-1)[1], b);
+    else runs.push([a, b]);
+  }
+  assert.equal(runs.length, 2, `右側的字要剛好分成素面之前、之後兩段，現在 ${runs.length} 段`);
+  for (const u of [runs[0][1], runs[1][0]]) assert.ok(SEPS.some((c) => Math.abs(u - Math.floor(u) - c) < 0.002), `素面的交界切到字（第 ${u.toFixed(4)} 輪）`);
+  // 素面從頭到尾接得起來，深藍與米白相間
+  const list = plain.map((t) => {
+    const c = t.col;
+    return { t, from: Math.min(...t.s), to: Math.max(...t.s), look: c[2] - c[0] > 60 ? '深藍' : c[0] > 225 && c[2] > 200 ? '米白' : `其他（${c.map((v) => v.toFixed(0))}）` };
+  }).sort((a, b) => a.from - b.from);
+  assert.ok(list.length, '找不到素面護牆');
+  assert.deepEqual([...new Set(list.map((q) => q.look))].sort(), ['深藍', '米白'].sort(), '素面要是深藍配米白');
+  let end = list[0].from;
+  for (const q of list) { assert.ok(q.from < end + 0.3, `${end.toFixed(1)}～${q.from.toFixed(1)} 公尺沒有牆面`); end = Math.max(end, q.to); }
+  assert.ok(Math.abs(list[0].from - TYRE_BLANK[0]) < 0.5 && Math.abs(end - TYRE_BLANK[1]) < 0.5, `素面在 ${list[0].from.toFixed(1)}～${end.toFixed(1)} 公尺`);
+  // 只改真的被擋到的：素面頭尾各一個詞（約 4 公尺）的範圍裡，都有被輪胎牆擋到的地方
+  const see = EYES.map(seeWall), covered = (a, b) => list.some(({ t }) => GRID.some((w) => { const s = mix(t.s.map((x) => [x]), w)[0]; return s > a && s < b && see.some((f) => f(mix(t.p, w), t.n) === 'tyre'); }));
+  assert.ok(covered(TYRE_BLANK[0], TYRE_BLANK[0] + 4) && covered(TYRE_BLANK[1] - 4, TYRE_BLANK[1]), '素面留太長：頭或尾的那個詞沒有被輪胎牆擋到');
+});
+
+test('coast_last_bend_plain_wall_seen_from_shots', () => {
+  // 對照圖的四個鏡位（2,900～2,930 公尺）：輪胎牆上方露出來的是素面護牆
+  const { plain } = wallFaces(TYRE_BLANK[0], TYRE_BLANK[1], 1);
+  for (const s of [2900, 2910, 2920, 2930]) {
+    const see = seeWall(s), n = { tyre: 0, seen: 0 };
+    for (const t of plain) for (const w of GRID) { const how = see(mix(t.p, w), t.n); if (how) n[how]++; }
+    assert.ok(n.tyre > 20 && n.seen > 20, `從 ${s} 公尺看，素面護牆露出 ${n.seen} 點、被輪胎牆擋 ${n.tyre} 點`);
   }
 });

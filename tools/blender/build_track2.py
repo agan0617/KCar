@@ -1023,15 +1023,15 @@ def banner_run(pa, pb, sa, sb, side, sec, ka, kb, outside=False, plain=False):
     cuts = sorted({e for w in BLANKS if w['side'] == side for e in (w['from'], w['to']) if sa + 0.01 < e < sb - 0.01})
     stops = [(sa, pa, ka)] + [(e, (lambda p, u=(e - sa) / (sb - sa): lerp3(pa(p), pb(p), u)), ('blank', e)) for e in cuts] + [(sb, pb, kb)]
     for (s0, p0, k0), (s1, p1, k1) in zip(stops, stops[1:]):
-        blank = any(w['side'] == side and w['from'] <= (s0 + s1) / 2 <= w['to'] for w in BLANKS)
+        blank = next((w for w in BLANKS if w['side'] == side and w['from'] <= (s0 + s1) / 2 <= w['to']), None)
         banner_part(p0, p1, s0, s1, side, sec, k0, k1, outside, plain, blank)
 
 
-def banner_part(pa, pb, sa, sb, side, sec, ka, kb, outside=False, plain=False, blank=False):
+def banner_part(pa, pb, sa, sb, side, sec, ka, kb, outside=False, plain=False, blank=None):
     """沿線兩個斷面（pa、pb：斷面座標 → 位置，沿線距離 sa < sb）之間的一段護牆：下緣暗、字樣面、往內突出的圓頂蓋。
     沿線方向共用頂點（平滑），斷面方向不共用（保留稜線）。outside：外側也看得到（橋），外側面一樣印字。
     plain：不印字，整段用貼圖上素面的那一行（黃邊、底色、海浪照樣連過去）。
-    blank：不印字，也不用字樣貼圖，照素面那一行的色帶直接上色（跟頂蓋同一個材質）。"""
+    blank：不印字，也不用字樣貼圖，照素面那一行的色帶直接上色（跟頂蓋同一個材質）；那一段有寫 color 就整面塗那個顏色。"""
     ua, ub = (sec['plain'],) * 2 if plain else (banner_u(sec, side, s) * -side for s in (sa, sb))  # 從路上看，字都是由左往右
     m_text = banner_mat('WallBanner' + ('' if sec['tex'] == 'wall' else '_' + sec['tex'].replace('wall_', '')))
     m_cap = banner_mat('WallBannerCap')
@@ -1040,13 +1040,14 @@ def banner_part(pa, pb, sa, sb, side, sec, ka, kb, outside=False, plain=False, b
     if outside:
         parts[-1:] = [((0.70, 0.76), (0.70, 0.06), 1.0, 0.62, -1, False), ((0.70, 0.06), P[-1], 0.55, 0.4, 0, False)]
     if blank:  # 字樣面換成幾條色帶；其他面照舊
+        stripes = [(0.0, 1.0, hexc(blank['color']))] if blank.get('color') else blank_bands(sec['tex'])
         bands = []
         for k, part in enumerate(parts):
             if not part[4]:
                 bands.append((k, *part, None))
                 continue
             p, q, up = part[0], part[1], part[4] > 0
-            for n, (v0, v1, c) in enumerate(blank_bands(sec['tex'])):
+            for n, (v0, v1, c) in enumerate(stripes):
                 e0, e1 = ((q[0], q[1] + (p[1] - q[1]) * v) if not up else (p[0], p[1] + (q[1] - p[1]) * v) for v in (v0, v1))
                 h0, h1 = (0.62 + 0.38 * v for v in (v0, v1))
                 bands.append(((k, n), e0, e1, h0, h1, 0, False, c) if up else ((k, n), e1, e0, h1, h0, 0, False, c))
@@ -1059,7 +1060,7 @@ def banner_part(pa, pb, sa, sb, side, sec, ka, kb, outside=False, plain=False, b
         base = paint or ((1.0, 1.0, 1.0) if text else sec['cap'] if cap else (0.93, 0.89, 0.84))
         ids = []
         for a, (pt, key, u, pp, v, h) in enumerate(((pa, ka, ua, p, v0, h0), (pa, ka, ua, q, v1, h1), (pb, kb, ub, q, v1, h1), (pb, kb, ub, p, v0, h0))):
-            kk = (side, sec['i0'], key, k, a in (1, 2), outside, plain)
+            kk = (side, sec['i0'], key, k, a in (1, 2), outside, plain, blank and blank.get('color'))
             if kk not in banner['key']:
                 banner['key'][kk] = len(banner['v'])
                 banner['v'].append(pt(pp))
