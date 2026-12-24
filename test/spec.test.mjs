@@ -1239,3 +1239,24 @@ test('spec_version_3_2_6', () => {
   assert.match(row, /<\/td><td>6\.8、12\.1、13\.11、13\.12<\/td><td>/, '3.2.6 那一列的章節不對');
   has(text(row), ['斷崖海岸換新場景', '1,500,000', '8,000,000'], '3.2.6 那一列');
 });
+
+// ============================================================ US-039：升版號 3.3.0（斷崖海岸換新場景、加速帶箭頭會流動；規格 3.2.6）
+// 之後還會升版：目前版本只檢查不比 3.3.0 舊，其餘跟 js/version.js 比；3.3.0 只在規格 3.2.6 自己那一列檢查。
+
+// AC1：js/version.js 升到 3.3.0；頂部對應遊戲版本、12.4 寫的目前版本號與首頁顯示都跟它一致
+test('version_3_3_0_matches_spec', () => {
+  assert.ok(cmpVer(VERSION, '3.3.0') >= 0, `js/version.js 的 ${VERSION} 比 3.3.0 舊`);
+  assert.equal(meta('對應遊戲版本'), VERSION, '頂部對應遊戲版本跟 js/version.js 不同');
+  const s124 = text(section('12.4'));
+  assert.ok(s124.includes(`（目前 ${VERSION}）`), `12.4 寫的目前版本號不是 ${VERSION}`);
+  assert.ok(s124.includes(`「v${VERSION}」`), `12.4 寫的首頁版本號不是 v${VERSION}`);
+});
+
+// AC2：版本歷史 3.2.6 那一列已實作（2026-12-24、遊戲版本 3.3.0）
+test('spec_3_2_6_implemented_in_3_3_0', () => {
+  const r = historyRows().find((x) => x.spec === '3.2.6');
+  assert.deepEqual(r, { spec: '3.2.6', date: '2026-12-24', game: '3.3.0' });
+  const row = historyRowOf('3.2.6');
+  assert.match(row, /<span class="tag ok">已實作<\/span>/, '3.2.6 的狀態不是「已實作」');
+  assert.doesNotMatch(row, /<span class="tag[^"]*">待實作<\/span>/, '3.2.6 那一列還標「待實作」');
+});
