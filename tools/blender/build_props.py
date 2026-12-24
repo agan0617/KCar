@@ -1782,6 +1782,14 @@ def theme_beach():
     add('barrel_a', 'deco', 'roadside', D(per_100m=0.5), '木桶', imp(QP + 'Prop_Barrel.gltf'), h=1.0)
     # 路邊的精細佈置（layout 的 dressing.rows）
     add('gate_start_a', 'trackside', 'track', D(per_track=1), '起點門（兩塊大衝浪板、賽事橫幅、起跑燈）', BK.start_gate(), limit=6000, like='arch_start_a')
+    add('arch_a', 'trackside', 'track', D(per_track=2), '跨路拱門（燈塔條紋柱、海浪橫樑、海風衝浪招牌）', BK.arch(), limit=9000, like='arch_a')
+    for nm, ob in BK.floats().items():
+        add(nm, 'trackside', 'track', D(per_100m=2), '海上的大型充氣玩具（只當佈置，沒有碰撞）', ob)
+    add('sailboat_a', 'trackside', 'track', D(per_100m=2), '帆船（橘白帆）', BK.sailboat('sailboat_a', BK.TEAL, (BK.CORAL, BK.WHITE)))
+    add('sailboat_b', 'trackside', 'track', D(per_100m=2), '帆船（黃藍帆）', BK.sailboat('sailboat_b', BK.CORAL, (BK.SUN, BK.TEAL)))
+    add('slide_a', 'trackside', 'track', D(per_100m=1), '海上充氣滑水道', BK.slide())
+    for i, c in enumerate('abcd'):
+        add(f'railflag_{c}', 'trackside', 'track', D(per_100m=5), '夾在橋欄杆上的直式旗', BK.rail_flag(i, f'railflag_{c}'), center='base')
     add('octopus_a', 'landmark', 'landmark', D(per_track=1), '戴墨鏡的大章魚（地標，原創造型；擺放時放大）', BK.octopus(), limit=16000)
     for i, (c, wall, roof, stripe) in enumerate((('a', '#2f86a6', '#e0b45c', BK.CORAL), ('b', '#e58a4a', '#d9a94e', BK.TEAL), ('c', '#ffd070', '#cf9a48', BK.PINK), ('d', '#35b5a5', '#e0b45c', BK.SUN))):
         add(f'shack_{c}', 'trackside', 'track', D(per_100m=2), '海灘小攤（招牌、布簾、條紋棚）', BK.shack(kit, f'shack_{c}', i, wall, roof, stripe), limit=7000)

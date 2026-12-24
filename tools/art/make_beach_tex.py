@@ -49,8 +49,8 @@ def wall():
         d.rectangle((k(x0), 0, k(x1), h * S), fill=bg)
     sun(d, k(96), k(62), k(50), SUN, WHITE)
     text(d, (k(420), k(58)), 'KOMUGI GP', k(92), WHITE)
-    for x in (846, 1366):
-        hibiscus(d, k(x), k(60), k(46), PINK)
+    for x in (869, 1351):  # 花的左右寬是半徑的 0.92 倍；斜紋下緣到 790、上緣到 818，字從 920 到 1290，右邊斜紋從 1410 開始
+        hibiscus(d, k(x), k(60), k(40), PINK)
     text(d, (k(1106), k(56)), '椰林海灘', k(94), NAVY)
     sun(d, k(1557), k(60), k(30), SUN, WHITE)  # 太陽到 1587、字從 1601 開始；兩側斜紋之間只有約 440 像素，字再大就會疊到
     text(d, (k(1773), k(58)), 'SPLASH!', k(78), WHITE)

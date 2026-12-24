@@ -563,7 +563,8 @@ m_railpost = mat('RailPost', '#59606b', rough=0.6, metal=0.3)
 m_tunnel = mat('Tunnel', '#8a8f99', rough=0.9)
 m_tlight = mat('TunnelLight', '#fff3c4', emit=2.0)
 m_cliff = mat('Cliff', '#8a7a68', rough=1.0)
-m_fence = mat('Fence', '#b07a4a', rough=0.9)
+FENCE_LOOK = (LAYOUT.get('dressing') or {}).get('fence')  # {rail, plank, post}：木圍欄上色，跟護牆同一套顏色；沒寫就是素木色
+m_fence = mat('Fence', '#ffffff' if FENCE_LOOK else '#b07a4a', rough=0.9)
 m_metal = mat('Metal', '#b0bec5', rough=0.35, metal=0.6)
 m_banner = mat('Banner', TH['banner'])
 HZ_MAT = {'lava': lambda: mat('Lava', '#ff5a1f', emit=2.0), 'water': lambda: mat('Water', '#3fb6f5', rough=0.2)}
@@ -944,7 +945,7 @@ def banner_sections():
         i1 = min(N, round(w['to'] / MAIN.step)) if 'to' in w else N
         s0, s1 = i0 * MAIN.step, i1 * MAIN.step
         out.append({'i0': i0, 'i1': i1, 's0': s0, 'len': (s1 - s0) / max(1, round((s1 - s0) / BANNER_LEN)), 'tex': w['tex'],
-                    'cap': tuple(int(w['cap'][k:k + 2], 16) / 255 for k in (1, 3, 5))})
+                    'cap': tuple(int(w['cap'][k:k + 2], 16) / 255 for k in (1, 3, 5)), 'cuts': w.get('cuts'), 'plain': w.get('plain', 0.0)})
         i0 = i1
     if out and i0 != N:
         raise SystemExit('dressing.walls 沒有排滿一圈')
@@ -960,10 +961,11 @@ def banner_mat(name):
     return banner['mats'].index(name)
 
 
-def banner_part(pa, pb, sa, sb, side, sec, ka, kb, outside=False):
+def banner_part(pa, pb, sa, sb, side, sec, ka, kb, outside=False, plain=False):
     """沿線兩個斷面（pa、pb：斷面座標 → 位置，沿線距離 sa < sb）之間的一段護牆：下緣暗、字樣面、往內突出的圓頂蓋。
-    沿線方向共用頂點（平滑），斷面方向不共用（保留稜線）。outside：外側也看得到（橋），外側面一樣印字。"""
-    ua, ub = ((s - sec['s0']) / sec['len'] * -side for s in (sa, sb))  # 從路上看，字都是由左往右
+    沿線方向共用頂點（平滑），斷面方向不共用（保留稜線）。outside：外側也看得到（橋），外側面一樣印字。
+    plain：不印字，整段用貼圖上素面的那一行（黃邊、底色、海浪照樣連過去）。"""
+    ua, ub = (sec['plain'],) * 2 if plain else ((s - sec['s0']) / sec['len'] * -side for s in (sa, sb))  # 從路上看，字都是由左往右
     m_text = banner_mat('WallBanner' + ('' if sec['tex'] == 'wall' else '_' + sec['tex'].replace('wall_', '')))
     m_cap = banner_mat('WallBannerCap')
     P, S = BANNER_PROF, BANNER_SHADE
@@ -977,7 +979,7 @@ def banner_part(pa, pb, sa, sb, side, sec, ka, kb, outside=False):
         base = (1.0, 1.0, 1.0) if text else (sec['cap'] if cap else (0.93, 0.89, 0.84))
         ids = []
         for a, (pt, key, u, pp, v, h) in enumerate(((pa, ka, ua, p, v0, h0), (pa, ka, ua, q, v1, h1), (pb, kb, ub, q, v1, h1), (pb, kb, ub, p, v0, h0))):
-            kk = (side, sec['i0'], key, k, a in (1, 2), outside)
+            kk = (side, sec['i0'], key, k, a in (1, 2), outside, plain)
             if kk not in banner['key']:
                 banner['key'][kk] = len(banner['v'])
                 banner['v'].append(pt(pp))
@@ -986,6 +988,19 @@ def banner_part(pa, pb, sa, sb, side, sec, ka, kb, outside=False):
             ids.append(banner['key'][kk])
         banner['f'].append(tuple(ids if side > 0 else ids[::-1]))
         banner['fm'].append(m_text if text else m_cap)
+
+
+def banner_tail(s_end, dirn, side, sec, L):
+    """斜收段（長 L）的字印到哪裡：(公尺, 字的縮放)。walls 的 cuts 是貼圖上字與字之間可以切的位置（0～1），
+    只印完整的字，後面留素面收邊；差一點點就印得完的，字縮窄一成以內塞進去。沒寫 cuts 就整段照印。"""
+    if not sec['cuts']:
+        return L, 1.0
+    u0, du = (s_end - sec['s0']) / sec['len'] * -side, dirn * -side / sec['len']
+    ts = sorted((n + c - u0) / du for c in sec['cuts'] for n in range(math.floor(u0) - 2, math.floor(u0) + 3))
+    ts = [t for t in ts if 0.05 < t <= L * 1.1]
+    if not ts:
+        return 0.0, 1.0
+    return min(ts[-1], L), max(1.0, ts[-1] / L)
 
 
 def banner_end(pt, side, sec, rev):
@@ -1065,6 +1080,7 @@ def wall_kind(st, i, side):
 
 
 FLARE = ((2.5, 2.5), (5.0, 5.0))  # 護牆末端往外 45 度斜收（跟地圖邊界的漏斗同一條線，不留楔形死角）：(沿線往前, 往外) 公尺
+FLARE_ENDS = []  # 斜收段的末端：(x, 路面高, z, 往外的單位方向 x, z, 牆身厚度的方向 x, z)；收邊的柱子與圍欄的高度接這裡
 TEXT_FLARES = []  # 有字樣的斜收段：(起點 x, z, 往外的單位方向 x, z, 長度)；地圖邊界的木圍欄不能畫在這上面（會蓋住字）
 
 
@@ -1126,6 +1142,7 @@ for st in STRIPS:
                             fx, fz = (t[k] * dirn * FLARE[-1][0] + r[k] * side * FLARE[-1][1] for k in (0, 2))
                             fl = math.hypot(fx, fz)
                             TEXT_FLARES.append((prev_in[0], prev_in[2], fx / fl, fz / fl, fl))
+                            FLARE_ENDS.append((prev_in[0] + fx, yb, prev_in[2] + fz, fx / fl, fz / fl, r[0] * side, r[2] * side))
                         for fi, (al, out) in enumerate(FLARE):
                             bx = prev_in0 = st.point(ii, side * (ow + out))
                             bx = (bx[0] + t[0] * dirn * al, yb, bx[2] + t[2] * dirn * al)
@@ -1141,11 +1158,17 @@ for st in STRIPS:
                                 def fpt(p, bx=bx):
                                     return (bx[0] + r[0] * side * p[0], bx[1] + p[1], bx[2] + r[2] * side * p[0])
                                 s_end = (st.s[segs[-1]] + st.step) if rev else st.s[segs[0]]
-                                da, db = (3.54 * fi * dirn, 3.54 * (fi + 1) * dirn)
-                                A = (b_last, s_end + da, ('end', ii, rev, fi) if fi else (segs[-1] + 1 if rev else segs[0]))
-                                Z = (fpt, s_end + db, ('end', ii, rev, fi + 1))
-                                (p0, s0, k0), (p1, s1, k1) = (A, Z) if rev else (Z, A)
-                                banner_part(p0, p1, s0, s1, side, sec, k0, k1, outside=True)
+                                ta, tb = 3.54 * fi, 3.54 * (fi + 1)
+                                cut, sq = banner_tail(s_end, dirn, side, sec, 3.54 * len(FLARE))
+
+                                def mid(u, f0=b_last, f1=fpt):
+                                    return lambda p: lerp3(f0(p), f1(p), u)
+                                stops = [ta] + ([cut] if ta < cut < tb else []) + [tb]
+                                for t0, t1 in zip(stops, stops[1:]):
+                                    A, Z = ((mid((q - ta) / (tb - ta)), s_end + q * sq * dirn, ('end', ii, rev, round(q, 3)) if q else (segs[-1] + 1 if rev else segs[0]))
+                                            for q in (t0, t1))
+                                    (p0, s0, k0), (p1, s1, k1) = (A, Z) if rev else (Z, A)
+                                    banner_part(p0, p1, s0, s1, side, sec, k0, k1, outside=True, plain=t0 >= cut)
                                 b_last = fpt
                             for k in range(0 if fancy else nk2):
                                 k2 = (k + 1) % len(prof)
@@ -1541,10 +1564,29 @@ def fence_clip(p, q):
     return (lo, hi) if hi - lo > 1e-3 else None
 
 
-fence = MB('Fence')
+def fence_lift(x, z):
+    """圍欄在護牆末端跟牆頭一樣高，離開 12 公尺後慢慢降回原本的高度。"""
+    if not FENCE_LOOK:
+        return 0.0
+    d, yb = min(((math.hypot(x - e[0], z - e[2]), e[1]) for e in FLARE_ENDS), default=(99.0, 0.0))
+    t = min(1.0, d / 12.0)
+    return max(0.0, yb - gh(x, z)) * (1 - t * t * (3 - 2 * t))
+
+
+def vertex_colors(me, cols):
+    at = me.color_attributes.new('Col', 'BYTE_COLOR', 'POINT')
+    for k, c in enumerate(cols):
+        at.data[k].color_srgb = (*(int(c[q:q + 2], 16) / 255 for q in (1, 3, 5)), 1.0)
+    me.color_attributes.active_color = at
+
+
+FENCE_BANDS = ((0.74, 1.05, 'rail'), (0.30, 0.62, 'plank')) if FENCE_LOOK else ((0.35, 1.05, None),)
+fence, fence_cols = MB('Fence'), []
 fpost = Builder('FencePost')
 fpost.add(box(0.18, 1.5, 0.18, base=True), m_fence)
 fpost_me = fpost.mesh()
+if FENCE_LOOK:
+    vertex_colors(fpost_me, [FENCE_LOOK['post']] * len(fpost_me.vertices))
 fposts = Instances('FencePosts')
 bsegs = ms_segments()
 nfence = 0
@@ -1558,15 +1600,20 @@ for k, (p, q) in enumerate(bsegs):
         if clip != (0.0, 1.0):
             p, q = (tuple(p[c] + (q[c] - p[c]) * u for c in (0, 1)) for u in clip)
             y0, y1 = gh(*p), gh(*q)
-        a = fence.add((p[0], y0 + 0.35, p[1]))
-        b = fence.add((q[0], y1 + 0.35, q[1]))
-        c = fence.add((q[0], y1 + 1.05, q[1]))
-        d = fence.add((p[0], y0 + 1.05, p[1]))
-        fence.face((a, b, c, d), m_fence)
+        y0, y1 = y0 + fence_lift(*p), y1 + fence_lift(*q)
+        for lo, hi, part in FENCE_BANDS:
+            a = fence.add((p[0], y0 + lo, p[1]))
+            b = fence.add((q[0], y1 + lo, q[1]))
+            c = fence.add((q[0], y1 + hi, q[1]))
+            d = fence.add((p[0], y0 + hi, p[1]))
+            fence.face((a, b, c, d), m_fence)
+            fence_cols += [FENCE_LOOK[part]] * 4 if part else []
         nfence += 1
         if k % 2 == 0:
             fposts.put(fpost_me, (p[0], y0 - 0.2, p[1]))
-fence.build()
+_ob = fence.build()
+if _ob and FENCE_LOOK:
+    vertex_colors(_ob.data, fence_cols)
 log(f'boundary segments {len(bsegs)} (fence {nfence})')
 
 # ================================================================ 場景物件（assets_src/props 物件庫：<主題>.glb＋common.glb）
@@ -2109,7 +2156,7 @@ def facilities(rng):
     # 跨路拱門（直線上）：city 用高速公路門架、sakura 用大鳥居，其他用一般拱門
     spk = {'city': 'city:sign_highway_a', 'sakura': 'sakura:torii_large_a'}.get(THEME)
     spe = LIB.get(spk) if spk else None
-    spe = spe or LIB['common:arch_a']
+    spe = spe or LIB.get(f'{THEME}:arch_a') or LIB['common:arch_a']  # 主題自己的拱門：柱子與碰撞照 common 的（like）
     for i in straight_spots(2, avoid=[0]):
         span_road(spe, MAIN.s[i])
     # 看板、旗塔、帳篷（護牆外）
@@ -2952,6 +2999,8 @@ def dressing():
                 p, t, rr, a, eo = at_s(MAIN, sec['s0'] + k * sec['len'], 0.36, side)
                 if walled(a, side):
                     put(L('wallpost_a'), p[0], MAIN.plane_y(a, side * eo), p[2], yaw_face(-side * rr[0], -side * rr[2]))
+    for x, y, z, dx, dz, rx, rz in FLARE_ENDS if FENCE_LOOK else []:  # 護牆末端的收邊柱：蓋住牆頭跟木圍欄的接縫
+        put(L('wallpost_a'), x + dx * 0.25 + rx * 0.35, y, z + dz * 0.25 + rz * 0.35, yaw_face(dx, dz))
     log(f'dressing: {n_} items')
 
 
@@ -2985,7 +3034,7 @@ def dressing_cut():
 def dressing_late():
     """dressing.late：[{kind, x, z, y, yaw, scale}]，最後才擺、不登記占位也沒有碰撞（車到不了的大地標），yaw＝正面朝 +Z 起轉幾度。"""
     for it in DRESS.get('late', []):
-        if rv_at(it['x'], it['z']) < 0:
+        if rv_at(it['x'], it['z']) < 0 and gh(it['x'], it['z']) > WATER_Y - 0.4:  # 水面上可以：車一碰水就被送回路上
             raise SystemExit(f'dressing.late 的 {it["kind"]} 在車開得到的地方')
         put(L(it['kind']), it['x'], it['y'], it['z'], math.radians(it.get('yaw', 0)), it.get('scale', 1.0))
 
@@ -3050,7 +3099,9 @@ def dressing_rows():
     """dressing.rows：一整排的佈置，等其他東西都擺好才排，所以不會動到原本的樹與碰撞。
     {side, from, to, step, off, kind: [輪流放], yaw, scale, on}。on＝"wall" 站在護牆頂（橋上用）、
     "open" 擺在開放路肩上（車開得到、沒有碰撞，只准 0.9 公尺以下的矮東西）、
-    "fence" 放到開放路肩外面、車開不到的地方。位置被占了就前後挪，挪不出來就空著。"""
+    "fence" 放到開放路肩外面、車開不到的地方、"sea" 浮在離路 off～off＋14 公尺的水面上（lift＝物件底部離水面多高）。
+    "edge" 擺在路肩最外緣（外面是陡坡、"open" 放不下的路段；off 給負的，車開得到、沒有碰撞，一樣只准矮東西）。
+    "wall" 的 lift＝底部離路面多高（預設 1.0，欄杆上用小一點）。位置被占了就前後挪，挪不出來就空著。"""
     n_, miss = 0, []
     for row in DRESS.get('rows', []):
         side, k = row['side'], 0
@@ -3063,12 +3114,25 @@ def dressing_rows():
                 raise SystemExit(f'dressing.rows：{e["name"]} 高 {h:.2f}，放在車開得到的地方要 0.9 公尺以下')
             done = False
             for ds in (0, 1.5, -1.5, 3, -3, 4.5, -4.5):
-                offs = [row['off']] if row.get('on') != 'fence' else [6 + 2 * q for q in range(26)]
+                offs = [6 + 2 * q for q in range(26)] if row.get('on') == 'fence' else [row['off'] + 2 * q for q in range(8)] if row.get('on') == 'sea' else [row['off']]
                 for off in offs:
                     p, t, rr, a, eo = at_s(MAIN, (s + ds) % MAIN.length, 0.7 + off, side)
                     yaw = yaw_face(-side * rr[0], -side * rr[2]) + math.radians(row.get('yaw', 0))
                     if row.get('on') == 'wall':
-                        put(e, p[0], MAIN.plane_y(a, side * eo) + 1.0, p[2], yaw, sc)
+                        put(e, p[0], MAIN.plane_y(a, side * eo) + row.get('lift', 1.0), p[2], yaw, sc)
+                    elif row.get('on') == 'edge':
+                        if h > 0.9:
+                            raise SystemExit(f'dressing.rows：{e["name"]} 高 {h:.2f}，放在車開得到的地方要 0.9 公尺以下')
+                        r = 0.5 * max(w, d)
+                        if any((o[1] - p[0]) ** 2 + (o[3] - p[2]) ** 2 < (r + 0.5 * (0.9 if o[0]['cat'] == 'tree' else max(o[0]['size'][:2]))) ** 2 for o in PLACED):
+                            continue
+                        put(e, p[0], drive_y(p[0], p[2]) - 0.03, p[2], yaw, sc)
+                    elif row.get('on') == 'sea':
+                        r = 0.5 * math.hypot(w, d)
+                        if any(gh(p[0] + r * qx, p[2] + r * qz) > WATER_Y - 0.4 for qx, qz in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1))) \
+                                or track_margin(p[0], p[2], 30) < r + 1.0 or any((o[1] - p[0]) ** 2 + (o[3] - p[2]) ** 2 < (r + 0.5 * max(o[0]['size'][:2])) ** 2 for o in PLACED):
+                            continue
+                        put(e, p[0], WATER_Y + row.get('lift', -0.25), p[2], yaw, sc)
                     elif row_spot(e, p[0], p[2], yaw, w, d, row.get('on') == 'open'):
                         big = e['cat'] in ('building', 'landmark') or e['name'] == 'stand_a'
                         gy = drive_y(p[0], p[2]) if row.get('on') == 'open' else gh(p[0], p[2])
