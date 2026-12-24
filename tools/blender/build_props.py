@@ -41,12 +41,13 @@ import common  # noqa: E402
 from common import Builder, box, cone, cylinder, sphere, torus, M  # noqa: E402
 import sakura_kit as SK  # noqa: E402
 import beach_kit as BK  # noqa: E402
+import coast_kit as CK  # noqa: E402
 
 REPO = os.path.normpath(os.path.join(HERE, '..', '..'))
 OUT = os.path.join(REPO, 'assets_src', 'props')
 TMP = os.path.join(REPO, 'tmp_layout')
 TEXD = os.path.join(TMP, 'props_tex')
-ALL_THEMES = ['common', 'beach', 'sakura', 'snow', 'city', 'volcano', 'autumn', 'hills']
+ALL_THEMES = ['common', 'beach', 'sakura', 'snow', 'city', 'volcano', 'autumn', 'hills', 'coast']
 
 argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 SRC = r'D:\GameResources\Art\KCar'
@@ -1809,6 +1810,35 @@ def theme_beach():
         add(nm, 'trackside', 'track', D(per_100m=3), '沙灘上的矮東西（沒有碰撞，0.9 公尺以下）', ob)
 
 
+def theme_coast():
+    """斷崖海岸（主題 beach、天空 coast）自己的港口物件，造型在 coast_kit.py。樹、石頭這些照用 beach 的。
+    跟 beach 同名的（gate_start_a、arch_a）：擺放與碰撞照 beach 的那一個，build_track2.py 最後只換造型。"""
+    global BAKE
+    BAKE = True
+    CK.use()
+    kit = sys.modules[__name__]
+    T, W = 'trackside', D(per_100m=2)
+    add('gate_start_a', T, 'track', D(per_track=1), '起點門（兩座紅白小燈塔、賽事橫幅、船錨）', CK.start_gate(), limit=9000, like='arch_start_a')
+    add('whale_a', 'landmark', 'landmark', D(per_track=1), '戴船長帽、會噴水的大鯨魚（地標，原創造型；擺放時放大）', CK.whale(), limit=20000)
+    with CK.harbor():
+        add('arch_a', T, 'track', D(per_track=2), '跨路拱門（燈塔條紋柱、海浪橫樑、斷崖海岸招牌）', BK.arch(), limit=9000, like='arch_a')
+        add('bunting_a', T, 'track', W, '一排三角旗（兩柱一繩）', BK.bunting())
+        for i, (c, wall_, roof, stripe) in enumerate((('a', CK.NAVY, '#e2603a', CK.ORANGE), ('b', '#e8683c', '#3d6fa8', CK.NAVY), ('c', '#4f9aa8', '#e2603a', CK.NAVY))):
+            add(f'fishstall_{c}', T, 'track', W, '海鮮攤（招牌、布簾、條紋棚）', BK.shack(kit, f'fishstall_{c}', i, wall_, roof, stripe), limit=7000)
+    add('stand_a', T, 'track', W, '看台（藍白布幕、漁船燈、動物觀眾）', SK.stand(), limit=7000)
+    for i, c in enumerate('abcd'):
+        add(f'nobori_{c}', T, 'track', W, '直式旗', SK.nobori(i, f'nobori_{c}'))
+    add('crates_a', T, 'track', W, '木箱、救生圈、浮球', CK.crates('crates_a', 0))
+    add('crates_b', T, 'track', W, '木箱與鮮魚', CK.crates('crates_b', 1))
+    add('nets_a', T, 'track', W, '漁網架與浮球', CK.nets())
+    add('bollards_a', T, 'track', W, '繫船柱與纜繩', CK.bollards())
+    add('anchor_a', T, 'track', W, '石座上的大船錨', CK.monument())
+    add('rowboat_a', T, 'track', W, '架在木座上的小漁船', CK.rowboat())
+    add('scope_a', T, 'track', W, '觀景望遠鏡', CK.scope())
+    add('wallpost_a', T, 'track', D(per_100m=6), '護牆柱', CK.wallpost())
+    add('palm_far_a', 'tree', 'far', D(per_ha=20), '遠處用的椰子樹（省面）', CK.far_palm())
+
+
 def theme_sakura():
     """2026-12-22 起照 Mario Kart 8 等級重做（US-009）：樹、町家、天守、看台、旗幟、地標在 sakura_kit.py。"""
     global BAKE
@@ -2027,7 +2057,7 @@ def theme_hills():
     add('stump_a', 'deco', 'roadside', D(per_ha=6), '樹樁', imp(QN + 'TreeStump.fbx', **qn), h=0.9)
 
 
-BUILDERS = dict(common=theme_common, beach=theme_beach, sakura=theme_sakura, snow=theme_snow,
+BUILDERS = dict(common=theme_common, beach=theme_beach, coast=theme_coast, sakura=theme_sakura, snow=theme_snow,
                 city=theme_city, volcano=theme_volcano, autumn=theme_autumn, hills=theme_hills)
 
 # ================================================================ 輸出

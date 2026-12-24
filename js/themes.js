@@ -79,7 +79,7 @@ export const THEMES = {
   // 天空：斷崖海岸：午後，白雲比 beach 多
   coast: {
     env: 0.6, exposure: 1.0, bloom: [0.3, 0.4, 1.0],
-    skyTop: '#5fafed', horizon: '#d3edf6', fog: [520, 2200],
+    skyTop: '#5fafed', horizon: '#d3edf6', fog: [520, 2200], mountainFog: 0.35,
     hemi: ['#ecf7ff', '#cfc08e', 1.4], sun: ['#fff1dc', 2.8], sunDir: [0.62, 0.62, 0.48],
     ground: { base: '#d9c48a', dots: ['rgba(255,240,200,0.6)', 'rgba(200,170,110,0.5)', 'rgba(150,170,90,0.45)'], tex: 'sand' },
     road: { base: '#727884', speck: [100, 150], edge: '#ffffff', center: 'rgba(255,255,255,0.85)' },

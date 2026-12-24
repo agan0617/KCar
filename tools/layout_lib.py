@@ -242,6 +242,8 @@ class Course:
         # 每段 tag 的沿線距離（設計值，跟實際中心線差幾公尺；給 tools/sim_walls.mjs 標位置用，產生器不讀）
         lay['tags'] = {sg['tag']: [round(self.seg_s[i]), round(self.seg_s[i] + self._seg_len(sg, self.lens[i]))]
                        for i, sg in enumerate(self.segs) if sg['tag']}
+        if self.extra.get('dressing'):
+            lay['dressing'] = self.extra['dressing']
         out = os.path.join(OUT_DIR, f'{self.id}_layout.json')
         with open(out, 'w', encoding='utf-8') as f:
             json.dump(lay, f, ensure_ascii=False, indent=1)

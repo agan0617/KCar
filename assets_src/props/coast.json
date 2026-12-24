@@ -1,0 +1,597 @@
+{
+ "theme": "coast",
+ "glb": "coast.glb",
+ "generator": "tools/blender/build_props.py",
+ "generated": "2026-12-24",
+ "legend": {
+  "size": "[寬(x), 深(z), 高(y)]，公尺；原點在底部中心，正面朝 +Z",
+  "category": "tree 樹／rock 岩石／building 建築／landmark 地標／deco 點綴／trackside 賽道設施",
+  "use": "far 遠景撒／roadside 路邊（護牆外）／landmark 地標（一條賽道放一兩個）／track 跨在或貼在路面上",
+  "density": "per_ha＝撒的區域裡每公頃幾個；per_100m＝沿賽道每 100 公尺幾個（兩側合計）；per_track＝一條賽道放幾個",
+  "emissive": "發光材質（three.js 端用 bloom 發光；名稱以 P_ 開頭）"
+ },
+ "objects": [
+  {
+   "name": "gate_start_a",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_track": 1
+   },
+   "desc": "起點門（兩座紅白小燈塔、賽事橫幅、船錨）",
+   "size": [
+    20.22,
+    4.05,
+    11.98
+   ],
+   "tris": 4371,
+   "like": "arch_start_a",
+   "materials": [
+    "P_JpPaint",
+    "P_JpSigns"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "whale_a",
+   "category": "landmark",
+   "use": "landmark",
+   "density": {
+    "per_track": 1
+   },
+   "desc": "戴船長帽、會噴水的大鯨魚（地標，原創造型；擺放時放大）",
+   "size": [
+    17.35,
+    25.44,
+    23.41
+   ],
+   "tris": 14339,
+   "materials": [
+    "P_JpPaint"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "arch_a",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_track": 2
+   },
+   "desc": "跨路拱門（燈塔條紋柱、海浪橫樑、斷崖海岸招牌）",
+   "size": [
+    21.98,
+    3.7,
+    12.03
+   ],
+   "tris": 6397,
+   "like": "arch_a",
+   "materials": [
+    "P_JpPaint",
+    "P_JpSigns"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "bunting_a",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_100m": 2
+   },
+   "desc": "一排三角旗（兩柱一繩）",
+   "size": [
+    9.38,
+    0.38,
+    4.27
+   ],
+   "tris": 516,
+   "materials": [
+    "P_JpPaint"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "fishstall_a",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_100m": 2
+   },
+   "desc": "海鮮攤（招牌、布簾、條紋棚）",
+   "size": [
+    6.3,
+    5.07,
+    5.0
+   ],
+   "tris": 2224,
+   "materials": [
+    "P_JpPaint",
+    "P_JpSigns"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "fishstall_b",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_100m": 2
+   },
+   "desc": "海鮮攤（招牌、布簾、條紋棚）",
+   "size": [
+    6.3,
+    5.07,
+    5.0
+   ],
+   "tris": 2224,
+   "materials": [
+    "P_JpPaint",
+    "P_JpSigns"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "fishstall_c",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_100m": 2
+   },
+   "desc": "海鮮攤（招牌、布簾、條紋棚）",
+   "size": [
+    6.3,
+    5.07,
+    5.0
+   ],
+   "tris": 2224,
+   "materials": [
+    "P_JpPaint",
+    "P_JpSigns"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "stand_a",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_100m": 2
+   },
+   "desc": "看台（藍白布幕、漁船燈、動物觀眾）",
+   "size": [
+    12.0,
+    5.48,
+    5.7
+   ],
+   "tris": 6158,
+   "materials": [
+    "P_JpPaint",
+    "P_JpSigns",
+    "P_JpLanternPrint"
+   ],
+   "emissive": [
+    "P_JpLanternPrint"
+   ],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "nobori_a",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_100m": 2
+   },
+   "desc": "直式旗",
+   "size": [
+    1.42,
+    0.44,
+    4.75
+   ],
+   "tris": 182,
+   "materials": [
+    "P_JpPaint",
+    "P_JpSigns"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "nobori_b",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_100m": 2
+   },
+   "desc": "直式旗",
+   "size": [
+    1.42,
+    0.44,
+    4.75
+   ],
+   "tris": 182,
+   "materials": [
+    "P_JpPaint",
+    "P_JpSigns"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "nobori_c",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_100m": 2
+   },
+   "desc": "直式旗",
+   "size": [
+    1.42,
+    0.44,
+    4.75
+   ],
+   "tris": 182,
+   "materials": [
+    "P_JpPaint",
+    "P_JpSigns"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "nobori_d",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_100m": 2
+   },
+   "desc": "直式旗",
+   "size": [
+    1.42,
+    0.44,
+    4.75
+   ],
+   "tris": 182,
+   "materials": [
+    "P_JpPaint",
+    "P_JpSigns"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "crates_a",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_100m": 2
+   },
+   "desc": "木箱、救生圈、浮球",
+   "size": [
+    4.83,
+    2.44,
+    2.67
+   ],
+   "tris": 1142,
+   "materials": [
+    "P_JpPaint"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "crates_b",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_100m": 2
+   },
+   "desc": "木箱與鮮魚",
+   "size": [
+    5.34,
+    2.44,
+    2.67
+   ],
+   "tris": 1535,
+   "materials": [
+    "P_JpPaint"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "nets_a",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_100m": 2
+   },
+   "desc": "漁網架與浮球",
+   "size": [
+    4.96,
+    0.58,
+    3.05
+   ],
+   "tris": 2786,
+   "materials": [
+    "P_JpPaint"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "bollards_a",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_100m": 2
+   },
+   "desc": "繫船柱與纜繩",
+   "size": [
+    5.24,
+    0.82,
+    1.29
+   ],
+   "tris": 1289,
+   "materials": [
+    "P_JpPaint"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "anchor_a",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_100m": 2
+   },
+   "desc": "石座上的大船錨",
+   "size": [
+    3.64,
+    3.0,
+    4.13
+   ],
+   "tris": 1114,
+   "materials": [
+    "P_JpPaint"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "rowboat_a",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_100m": 2
+   },
+   "desc": "架在木座上的小漁船",
+   "size": [
+    2.72,
+    5.2,
+    1.95
+   ],
+   "tris": 840,
+   "materials": [
+    "P_JpPaint"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "scope_a",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_100m": 2
+   },
+   "desc": "觀景望遠鏡",
+   "size": [
+    0.84,
+    0.91,
+    1.74
+   ],
+   "tris": 150,
+   "materials": [
+    "P_JpPaint"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "wallpost_a",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_100m": 6
+   },
+   "desc": "護牆柱",
+   "size": [
+    0.88,
+    0.88,
+    1.93
+   ],
+   "tris": 276,
+   "materials": [
+    "P_JpPaint"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "palm_far_a",
+   "category": "tree",
+   "use": "far",
+   "density": {
+    "per_ha": 20
+   },
+   "desc": "遠處用的椰子樹（省面）",
+   "size": [
+    6.71,
+    6.6,
+    8.58
+   ],
+   "tris": 192,
+   "materials": [
+    "P_JpPaint"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  }
+ ]
+}

@@ -2171,5 +2171,310 @@
    2985,
    3090
   ]
+ },
+ "dressing": {
+  "note": "港口起跑直線到第一個彎的佈置、整條的懸崖與海（US-036）",
+  "cliff": {
+   "lip": 20,
+   "near": [
+    {
+     "side": -1,
+     "from": 300,
+     "to": 1290,
+     "lip": 4
+    }
+   ]
+  },
+  "far_palm": {
+   "kind": "palm_far_a",
+   "off": 40
+  },
+  "walls": [
+   {
+    "to": 282,
+    "tex": "wall",
+    "cap": "#123a6b",
+    "cuts": [
+     0.0065,
+     0.3628,
+     0.6558
+    ],
+    "plain": 0.0165
+   },
+   {
+    "to": 2990,
+    "tex": null
+   },
+   {
+    "tex": "wall",
+    "cap": "#123a6b",
+    "cuts": [
+     0.0065,
+     0.3628,
+     0.6558
+    ],
+    "plain": 0.0165
+   }
+  ],
+  "walls_blank": [
+   {
+    "side": -1,
+    "from": 78.43,
+    "to": 88.6
+   }
+  ],
+  "fence": {
+   "rail": "#123a6b",
+   "plank": "#f6f1e4",
+   "post": "#c08a55"
+  },
+  "cut": [
+   {
+    "side": -1,
+    "from": -40,
+    "to": 285,
+    "off": 13
+   },
+   {
+    "side": 1,
+    "from": -40,
+    "to": 285,
+    "off": 13
+   }
+  ],
+  "late": [
+   {
+    "kind": "whale_a",
+    "x": 385,
+    "z": 2,
+    "y": -0.7,
+    "yaw": -72,
+    "scale": 3.5
+   }
+  ],
+  "rows": [
+   {
+    "side": -1,
+    "from": 6,
+    "to": 280,
+    "step": 24,
+    "off": 1.0,
+    "kind": [
+     "nobori_a",
+     "nobori_b",
+     "nobori_c",
+     "nobori_d"
+    ]
+   },
+   {
+    "side": 1,
+    "from": 14,
+    "to": 280,
+    "step": 24,
+    "off": 1.0,
+    "kind": [
+     "nobori_c",
+     "nobori_d",
+     "nobori_a",
+     "nobori_b"
+    ]
+   },
+   {
+    "side": -1,
+    "from": 62,
+    "to": 100,
+    "step": 12,
+    "off": -0.35,
+    "kind": [
+     "nobori_b",
+     "nobori_a",
+     "nobori_d",
+     "nobori_c"
+    ],
+    "on": "wall",
+    "lift": 1.04
+   },
+   {
+    "side": 1,
+    "from": 62,
+    "to": 100,
+    "step": 12,
+    "off": -0.35,
+    "kind": [
+     "nobori_d",
+     "nobori_c",
+     "nobori_b",
+     "nobori_a"
+    ],
+    "on": "wall",
+    "lift": 1.04
+   },
+   {
+    "side": -1,
+    "from": 14,
+    "to": 40,
+    "step": 13,
+    "off": 5.4,
+    "kind": [
+     "stand_a"
+    ]
+   },
+   {
+    "side": 1,
+    "from": 20,
+    "to": 46,
+    "step": 13,
+    "off": 5.4,
+    "kind": [
+     "stand_a"
+    ]
+   },
+   {
+    "side": -1,
+    "from": 52,
+    "to": 278,
+    "step": 36,
+    "off": 5.4,
+    "kind": [
+     "fishstall_a",
+     "fishstall_c",
+     "fishstall_b"
+    ]
+   },
+   {
+    "side": 1,
+    "from": 58,
+    "to": 278,
+    "step": 36,
+    "off": 5.4,
+    "kind": [
+     "fishstall_b",
+     "fishstall_a",
+     "fishstall_c"
+    ]
+   },
+   {
+    "side": -1,
+    "from": 62,
+    "to": 278,
+    "step": 18,
+    "off": 4.0,
+    "kind": [
+     "crates_a",
+     "nets_a",
+     "anchor_a",
+     "crates_b",
+     "rowboat_a",
+     "nets_a"
+    ]
+   },
+   {
+    "side": 1,
+    "from": 68,
+    "to": 278,
+    "step": 18,
+    "off": 4.0,
+    "kind": [
+     "nets_a",
+     "crates_b",
+     "rowboat_a",
+     "crates_a",
+     "nets_a",
+     "anchor_a"
+    ]
+   },
+   {
+    "side": -1,
+    "from": 60,
+    "to": 276,
+    "step": 30,
+    "off": 1.2,
+    "kind": [
+     "bunting_a"
+    ]
+   },
+   {
+    "side": 1,
+    "from": 72,
+    "to": 276,
+    "step": 30,
+    "off": 1.2,
+    "kind": [
+     "bunting_a"
+    ]
+   },
+   {
+    "side": -1,
+    "from": 10,
+    "to": 280,
+    "step": 12,
+    "off": 1.4,
+    "kind": [
+     "bollards_a",
+     "bloom_a",
+     "bloom_b"
+    ]
+   },
+   {
+    "side": 1,
+    "from": 8,
+    "to": 280,
+    "step": 12,
+    "off": 1.4,
+    "kind": [
+     "bloom_b",
+     "bollards_a",
+     "bloom_a"
+    ]
+   },
+   {
+    "side": -1,
+    "from": 10,
+    "to": 280,
+    "step": 14,
+    "off": 10.5,
+    "kind": [
+     "palm_b",
+     "palm_c",
+     "palm_a"
+    ]
+   },
+   {
+    "side": 1,
+    "from": 16,
+    "to": 280,
+    "step": 14,
+    "off": 10.5,
+    "kind": [
+     "palm_a",
+     "palm_b",
+     "palm_c"
+    ]
+   },
+   {
+    "side": -1,
+    "from": -36,
+    "to": 0,
+    "step": 12,
+    "off": 1.4,
+    "kind": [
+     "bloom_a",
+     "bollards_a",
+     "bloom_b"
+    ]
+   },
+   {
+    "side": 1,
+    "from": -36,
+    "to": 0,
+    "step": 12,
+    "off": 1.4,
+    "kind": [
+     "bollards_a",
+     "bloom_b",
+     "bloom_a"
+    ]
+   }
+  ]
  }
 }
