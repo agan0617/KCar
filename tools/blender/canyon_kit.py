@@ -20,7 +20,7 @@ def use():
 
 
 def trees():
-    """名稱 → 物件。maple_<色>_a 寬樹冠、_b 高樹冠、_far 遠處；maple_trunk_a 樹幹特別粗，給車撞得到的那幾棵。"""
+    """名稱 → 物件。maple_<色>_a 寬樹冠、_b 高樹冠、_far 遠處；maple_trunk_a（遠處 _far）樹幹特別粗，給車撞得到的那幾棵。"""
     S = {}
     for i, (c, cols) in enumerate(LEAVES.items()):
         q = 40 + 10 * i
@@ -31,6 +31,7 @@ def trees():
         S[f'maple_{c}_far'] = SK.tree(f'maple_{c}_far', q + 3, [((-1.0, 4.0, 0), (2.0, 1.5, 1.9)), ((1.1, 4.8, 0.1), (2.0, 1.6, 1.9))], [(0, 0, 0), (0, 3, 0)], cols, BARK, 165, bumps=5, br=0.5, sides=5)
     S['maple_trunk_a'] = SK.tree('maple_trunk_a', 75, [((-2.4, 4.9, 0.6), (2.4, 1.6, 2.2)), ((2.4, 5.2, -0.4), (2.5, 1.6, 2.3)), ((0, 7.0, 0), (2.6, 1.7, 2.4)), ((0.4, 5.0, 2.4), (2.0, 1.3, 1.8))],
                                  [(0, 0, 0), (0.05, 1.6, 0), (0, 3.2, 0)], LEAVES['orange'], BARK, 620, 40, 1.1, r=0.72, bumps=9, br=0.38, sides=11)
+    S['maple_trunk_far'] = SK.tree('maple_trunk_far', 76, [((-1.7, 4.8, 0.2), (2.6, 1.8, 2.5)), ((1.8, 5.8, 0), (2.7, 1.9, 2.5))], [(0, 0, 0), (0, 3.2, 0)], LEAVES['orange'], BARK, 165, bumps=5, br=0.5, r=0.72, sides=9)
 
     def pads(L):
         return [((x, y, z), (r, r * 0.62, r * 0.95)) for x, y, z, r in L]

@@ -2928,6 +2928,11 @@ RIDGE_BACK = ((0.34, 0.35, 0.63), (0.39, 0.40, 0.69), (0.48, 0.49, 0.77), (0.60,
 # 主題 → 前後兩層：(名稱, 配色, 山腳的沙灘色, 幾座, 離外圍多遠, 三種山形的寬深高)。
 # 櫻花是連綿的山；海灘是一座座海島，前層留空隙看得到海平線，後層淡藍綠
 RIDGES = {
+    # 楓紅峽谷：前層紅橘的楓山，後層帶藍紫
+    'autumn': (('near', ((0.40, 0.17, 0.12), (0.66, 0.27, 0.13), (0.86, 0.45, 0.17), (0.93, 0.63, 0.20)), None, 10, 230,
+                ((1020, 700, 205), (1040, 740, 190), (1080, 700, 175))),
+               ('back', ((0.40, 0.33, 0.55), (0.49, 0.39, 0.61), (0.63, 0.49, 0.67), (0.70, 0.45, 0.55)), None, 11, 730,
+                ((1620, 1180, 335), (1560, 1200, 360), (1700, 1160, 305)))),
     'sakura': (('near', RIDGE_NEAR, None, 10, 230, ((1020, 700, 205), (1020, 740, 205), (1080, 700, 185))),
                ('back', RIDGE_BACK, None, 11, 730, ((1620, 1180, 335), (1560, 1200, 360), (1700, 1160, 305)))),
     'beach': (('near', ((0.05, 0.36, 0.25), (0.09, 0.48, 0.25), (0.30, 0.65, 0.24), (0.46, 0.72, 0.26)), (0.93, 0.82, 0.57), 7, 200,
@@ -3461,15 +3466,7 @@ def island():
             if gh(q['x'] + dx, q['z'] + dz) > WATER_Y - 0.4 and F[int((q['z'] + dz - minz) / GS)][int((q['x'] + dx - minx) / GS)] < 0:
                 raise SystemExit(f'dressing.cliff.stacks ({q["x"]}, {q["z"]}) 不在海上')
             IK.stack(stacks, spray, q['x'] + dx, q['z'] + dz, r, h, q['seed'] * 10 + k, lambda *v: noise.noise(Vector(v)), WATER_Y, small=k > 0)
-    # 崖壁跟洞口的岩石共用 Cliff 材質（遊戲會疊岩石紋理）：底色改成白的，原本那塊的顏色改存進頂點色
-    bs = m_cliff.node_tree.nodes['Principled BSDF'].inputs['Base Color']
-    old = tuple(bs.default_value)
-    bs.default_value = (1.0, 1.0, 1.0, 1.0)
-    for o in [q for q in bpy.data.objects if q.type == 'MESH' and any(m is m_cliff for m in q.data.materials)]:
-        at = o.data.color_attributes.new('Col', 'BYTE_COLOR', 'CORNER')
-        for d in at.data:
-            d.color = old
-        o.data.color_attributes.active_color = at
+    white_cliff()
     m_foam = mat('CoastFoam', '#ffffff', rough=0.7)
     for nm, m_, ms in (('CoastCliff', m_cliff, rock), ('CoastFoam', m_foam, foam), ('SeaStack', m_cliff, stacks), ('SeaStackFoam', m_foam, spray)):
         if not ms.f:
@@ -3534,6 +3531,73 @@ def reskin():
         log(f'reskin: {n_} items')
 
 
+def white_cliff():
+    """崖壁跟洞口的岩石共用 Cliff 材質（遊戲會疊岩石紋理）：底色改成白的，原本那塊的顏色改存進頂點色。"""
+    bs = m_cliff.node_tree.nodes['Principled BSDF'].inputs['Base Color']
+    old = tuple(bs.default_value)
+    bs.default_value = (1.0, 1.0, 1.0, 1.0)
+    for o in [q for q in bpy.data.objects if q.type == 'MESH' and any(m is m_cliff for m in q.data.materials)]:
+        at = o.data.color_attributes.new('Col', 'BYTE_COLOR', 'CORNER')
+        for d in at.data:
+            d.color = old
+        o.data.color_attributes.active_color = at
+
+
+def rock_faces(faces):
+    """dressing.rock：{"from": 度, "full": 度}。坡度在 from 以上的陡坡換成砂岩（canyon_rock.py），full 以上完全是岩壁。
+    車開得到的範圍附近只換材質、不往外站。回傳 (草地的頂點, 三角形, 顏色)，岩石另外做成 CanyonCliff。"""
+    import canyon_rock as CR
+    import numpy as np
+    cfg = DRESS['rock']
+    Q = np.array([(*st.S[j], st.eo_max(j), 1.0 if st.bridge[j] else 0.0, st.R[j][0], st.R[j][2], *(1.0 if st.wall(j, sd) == 'none' and not st.bridge[j] else 0.0 for sd in (-1, 1)))
+                  for st in STRIPS for j in range(st.n) if st.drawn[j]])
+    S = [[0.0] * gnx for _ in range(gnz)]
+    for f in terrain.f:  # 每個格點取周圍最陡的那個面：陡的三角形三個角都算陡，整片都會是岩石
+        a, b, c = (Vector(terrain.v[i]) for i in f)
+        n = (b - a).cross(c - a)
+        deg = math.degrees(math.acos(min(1.0, abs(n.y) / (n.length or 1.0))))
+        for i in f:
+            S[i // gnx][i % gnx] = max(S[i // gnx][i % gnx], deg)
+
+    def room(ix, iz):
+        """離車開得到的地方還有多少餘地。隔著溪水的對岸車到不了（一碰水就送回路上），從水邊就可以是岩壁；
+        從頭上跨過去的橋不算（橋上的車下不來），只看高度差不多的路。"""
+        x, z = minx + ix * GS, minz + iz * GS
+        r = RG[iz][ix]
+        if r >= 12:
+            return r
+        d = np.hypot(Q[:, 0] - x, Q[:, 2] - z)
+        if hz_margin(x, z) < 22:
+            q = Q[int(np.argmin(d ** 2 + 4 * (Q[:, 1] - WATER_Y) ** 2))]
+            if any(hz_margin(q[0] + (x - q[0]) * t / 12, q[2] + (z - q[2]) * t / 12) < 0 for t in range(1, 12)):
+                return 4.0
+        if BR_STRIPS and (Q[d < 24][:, 4] > 0).any():  # 橋附近：高出這裡 4 公尺以上、兩側有護欄的路不算
+            side = (x - Q[:, 0]) * Q[:, 5] + (z - Q[:, 2]) * Q[:, 6] >= 0
+            open_ = np.where(side, Q[:, 8], Q[:, 7]) > 0
+            m = (Q[:, 1] < H[iz][ix] + 4) | open_
+            r = float(np.min(d[m] - Q[m][:, 3] - np.where(open_[m], OPEN_REACH, WALL_T)))
+        return r
+    F = [[max(-1.0, min(1.0, (S[iz][ix] - cfg['from']) / (cfg['full'] - cfg['from']))) for ix in range(gnx)] for iz in range(gnz)]
+    free = [[max(0.0, min(1.0, (room(ix, iz) - 0.4) / 3.0)) if F[iz][ix] > -1.0 else 1.0 for ix in range(gnx)] for iz in range(gnz)]
+    G = [[(H[iz][max(0, ix - 1)] - H[iz][min(gnx - 1, ix + 1)], H[max(0, iz - 1)][ix] - H[min(gnz - 1, iz + 1)][ix]) for ix in range(gnx)] for iz in range(gnz)]
+
+    def down(x, z):
+        fx, fz = (x - minx) / GS, (z - minz) / GS
+        ix, iz = max(0, min(gnx - 2, int(fx))), max(0, min(gnz - 2, int(fz)))
+        tx, tz = max(0.0, min(1.0, fx - ix)), max(0.0, min(1.0, fz - iz))
+        a, b = ((G[iz][ix][k] * (1 - tx) + G[iz][ix + 1][k] * tx) * (1 - tz) + (G[iz + 1][ix][k] * (1 - tx) + G[iz + 1][ix + 1][k] * tx) * tz for k in (0, 1))
+        q = math.hypot(a, b)
+        return (a / q, b / q) if q > 1.0 else (a, b)
+    v, f, c, rock = CR.carve(faces, lambda i: (*terrain.v[i], F[i // gnx][i % gnx], free[i // gnx][i % gnx], *CG[i // gnx][i % gnx]), down, lambda *q: noise.noise(Vector(q)))
+    white_cliff()
+    me = bpy.data.meshes.new('CanyonCliff')
+    me.materials.append(m_cliff)
+    rock.write(me, box=True)
+    bpy.context.scene.collection.objects.link(bpy.data.objects.new('CanyonCliff', me))
+    log(f'rock: {len(rock.f)} tris, {len(rock.v)} verts')
+    return v, f, c
+
+
 def ground_shape():
     """dressing.ground_far：離路這麼遠以外、車到不了的地形切粗（四格併一格，兩倍遠再併一次），檔案小一截。
     放在碰撞寫好、東西都擺好之後：只改看得到的地形。粗細交界的邊上兩邊用同樣的點，不會有縫。"""
@@ -3571,20 +3635,25 @@ def ground_shape():
         else:  # 邊上有鄰居的點：從正中間往外接
             mid = (iz + n // 2) * gnx + ix + n // 2
             faces += [(mid, a, b) for a, b in zip(ring, ring[1:] + ring[:1])]
-    order = sorted({i for t in faces for i in t})
-    at_ = {i: k for k, i in enumerate(order)}
+    settle([(terrain.v, faces)], lambda x, z: grid_at(gap, x, z) > far - 2 * GS)
+    if DRESS.get('rock'):
+        vs, faces, cs = rock_faces(faces)
+    else:
+        order = sorted({i for t in faces for i in t})
+        at_ = {i: k for k, i in enumerate(order)}
+        vs, cs = [terrain.v[i] for i in order], [CG[i // gnx][i % gnx] for i in order]
+        faces = [tuple(at_[i] for i in t) for t in faces]
     me = t_ob.data
     me.clear_geometry()
-    me.from_pydata([B(terrain.v[i]) for i in order], [], [tuple(at_[i] for i in t) for t in faces])
+    me.from_pydata([B(p) for p in vs], [], faces)
     me.polygons.foreach_set('use_smooth', [True] * len(faces))
     for a in list(me.color_attributes):
         me.color_attributes.remove(a)
     at = me.color_attributes.new('Col', 'BYTE_COLOR', 'POINT')
-    for k, i in enumerate(order):
-        at.data[k].color_srgb = (*CG[i // gnx][i % gnx], 1.0)
+    for k, c in enumerate(cs):
+        at.data[k].color_srgb = (*c, 1.0)
     me.color_attributes.active_color = at
     me.update()
-    settle([(terrain.v, faces)], lambda x, z: grid_at(gap, x, z) > far - 2 * GS)
     log(f'ground: {len(terrain.f)} -> {len(faces)} tris, merged cells {len(cells)}')
 
 
@@ -3637,7 +3706,7 @@ def tree_skins():
         w, d, h = (v * sc for v in e['size'])
         near = road_gap(x, z) < cfg['near'] - 1
         if rv_at(x, z) < 0:
-            nm = 'maple_trunk_a'
+            nm = 'maple_trunk_a' if near else 'maple_trunk_far'
         elif e['name'].startswith('pine') or q.random() < cfg['pine']:
             nm = 'pine_a' if near else 'pine_far'
         else:
@@ -3646,7 +3715,7 @@ def tree_skins():
         new = LIB[f'{SKIN}:{nm}']
         s = max(0.72, min(1.7, h / new['size'][2]))
         wide = s
-        if nm == 'maple_trunk_a':  # 碰撞的半徑照 add_inside_col()；樹幹 0.72 公尺，十一邊形最窄處再打九折、往上收細留一成
+        if nm.startswith('maple_trunk'):  # 碰撞的半徑照 add_inside_col()；樹幹 0.72 公尺，多邊形最窄處與往上收細共留一成多
             wide = max(s, min(0.8, max(0.35, 0.08 * max(w, d))) / (0.72 * 0.86))
         bpy.data.objects.remove(PLACED_OB[k], do_unlink=True)
         PLACED_OB[k] = inst(new).put(new['me'], (x, y, z), yaw=yaw, scale=(wide, s, wide))
@@ -3791,7 +3860,7 @@ glb = os.path.join(OUTDIR, TRACK + '.glb')
 export_glb(glb)
 if DRESS:  # 有精細佈置的賽道東西多，存成小一點的格式（KHR_mesh_quantization）
     from glb_slim import slim
-    log('slim: %d -> %d bytes' % slim(glb, tight=bool(DRESS.get('cliff') or DRESS.get('lib')), byte_colors=('CoastCliff', 'SeaStack') if DRESS.get('cliff') else ()))
+    log('slim: %d -> %d bytes' % slim(glb, tight=bool(DRESS.get('cliff') or DRESS.get('lib')), byte_colors=('CoastCliff', 'SeaStack', 'CanyonCliff')))
 
 
 def r3(v):

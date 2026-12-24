@@ -14,6 +14,7 @@ DRESSING = {
     'note': '整條的遠山、岩壁與楓樹，起點直線的佈置與大松鼠（US-045）',
     'lib': 'canyon',      # 自己的物件庫與護牆字樣。不能寫 look：會寫進 canyon_path.json，天空也會換掉
     'ground_far': 100,    # 離路 100 公尺以外的地形切粗
+    'rock': {'from': 44, 'full': 52},  # 這麼陡（度）的坡換成一層一層的紅色砂岩
     'trees': {'near': 40, 'pine': 0.08},
 }
 

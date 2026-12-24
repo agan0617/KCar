@@ -351,5 +351,6 @@ Kenney、Quaternius 的素材都是 **CC0 1.0**（公眾領域），可商用、
 | `maple_gold_b` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
 | `maple_gold_far` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
 | `maple_trunk_a` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `maple_trunk_far` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
 | `pine_a` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
 | `pine_far` | 自製（build_props.py 程式產生） | — | 同本 repo | — |

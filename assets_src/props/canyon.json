@@ -299,6 +299,34 @@
    ]
   },
   {
+   "name": "maple_trunk_far",
+   "category": "tree",
+   "use": "far",
+   "density": {
+    "per_ha": 0
+   },
+   "desc": "楓樹",
+   "size": [
+    9.25,
+    6.13,
+    8.31
+   ],
+   "tris": 240,
+   "materials": [
+    "P_JpPaint",
+    "P_JpFoliage"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
    "name": "pine_a",
    "category": "tree",
    "use": "roadside",

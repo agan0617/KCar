@@ -2140,6 +2140,10 @@
   "note": "整條的遠山、岩壁與楓樹，起點直線的佈置與大松鼠（US-045）",
   "lib": "canyon",
   "ground_far": 100,
+  "rock": {
+   "from": 44,
+   "full": 52
+  },
   "trees": {
    "near": 40,
    "pine": 0.08
