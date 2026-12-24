@@ -1838,8 +1838,11 @@ def theme_coast():
     add('wallpost_a', T, 'track', D(per_100m=6), '護牆柱', CK.wallpost())
     for nm, size, seed in (('rock_a', (4.1, 2.6, 3.6), 3), ('rock_b', (2.6, 1.8, 2.6), 8), ('rock_c', (4.2, 3.5, 4.5), 5)):  # 只換造型（_skin）：撒石頭與碰撞照 beach 的那一個
         add(nm + '_skin', 'rock', 'roadside', D(per_ha=10), '圓潤的砂岩（跟崖壁同色）', CK.boulder(nm + '_skin', size, seed))
-    add('cliff_stack_a', 'landmark', 'landmark', D(per_track=2), '海上的岩柱（高）', CK.sea_stack('cliff_stack_a', 24.0, 7.5, 2))
-    add('cliff_stack_b', 'landmark', 'landmark', D(per_track=2), '海上的岩柱（矮胖）', CK.sea_stack('cliff_stack_b', 15.0, 8.5, 5))
+    add('rowboat_b', T, 'track', W, '架高在船台上、船身橫著的小漁船（隔著護牆看得到船身）', CK.rowboat('rowboat_b', 1.25))
+    for i, c in enumerate('ab'):
+        add(f'rocks_low_{c}', T, 'track', W, '草坡上的矮石堆（沒有碰撞，0.9 公尺以下）', CK.rocks_low(f'rocks_low_{c}', 3 + 4 * i))
+    add('scope_low_a', T, 'track', W, '矮望遠鏡（沒有碰撞，0.9 公尺以下）', CK.scope_low())
+    add('lighthouse_a_skin', 'landmark', 'landmark', D(per_track=1), '海角的燈塔（藍橘寬帶、守塔人小屋、船錨風向標；擺放與碰撞照 beach 的 lighthouse_a）', CK.lighthouse(), limit=12000)
     add('palm_far_a', 'tree', 'far', D(per_ha=20), '遠處用的椰子樹（省面）', CK.far_palm())
 
 

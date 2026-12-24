@@ -315,6 +315,9 @@ Kenney、Quaternius 的素材都是 **CC0 1.0**（公眾領域），可商用、
 | `rock_a_skin` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
 | `rock_b_skin` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
 | `rock_c_skin` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
-| `cliff_stack_a` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
-| `cliff_stack_b` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `rowboat_b` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `rocks_low_a` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `rocks_low_b` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `scope_low_a` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `lighthouse_a_skin` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
 | `palm_far_a` | 自製（build_props.py 程式產生） | — | 同本 repo | — |

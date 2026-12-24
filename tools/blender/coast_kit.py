@@ -10,7 +10,6 @@ import numpy as np
 from mathutils import Vector
 
 import beach_kit as BK
-import island_kit as IK
 import sakura_kit as SK
 import sculpt as SC
 from common import Builder, M, box, cone, cylinder, sphere, torus
@@ -148,7 +147,7 @@ def whale(name='whale_a'):
         a = math.pi * (1.12 + 0.76 * i / 16)
         x, y = 2.7 * math.cos(a), 20.4 + 1.5 * math.sin(a)
         b.add(sphere(0.27, 8, 6), K, M((x, y, skin(x, y) + 0.02)))
-    hat = M((0, 24.7, 0.9), rot=(0.16, 0, -0.10), scale=(1.42, 1.3, 1.42))  # 船長帽：白帽頂、深藍帽圈、金船錨、黑帽簷
+    hat = M((0, 24.7, 0.9), rot=(0.16, 0, -0.10), scale=(1.42, 1.12, 1.42))  # 船長帽：白帽頂、深藍帽圈、金船錨、黑帽簷
     b.add(cylinder(2.7, 1.15, 28, r2=2.85), tag(DEEP), hat)
     b.add(torus(2.8, 0.13, 28, 6), tag(ROPE), hat @ M((0, 1.1, 0), rot=(math.pi / 2, 0, 0)))
     b.add(cylinder(2.85, 1.0, 28, r2=3.75), tag('#ffffff'), hat @ M((0, 1.1, 0)))
@@ -157,26 +156,28 @@ def whale(name='whale_a'):
     b.add(cylinder(1.12, 0.2, 18), tag(DEEP), hat @ M((0, 1.75, 3.2), rot=(math.pi / 2 - 0.5, 0, 0)))
     anchor(b, hat @ M((0, 1.72, 3.52), rot=(0.38, 0, 0)), 0.95, ROPE, 0.15)
     finish(b, sp, reach=1.0, rays=14, cell=3, ground=False, floor=0.5)
-    # 水柱：從頭頂（帽子後面）一根粗的往上，頂端是圓胖的水花團，四面垂下圓圓的水滴
-    BZ, TOP = -3.2, 32.2
-    puffs = [((0, TOP, BZ), 2.1)]
-    for k in range(6):
-        a = 2 * math.pi * (k + 0.25) / 6
-        s, c = math.sin(a), math.cos(a)
-        puffs += [((2.5 * s, TOP - 0.3, BZ + 2.5 * c), 1.65), ((4.3 * s, TOP - 1.7, BZ + 4.3 * c), 1.25)]
+    # 水柱：從帽子後面往上，帽頂以上先是一段看得到的淺藍水柱，頂端的水花往左右兩邊拱出去再落下。
+    # 帽頂在 27.9、總高不能超過 34.3（放大後起點橫幅的下緣），水花最低的地方要比帽頂高 1.75（放大後 5 公尺）以上
+    BZ, CY = -2.6, 30.9
+    curl = [(0.0, CY), (1.5, 32.0), (3.1, 32.95), (4.9, 33.2), (6.6, 32.8), (8.0, 31.9), (8.9, 30.9)]   # 一股水往旁邊拱、再落下
+    jets = [([(s * x * q, y - dy, BZ + z * k / 6) for k, (x, y) in enumerate(curl)], r) for s in (-1, 1) for q, dy, z, r in ((1.0, 0.0, 0.8, 1.05), (0.62, 0.35, -2.2, 0.8), (0.62, 0.35, 2.8, 0.8))]
+    drops = [(s * x, y, BZ + z, r) for s in (-1, 1) for x, y, z, r in ((10.3, 31.6, 0.8, 0.52), (9.9, 33.1, 0.2, 0.40), (7.6, 33.85, 0.6, 0.40), (1.1, 33.6, 0.4, 0.45))]
 
     def water(p):
-        d = SC.smin(C(p, (0, 22.7, BZ), (0, 29.0, BZ), 1.9, 1.5), C(p, (0, 29.0, BZ), (0, TOP - 0.5, BZ), 1.5, 2.2), 0.6)
-        for q, r in puffs:
-            d = SC.smin(d, np.linalg.norm(p - np.array(q), axis=1) - r, 0.45)
-        for x, y, z, r in ((6.3, 28.6, -2.0, 0.7), (-6.1, 29.0, -3.6, 0.75), (4.6, 27.3, -5.6, 0.55), (-5.6, 27.2, -2.6, 0.6)):
+        d = SC.smin(C(p, (0, 22.7, BZ), (0, 28.0, BZ), 1.75, 1.35), C(p, (0, 28.0, BZ), (0, CY, BZ), 1.35, 1.15), 0.5)
+        for q, r in jets:
+            for k, (p0, p1) in enumerate(zip(q, q[1:])):
+                d = SC.smin(d, C(p, p0, p1, r * (1 - 0.05 * k), r * (0.95 - 0.05 * k)), 0.4)
+            d = SC.smin(d, np.linalg.norm(p - np.array(q[4]) - (0, 0.3, 0), axis=1) - r * 1.2, 0.4)  # 圓胖的水花團
+        for x, y, z, r in drops:
             d = np.minimum(d, np.linalg.norm(p - np.array([x, y, z]), axis=1) - r)
         return d
-    v, n, t, _ = SC.sculpt(water, (-7.4, 20.3, -9.6), (7.4, 35.2, 3.2), 0.42, 2600, None, 0.5, sym=False)
-    k = np.clip((v[:, 1:2] - 27.5) / 3.5, 0, 1)
+    v, n, t, _ = SC.sculpt(water, (-11.4, 20.3, -6.4), (11.4, 35.2, 1.6), 0.36, 3000, None, 0.4, sym=False)
+    k = np.clip((v[:, 1:2] - 30.4) / 1.2, 0, 1)
     low = np.clip(-n[:, 1:2], 0, 1) ** 1.5                              # 朝下的面帶一點淺藍，圓胖的形狀才看得出來
-    col = (lin('#8fd8ff') * (1 - k) + lin('#ffffff') * k) * (1 - low) + lin('#9adcff') * low
-    sp.add(v, t, soft_up(n, 1.1)[t], col[t], SK.paint())
+    stripe = 0.86 + 0.14 * np.sin(np.arctan2(v[:, 0:1], v[:, 2:3] - BZ) * 7)   # 水柱上直直的深淺條紋
+    col = (lin('#5cc0f5') * stripe * (1 - k) + lin('#ffffff') * k) * (1 - low) + lin('#9adcff') * low
+    sp.add(v, t, soft_up(n, 0.9)[t], col[t], SK.paint())
     f = Builder(name + '_foam')                                         # 身體與尾巴周圍的浪花
     for i in range(20):
         a = 2 * math.pi * i / 20
@@ -218,28 +219,6 @@ def boulder(name, size, seed, lumps=3):
     sp = Soup(name)
     sp.add(v, t, n[t], (c * sh * (0.88 + 0.12 * np.clip(n[:, 1:2], 0, 1)))[t], SK.paint())
     return sp.build()
-
-
-def sea_stack(name, H, R, seed):
-    """海上的岩柱：跟崖壁同色的一層一層岩石，頂上長草，腳邊一圈浪花。水面在 y＝0。"""
-    rnd = np.random.default_rng(seed)
-    n, rows = 16, []
-    wob = 1 + 0.16 * np.sin(np.arange(n) * 2 * math.pi / n * 2 + seed) + 0.10 * rnd.random(n)
-    k = len(IK.STRATA)
-    for i in range(k):                                                  # 由下往上，每一層外緣先凸再縮
-        c = IK.STRATA[k - 1 - i]
-        for t, q in ((i / k, 1.0), ((i + 0.85) / k, 0.95)):
-            rows.append((R * (1.16 - 0.42 * t) * q * (1.05 if i % 2 else 0.97), -1.5 + (H + 1.5) * 0.93 * t, c))
-    rows += [(R * 0.86, H * 0.90, IK.TURF), (R * 0.80, H * 0.955, '#6fb23f'), (R * 0.48, H * 0.99, '#7cc046'), (0.01, H, '#7cc046')]
-    b = Builder(name)
-    P = lambda j, i: (rows[j][0] * wob[i % n] * math.sin(2 * math.pi * i / n), rows[j][1] + (0.02 * H * math.sin(i * 1.9 + seed) if 0 < j < len(rows) - 1 else 0), rows[j][0] * wob[i % n] * math.cos(2 * math.pi * i / n))  # noqa: E731
-    for j in range(len(rows) - 1):
-        for i in range(n):
-            b.quad(P(j, i), P(j, i + 1), P(j + 1, i + 1), P(j + 1, i), tag(rows[j + 1][2] if j >= 2 * k - 1 else rows[j][2]))
-    for i in range(12):
-        a = 2 * math.pi * i / 12
-        b.add(sphere(1.0, 8, 5), tag('#ffffff'), M((R * 1.25 * math.sin(a), 0, R * 1.25 * math.cos(a)), scale=(R * 0.32, 0.35, R * 0.32)))
-    return finish(b, reach=2.0, rays=10, cell=6, ground=False, floor=0.5)
 
 
 # ================================================================ 路邊：港口
@@ -330,9 +309,8 @@ def monument(name='anchor_a'):
     return finish(b, reach=0.8, rays=12)
 
 
-def rowboat(name='rowboat_a'):
-    """架在木座上的小漁船：橘紅船底、白船身、深藍船舷。"""
-    sp, b = Soup(name), Builder('b')
+def _hull(b, m):
+    """小漁船的船身與座板，船頭船尾沿 m 的 Z 軸。"""
     n, L = 12, 5.2
     half = lambda t: 1.05 * (1 - abs(2 * t - 1) ** 2.6) ** 0.6 + 0.02  # noqa: E731
     top = lambda t: 1.55 + 0.35 * (2 * t - 1) ** 2  # noqa: E731
@@ -344,10 +322,34 @@ def rowboat(name='rowboat_a'):
         for k in range(6):
             c = (NAVY, WHITE, ORANGE, ORANGE, WHITE, NAVY)[k]
             q = [(r0[k][0], r0[k][1], z0), (r0[k + 1][0], r0[k + 1][1], z0), (r1[k + 1][0], r1[k + 1][1], z1), (r1[k][0], r1[k][1], z1)]
-            b.quad(*q, tag(c))
-            b.quad(*[(x * 0.93, y + 0.03, z) for x, y, z in q[::-1]], tag(WOOD))
+            b.quad(*[tuple(m @ Vector(p)) for p in q], tag(c))
+            b.quad(*[tuple(m @ Vector((x * 0.93, y + 0.03, z))) for x, y, z in q[::-1]], tag(WOOD))
     for t in (0.3, 0.52, 0.74):
-        b.add(box(2 * half(t) * 0.92, 0.09, 0.42), tag(WOOD), M((0, 1.32, -L / 2 + L * t)))
+        b.add(box(2 * half(t) * 0.92, 0.09, 0.42), tag(WOOD), m @ M((0, 1.32, -L / 2 + L * t)))
+
+
+def _boat_on_slip(sp, b, lift):
+    _hull(b, M((0, lift, 0), rot=(0, math.pi / 2, 0)))
+    top = 0.52 + lift
+    for x in (-1.45, 1.45):                                             # 兩組木架：斜撐的腳、橫木、托住船底的木塊
+        for s in (-1, 1):
+            b.add(box(0.2, top + 0.15, 0.2, base=True), tag(LOG), M((x, 0, s * 0.95), rot=(-s * 0.22, 0, 0)))
+            b.add(box(0.24, 0.62, 0.2, base=True), tag(LOG), M((x, top - 0.12, s * 0.62), rot=(s * 0.45, 0, 0)))
+        b.add(box(0.2, 0.2, 2.0), tag(LOG), M((x, top - 0.12, 0)))
+        b.add(box(0.16, 0.16, 1.9), tag(LOG), M((x, 0.42, 0)))
+    for s in (-1, 1):
+        b.add(box(3.4, 0.14, 0.16), tag(WOOD), M((0, 0.5, s * 0.86)))
+        float_ball(b, 0.5 * s, 1.08 + lift, 1.14 * s, 0.24)
+    finish(b, sp, cell=1.5, rays=14)
+    return sp.build()
+
+
+def rowboat(name='rowboat_a', lift=0.0):
+    """架在木座上的小漁船：橘紅船底、白船身、深藍船舷。lift＝船再墊高幾公尺（架在船台上、船身橫著朝路，隔著護牆才看得到整個船身）。"""
+    sp, b = Soup(name), Builder('b')
+    if lift:
+        return _boat_on_slip(sp, b, lift)
+    _hull(b, M())
     for z in (-1.3, 1.3):
         for s in (-1, 1):
             b.add(box(0.16, 1.1, 0.16, base=True), tag(LOG), M((s * 0.75, 0, z), rot=(0, 0, s * 0.25)))
@@ -367,6 +369,110 @@ def scope(name='scope_a'):
     b.add(cylinder(0.2, 0.75, 12, r2=0.26), tag(NAVY), m @ M((0, 0, -0.35), rot=(math.pi / 2, 0, 0)))
     b.add(cylinder(0.28, 0.1, 12), tag(ORANGE), m @ M((0, 0, 0.36), rot=(math.pi / 2, 0, 0)))
     return finish(b, reach=0.4, rays=10)
+
+
+def rocks_low(name, seed):
+    """草坡上的矮石堆：三四顆扁石頭，縫裡長一點草；0.9 公尺以下、沒有碰撞，車開過去才不突兀。"""
+    rnd = np.random.default_rng(seed)
+    sp = Soup(name)
+    S = [((0, 0), (1.05, 0.80, 0.80))] + [((1.25 * math.cos(a), 0.85 * math.sin(a)), (0.40 + 0.25 * rnd.random(), 0.30 + 0.25 * rnd.random(), 0.36 + 0.2 * rnd.random())) for a in (0.2 + seed, 2.3 + seed, 4.1 + seed)]
+    for i, ((x, z), (w, h, d)) in enumerate(S):
+        f = lambda p, c=(x, 0.0, z), r=(w, h, d), i=i: np.maximum(SC.ellipsoid(p, c, r) + 0.05 * np.sin(p[:, 0] * 4 + i) * np.sin(p[:, 2] * 5 + p[:, 1] * 3), -p[:, 1])  # noqa: E731
+        v, n, t, _ = SC.sculpt(f, (x - w - 0.2, -0.15, z - d - 0.2), (x + w + 0.2, h + 0.2, z + d + 0.2), max(w, h) / 6, 170 if i == 0 else 80, None, 0.5, sym=False)
+        t = t[v[t][:, :, 1].max(1) > 0.03]
+        c = np.where((np.floor(v[:, 1:2] / 0.26 + 0.4 * np.sin(v[:, :1] * 2 + i)).astype(int) % 2) == 0, lin('#dcb98c'), lin('#c0926a'))
+        sp.add(v, t, n[t], (c * (0.55 + 0.45 * np.clip(v[:, 1:2] / 0.35, 0, 1)))[t], SK.paint())
+    b = Builder(name + '_g')
+    for k in range(16):                                                 # 石縫裡的草
+        a = 2 * math.pi * k / 16 + seed
+        r = 0.95 + 0.35 * rnd.random()
+        x, z, h, w = 1.15 * r * math.cos(a), 0.85 * r * math.sin(a), 0.28 + 0.22 * rnd.random(), 0.09
+        for q in (0, math.pi / 2):
+            ux, uz = w * math.cos(a + q), w * math.sin(a + q)
+            tip = (x + 0.12 * math.cos(a), h, z + 0.12 * math.sin(a))
+            b.add(([(x - ux, 0, z - uz), (x + ux, 0, z + uz), tip], [(0, 1, 2), (0, 2, 1)], False), tag(('#5c9a34', '#7bb544')[k % 2]), M())
+    finish(b, sp, reach=0.3, rays=6, floor=0.7)
+    return sp.build()
+
+
+def scope_low(name='scope_low_a'):
+    """給小朋友看海的矮望遠鏡：圓石座、深藍鏡筒、橘紅鏡口，總高不到 0.9 公尺（車開得到的草坡上用，沒有碰撞）。"""
+    b = Builder(name)
+    b.add(cylinder(0.62, 0.12, 16), tag('#c9cdcf'))
+    b.add(cylinder(0.44, 0.12, 16), tag(WHITE), M((0, 0.12, 0)))
+    b.add(cylinder(0.13, 0.30, 10), tag(NAVY), M((0, 0.22, 0)))
+    m = M((0, 0.60, 0), rot=(0.0, math.pi, 0))
+    b.add(cylinder(0.17, 1.0, 14, r2=0.21), tag(NAVY), m @ M((0, 0, -0.5), rot=(math.pi / 2, 0, 0)))
+    b.add(cylinder(0.235, 0.14, 14), tag(ORANGE), m @ M((0, 0, 0.45), rot=(math.pi / 2, 0, 0)))
+    b.add(cylinder(0.12, 0.16, 10), tag(ROPE), m @ M((0, 0, -0.62), rot=(math.pi / 2, 0, 0)))
+    for s in (-1, 1):                                                   # 兩旁的矮繫船柱
+        b.add(cylinder(0.14, 0.42, 10), tag(WHITE), M((s * 1.05, 0, 0.1)))
+        b.add(cylinder(0.145, 0.12, 10), tag(ORANGE), M((s * 1.05, 0.16, 0.1)))
+        b.add(sphere(0.19, 10, 6), tag(DEEP), M((s * 1.05, 0.46, 0.1), scale=(1, 0.6, 1)))
+    return finish(b, reach=0.4, rays=10, cell=1.0)
+
+
+def lighthouse(name='lighthouse_a_skin'):
+    """海角的燈塔（地標，原創造型）：胖胖的白塔身繞著深藍與橘紅的寬帶，石砌平台、守塔人小屋、圓窗、
+    挑出的迴廊、發光燈室、橘紅圓頂上一支船錨風向標。底座 9.6 × 8.4、總高 23.4 公尺，擺放與碰撞照 beach 的 lighthouse_a。"""
+    sp, b = Soup(name), Builder('g')
+    b.add(box(9.6, 0.55, 8.4, base=True), tag('#b9a88f'))               # 石砌平台：兩階、角落繫船柱
+    b.add(box(9.0, 0.45, 7.8, base=True), tag('#d9ccb4'), M((0, 0.55, 0)))
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            b.add(cylinder(0.24, 0.75, 10), tag(WHITE), M((sx * 4.2, 1.0, sz * 3.6)))
+            b.add(sphere(0.3, 10, 6), tag(DEEP), M((sx * 4.2, 1.8, sz * 3.6), scale=(1, 0.7, 1)))
+    cx = -1.5                                                           # 塔身偏左，右邊是小屋
+    prof = [(1.0, 3.10), (2.6, 2.78), (4.8, 2.46), (7.4, 2.18), (10.0, 1.98), (12.6, 1.84), (15.2, 1.76), (16.2, 1.95), (16.8, 2.35)]
+    cols = (NAVY, WHITE, ORANGE, WHITE, NAVY, WHITE, ORANGE, WHITE)
+    for (y0, r0), (y1, r1), c in zip(prof, prof[1:], cols):
+        b.add(cylinder(r0, y1 - y0, 22, r2=r1), tag(c), M((cx, y0, 0)))
+    for (y, r) in prof[1:-2]:                                           # 色帶之間一圈細邊
+        b.add(torus(r + 0.02, 0.08, 22, 4), tag(ROPE), M((cx, y, 0), rot=(math.pi / 2, 0, 0)))
+    b.add(cylinder(2.75, 0.32, 22), tag(DEEP), M((cx, 16.8, 0)))        # 迴廊
+    for k in range(12):
+        a = 2 * math.pi * k / 12
+        b.add(cylinder(0.055, 1.0, 5), tag(WHITE), M((cx + 2.6 * math.sin(a), 17.1, 2.6 * math.cos(a))))
+    for y in (17.6, 18.1):
+        b.add(torus(2.6, 0.06, 22, 4), tag(WHITE), M((cx, y, 0), rot=(math.pi / 2, 0, 0)))
+    b.add(cylinder(1.62, 0.5, 20), tag(WHITE), M((cx, 17.1, 0)))
+    b.add(cylinder(1.42, 1.9, 20), tag('#ffe9a0'), M((cx, 17.6, 0)))
+    for k in range(8):
+        a = 2 * math.pi * k / 8
+        b.add(box(0.13, 1.9, 0.13, base=True), tag(DEEP), M((cx + 1.45 * math.sin(a), 17.6, 1.45 * math.cos(a)), rot=(0, a, 0)))
+    b.add(cylinder(2.0, 0.28, 24, r2=1.85), tag(DEEP), M((cx, 19.5, 0)))
+    b.add(sphere(1.75, 20, 9), tag(ORANGE), M((cx, 19.75, 0), scale=(1, 0.92, 1)))
+    b.add(cylinder(0.09, 1.0, 6), tag(DEEP), M((cx, 21.3, 0)))
+    b.add(sphere(0.24, 10, 6), tag(ROPE), M((cx, 21.45, 0)))
+    anchor(b, M((cx, 22.55, 0)), 0.8, ROPE, 0.16)
+    b.add(box(1.3, 2.3, 0.5, base=True), tag(DEEP), M((cx, 1.0, 2.85)))  # 塔門、門簷
+    b.add(cylinder(0.65, 0.5, 16), tag(DEEP), M((cx, 3.3, 2.6), rot=(math.pi / 2, 0, 0)))
+    b.add(sphere(0.09, 6, 5), tag(ROPE), M((cx + 0.4, 2.1, 3.14)))
+    for a, y, r in ((0.0, 6.2, 2.30), (0.0, 11.4, 1.89), (math.pi, 6.2, 2.30), (math.pi, 11.4, 1.89), (-1.4, 8.8, 2.07), (1.4, 13.8, 1.8)):
+        m = M((cx, y, 0), rot=(0, a, 0))                                # 圓窗：白框、暖黃玻璃
+        b.add(torus(0.5, 0.13, 14, 5), tag(DEEP), m @ M((0, 0, r + 0.02)))
+        b.add(cylinder(0.46, 0.12, 16), tag('#ffd97a'), m @ M((0, 0, r - 0.06), rot=(math.pi / 2, 0, 0)))
+    BK.swim_ring(b, (cx, 4.35, 2.62), 0.62, 0.2, (ORANGE, WHITE), 8, M((cx, 4.35, 2.66), rot=(math.pi / 2 - 0.12, 0, 0)) @ M((-cx, -4.35, -2.62)))
+    hx = 2.75                                                           # 守塔人小屋
+    b.add(box(3.6, 2.7, 4.6, base=True), tag(WHITE), M((hx, 1.0, 0)))
+    b.add(box(3.7, 0.5, 4.7, base=True), tag(NAVY), M((hx, 1.0, 0)))
+    for s in (-1, 1):
+        P = lambda x, y, z: (hx + x, y, z)  # noqa: E731
+        b.quad(*[P(s * 2.2, 3.5, 2.7), P(s * 2.2, 3.5, -2.7), P(0, 5.35, -2.7), P(0, 5.35, 2.7)][::s], tag(ORANGE))
+        b.quad(*[P(s * 2.2, 3.32, 2.7), P(s * 2.2, 3.32, -2.7), P(0, 5.17, -2.7), P(0, 5.17, 2.7)][::-s], tag(LOG))
+        b.quad(*[P(s * 2.2, 3.32, 2.7), P(s * 2.2, 3.32, -2.7), P(s * 2.2, 3.5, -2.7), P(s * 2.2, 3.5, 2.7)][::s], tag(WHITE))
+        z = s * 2.7
+        b.quad(*[P(-2.2, 3.32, z), P(-2.2, 3.5, z), P(0, 5.35, z), P(0, 5.17, z)][::-s], tag(WHITE))
+        b.quad(*[P(2.2, 3.32, z), P(2.2, 3.5, z), P(0, 5.35, z), P(0, 5.17, z)][::s], tag(WHITE))
+        b.add(([P(-1.8, 3.7, s * 2.3), P(1.8, 3.7, s * 2.3), P(0, 5.2, s * 2.3)], [(0, 1, 2) if s > 0 else (0, 2, 1)], False), tag(WHITE))
+        b.add(box(1.1, 1.0, 0.12), tag(DEEP), M((hx + 0.6 * s, 2.75, s * 2.33)))
+        b.add(box(0.9, 0.8, 0.14), tag('#ffd97a'), M((hx + 0.6 * s, 2.75, s * 2.34)))
+        b.add(box(0.12, 1.0, 1.1), tag(DEEP), M((hx + 1.83, 2.75, s * 1.1)))
+        b.add(box(0.14, 0.8, 0.9), tag('#ffd97a'), M((hx + 1.84, 2.75, s * 1.1)))
+    b.add(box(0.6, 1.3, 0.6, base=True), tag('#c9785a'), M((hx + 0.9, 4.4, -1.2)))
+    b.add(box(0.76, 0.18, 0.76, base=True), tag(DEEP), M((hx + 0.9, 5.7, -1.2)))
+    finish(b, sp, reach=1.6, rays=16, cell=3.4)
+    return sp.build()
 
 
 def wallpost(name='wallpost_a'):

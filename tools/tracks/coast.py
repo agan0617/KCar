@@ -18,20 +18,24 @@ def row(side, a, b, step, off, *kind, **k):
 
 # 精細佈置（格式見 tools/blender/TRACK_V2.md 的 dressing）。只換畫面，路線與碰撞不變
 DRESSING = {
-    'note': '港口起跑直線到第一個彎的佈置、整條的懸崖與海（US-036）',
+    'note': '港口起跑直線到第一個彎、東岸公路、燈塔到三連髮夾的佈置，整條的懸崖與海（US-036、US-037）',
     # 整座島外圍切成岩壁直落到海（island_kit.py）；東岸公路到燈塔大彎貼著護欄外 4 公尺就是崖邊，坐在車上才看得到海
-    'cliff': {'lip': 20, 'near': [{'side': -1, 'from': 300, 'to': 1290, 'lip': 4}]},
+    'cliff': {'lip': 20, 'near': [{'side': -1, 'from': 300, 'to': 1290, 'lip': 4}],
+              # 右彎外側（左手邊）的崖頭往海裡凸：開過來時看得到自己這一側的岩壁
+              'heads': [{'side': -1, 's': 462, 'off': 31, 'r': 16.5, 'up': 7}, {'side': -1, 's': 700, 'off': 33, 'r': 18, 'up': 7}],
+              'stacks': [{'x': 302, 'z': 170, 'r': 7, 'h': 25, 'seed': 3, 'small': [15, -5]}]},
     'far_palm': {'kind': 'palm_far_a', 'off': 40},
-    # 0～282 公尺與最後接回起點的直線是新字樣，中間維持素面護牆（US-036 之後的項目再換）
-    'walls': [{'to': 282, 'tex': 'wall', 'cap': '#123a6b', 'cuts': WALL_CUTS, 'plain': 0.0165}, {'to': 2990, 'tex': None},
+    # 0～282 公尺、三連髮夾右側與最後接回起點的直線是新字樣；282～1460 公尺沒有護牆，2164 公尺之後維持素面（第 3 項再換）
+    # arc：髮夾內圈的牆比路中間短很多，字照牆面實際長度排才不會被擠扁
+    'walls': [{'to': 282, 'tex': 'wall', 'cap': '#123a6b', 'cuts': WALL_CUTS, 'plain': 0.0165}, {'to': 1460, 'tex': None},
+              {'to': 2164, 'tex': 'wall', 'cap': '#123a6b', 'cuts': WALL_CUTS, 'plain': 0.0165, 'arc': True}, {'to': 2990, 'tex': None},
               {'tex': 'wall', 'cap': '#123a6b', 'cuts': WALL_CUTS, 'plain': 0.0165}],
     # 棧橋的土堤蓋住左側 80～88 公尺的護牆（地形有碰撞、不能動）：這兩個詞留素面，才不會只露出半個字
     'walls_blank': [{'side': -1, 'from': 78.43, 'to': 88.60}],
     'fence': {'rail': '#123a6b', 'plank': '#f6f1e4', 'post': '#c08a55'},
     'cut': [{'side': -1, 'from': -40, 'to': 285, 'off': 13}, {'side': 1, 'from': -40, 'to': 285, 'off': 13}],
-    # 大鯨魚直立探出海面：起點看過去，棧橋橫過肚子，臉、船長帽與水柱在橋面上方；岩柱在第二個彎左前方的海上
-    'late': [{'kind': 'whale_a', 'x': 385, 'z': 2, 'y': -0.7, 'yaw': -82, 'scale': 2.85},
-             {'kind': 'cliff_stack_a', 'x': 333, 'z': 201, 'y': -0.7, 'yaw': 20, 'scale': 1.5}, {'kind': 'cliff_stack_b', 'x': 378, 'z': 228, 'y': -0.7, 'yaw': 70, 'scale': 1.6}],
+    # 大鯨魚直立探出海面：起點看過去，棧橋橫過肚子，臉、船長帽與水柱在橋面上方；海上的岩柱在 cliff 的 stacks
+    'late': [{'kind': 'whale_a', 'x': 385, 'z': 2, 'y': -0.7, 'yaw': -82, 'scale': 2.85}],
     'rows': [
         # 第一排：貼著護牆的旗、三角旗、繫船柱與花叢；第二排：攤位、看台、木箱、漁網、小船
         row(-1, 6, 280, 24, 1.0, 'nobori_a', 'nobori_b', 'nobori_c', 'nobori_d'),
@@ -42,7 +46,7 @@ DRESSING = {
         row(-1, 14, 40, 13, 5.4, 'stand_a'),
         row(1, 20, 46, 13, 5.4, 'stand_a'),
         # 起點門兩旁的坡地（起跑畫面的左右兩邊）
-        row(1, -14, 13, 9, 4.6, 'crates_b', 'rowboat_a', 'anchor_a', 'crates_a'),
+        row(1, -14, 13, 9, 4.6, 'crates_b', 'rowboat_b', 'anchor_a', 'crates_a'),  # 小船架高：起跑格隔著護牆看得到船身
         row(-1, -14, 9, 9, 4.6, 'rowboat_a', 'crates_a', 'anchor_a'),
         row(1, -12, 15, 9, 10.5, 'palm_b', 'nets_a', 'palm_c'),
         row(-1, -12, 9, 9, 10.5, 'palm_c', 'nets_a', 'palm_a'),
@@ -58,6 +62,24 @@ DRESSING = {
         row(1, 16, 280, 14, 10.5, 'palm_a', 'palm_b', 'palm_c'),
         row(-1, -36, 0, 12, 1.4, 'bloom_a', 'bollards_a', 'bloom_b'),
         row(1, -36, 0, 12, 1.4, 'bollards_a', 'bloom_b', 'bloom_a'),
+        # 東岸公路靠山側的開放草坡（車開得到）：一律 0.9 公尺以下、沒有碰撞，順著坡擺；478～572 公尺是海蝕洞
+        *(row(1, a, b, step, off, *kinds, on='open', slope=True) for a, b in ((298, 476), (574, 1112)) for step, off, kinds in (
+            (13, 2.6, ('bloom_low_a', 'rocks_low_a', 'bloom_low_b', 'scope_low_a', 'bloom_low_a', 'rocks_low_b', 'bloom_low_b')),
+            (17, 6.5, ('rocks_low_b', 'bloom_low_b', 'bloom_low_a', 'rocks_low_a', 'bloom_low_a')),
+            (21, 12.0, ('bloom_low_a', 'bloom_low_b', 'rocks_low_a')),
+            (27, 19.0, ('bloom_low_b', 'rocks_low_b', 'bloom_low_a')))),
+        # 盲坡與下坡掃彎（1116～1460 公尺兩側都是低護欄，車出不去）
+        row(1, 1124, 1452, 36, 2.0, 'scope_a'),
+        row(1, 1130, 1452, 12, 1.6, 'bloom_a', 'bloom_b', 'rock_b_skin'),
+        row(1, 1136, 1452, 24, 5.5, 'rock_a_skin', 'bloom_b', 'nets_a', 'bloom_a'),
+        # 三連髮夾：護牆後面的旗、三角旗、花叢、漁具與小攤
+        row(1, 1466, 2160, 24, 1.0, 'nobori_a', 'nobori_c', 'nobori_b', 'nobori_d'),
+        row(1, 1478, 2150, 42, 1.2, 'bunting_a'),
+        row(1, 1486, 2150, 84, 5.4, 'fishstall_a', 'fishstall_b', 'fishstall_c'),
+        row(1, 1470, 2156, 20, 4.2, 'crates_a', 'anchor_a', 'rowboat_a', 'crates_b', 'rock_a_skin'),
+        row(1, 1464, 2158, 12, 1.4, 'bloom_a', 'bloom_b', 'bollards_a', 'bloom_b', 'bloom_a'),
+        # 髮夾外側（左邊低護欄外）：只放矮的，不擋對面的景
+        row(-1, 1300, 2150, 24, 1.8, 'bloom_b', 'rock_b_skin', 'bloom_a'),
     ],
 }
 

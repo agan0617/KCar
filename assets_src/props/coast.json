@@ -51,9 +51,9 @@
    "size": [
     30.34,
     18.97,
-    36.48
+    36.54
    ],
-   "tris": 17357,
+   "tris": 17750,
    "materials": [
     "P_JpPaint"
    ],
@@ -648,19 +648,19 @@
    ]
   },
   {
-   "name": "cliff_stack_a",
-   "category": "landmark",
-   "use": "landmark",
+   "name": "rowboat_b",
+   "category": "trackside",
+   "use": "track",
    "density": {
-    "per_track": 2
+    "per_100m": 2
    },
-   "desc": "海上的岩柱（高）",
+   "desc": "架高在船台上、船身橫著的小漁船（隔著護牆看得到船身）",
    "size": [
-    23.32,
-    23.32,
-    25.74
+    5.2,
+    2.77,
+    3.2
    ],
-   "tris": 1312,
+   "tris": 924,
    "materials": [
     "P_JpPaint"
    ],
@@ -675,19 +675,100 @@
    ]
   },
   {
-   "name": "cliff_stack_b",
+   "name": "rocks_low_a",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_100m": 2
+   },
+   "desc": "草坡上的矮石堆（沒有碰撞，0.9 公尺以下）",
+   "size": [
+    3.14,
+    2.37,
+    0.81
+   ],
+   "tris": 395,
+   "materials": [
+    "P_JpPaint"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "rocks_low_b",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_100m": 2
+   },
+   "desc": "草坡上的矮石堆（沒有碰撞，0.9 公尺以下）",
+   "size": [
+    2.99,
+    2.53,
+    0.81
+   ],
+   "tris": 395,
+   "materials": [
+    "P_JpPaint"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "scope_low_a",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_100m": 2
+   },
+   "desc": "矮望遠鏡（沒有碰撞，0.9 公尺以下）",
+   "size": [
+    2.48,
+    1.24,
+    0.83
+   ],
+   "tris": 610,
+   "materials": [
+    "P_JpPaint"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "lighthouse_a_skin",
    "category": "landmark",
    "use": "landmark",
    "density": {
-    "per_track": 2
+    "per_track": 1
    },
-   "desc": "海上的岩柱（矮胖）",
+   "desc": "海角的燈塔（藍橘寬帶、守塔人小屋、船錨風向標；擺放與碰撞照 beach 的 lighthouse_a）",
    "size": [
-    26.42,
-    26.42,
-    16.64
+    9.75,
+    8.4,
+    23.32
    ],
-   "tris": 1312,
+   "tris": 5878,
    "materials": [
     "P_JpPaint"
    ],
