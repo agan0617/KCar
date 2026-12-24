@@ -3515,7 +3515,8 @@ def reskin():
     dressing.far_palm：{"kind", "off"}，離路 off 公尺以外的椰子樹換成省面版（高度照原本的）。"""
     cfg, n_ = DRESS.get('far_palm'), 0
     for k, (e, x, y, z, yaw, sc) in enumerate(PLACED):
-        new = (LIB.get(f'{SKIN}:{e["name"]}') or LIB.get(f'{SKIN}:{e["name"]}_skin')) if SKIN != THEME else None
+        nm = e['name'] + ('_L' if e['key'].endswith('_L') else '')  # 左右鏡射的（往左的箭頭牌）自己一款
+        new = (LIB.get(f'{SKIN}:{nm}') or LIB.get(f'{SKIN}:{nm}_skin')) if SKIN != THEME else None
         if cfg and re.match(r'palm_[a-z]$', e['name']) and track_margin(x, z, cfg['off'] + 10) > cfg['off']:
             new = L(cfg['kind'])
             sc = sc * e['size'][2] / new['size'][2]
@@ -3732,7 +3733,7 @@ def contact_shade():
         return
     import sakura_kit as SK
     vs, fs, uvs = [], [], []
-    fine = 2 if DRESS.get('cliff') else 3  # 斷崖海岸的檔案大小很緊：小東西的陰影切粗一點，柔邊在貼圖上，看不出差別
+    fine = 2 if DRESS.get('cliff') or DRESS.get('lib') else 3  # 斷崖海岸、楓紅峽谷的檔案大小很緊：小東西的陰影切粗一點，柔邊在貼圖上，看不出差別
 
     def patch(x, z, yaw, hw_, hd, n=4):
         b0 = len(vs)
@@ -3860,7 +3861,7 @@ glb = os.path.join(OUTDIR, TRACK + '.glb')
 export_glb(glb)
 if DRESS:  # 有精細佈置的賽道東西多，存成小一點的格式（KHR_mesh_quantization）
     from glb_slim import slim
-    log('slim: %d -> %d bytes' % slim(glb, tight=bool(DRESS.get('cliff') or DRESS.get('lib')), byte_colors=('CoastCliff', 'SeaStack', 'CanyonCliff')))
+    log('slim: %d -> %d bytes' % slim(glb, tight=bool(DRESS.get('cliff') or DRESS.get('lib')), byte_colors=('CoastCliff', 'SeaStack', 'CanyonCliff', *(m.name for m in bpy.data.meshes if DRESS.get('lib') and m.name.startswith(f'{SKIN}_')))))
 
 
 def r3(v):

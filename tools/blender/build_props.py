@@ -478,7 +478,10 @@ def tri_count(ob):
 
 
 def normalize(ob, h=None, s=None, yaw=0.0, center='bbox'):
-    """原點移到底部中心、縮放成公尺。h：目標高度；s：直接給倍率。yaw：繞垂直軸轉（弧度，正面要朝 +Z 時用）。"""
+    """center='keep'：原點不動（一個造型拆成好幾個物件、擺在同一點的時候用）。
+    原點移到底部中心、縮放成公尺。h：目標高度；s：直接給倍率。yaw：繞垂直軸轉（弧度，正面要朝 +Z 時用）。"""
+    if center == 'keep':
+        return
     me = ob.data
     if yaw:
         me.transform(Matrix.Rotation(yaw, 4, 'Z'))
@@ -1865,6 +1868,33 @@ def theme_canyon():
     YK.use()
     for nm, ob in YK.trees().items():
         add(nm, 'tree', 'far' if nm.endswith('_far') else 'roadside', D(per_ha=0), '松樹' if nm.startswith('pine') else '楓樹', ob)
+    kit = sys.modules[__name__]
+    T, W = 'trackside', D(per_100m=2)
+    for k, ob in YK.squirrel().items():
+        add(f'squirrel_{k}', 'landmark', 'landmark', D(per_track=1), '抱橡果的大松鼠（地標，原創造型；五個零件擺在同一點，放大 2 倍）', ob, limit=20000, center='keep')
+    add('arch_start_a', T, 'track', D(per_track=1), '起點門（原木柱、木瓦屋頂、賽事橫幅、大楓葉）', YK.start_gate(kit), limit=9000, like='arch_start_a')
+    add('wallpost_a', T, 'track', D(per_100m=6), '護牆柱（原木、橡果頂）', YK.wallpost())
+    add('arrow_sign_a_skin', T, 'roadside', D(per_100m=1), '轉彎箭頭牌（深紅底金箭頭、兩根木柱；擺放照 common 的 arrow_sign_a）', YK.arrow_sign())
+    add('arrow_sign_a_L_skin', T, 'roadside', D(per_100m=1), '轉彎箭頭牌（箭頭往左）', YK.arrow_sign('arrow_sign_a_L_skin', True))
+    for nm, ob, desc in (('grandstand_a_skin', YK.grandstand(), '大看台（木架、紅白座位、木瓦頂、動物觀眾）'), ('pits_garage_a_skin', YK.barn(), '維修站（深紅穀倉）'),
+                         ('billboard_a_skin', YK.billboard(), '路邊看板（賽事橫幅）')):
+        add(nm, T, 'track', D(per_track=4), desc + '；擺放照 common 的同名物件', ob, limit=6000)
+    with YK.harvest():
+        add('bunting_a', T, 'track', W, '一排三角旗（兩柱一繩）', BK.bunting())
+        for i, (c, desc) in enumerate(zip('abc', ('糖炒栗子攤', '柿子攤', '峽谷茶屋'))):
+            add(f'stall_{c}', T, 'track', W, desc, YK.stall(kit, i), limit=7000)
+        for i, c in enumerate('ab'):
+            add(f'bloom_{c}', T, 'track', W, '菊花叢', YK.blooms(f'bloom_{c}', i))
+    add('stand_a', T, 'track', W, '看台（紅白布幕、楓葉燈、動物觀眾）', SK.stand(), limit=7000)
+    for i, c in enumerate('abcd'):
+        add(f'nobori_{c}', T, 'track', W, '直式旗', SK.nobori(i, f'nobori_{c}'))
+    add('hay_a', T, 'track', W, '乾草堆與南瓜', YK.hay('hay_a'))
+    add('hay_b', T, 'track', W, '乾草堆、南瓜與稻草人', YK.hay('hay_b', True))
+    add('pumpkins_a', T, 'track', W, '一車南瓜', YK.pumpkins())
+    add('crates_a', T, 'track', W, '木箱與水果', YK.fruit_crates())
+    add('firewood_a', T, 'track', W, '柴堆與砍柴墩', YK.firewood())
+    for i, c in enumerate('ab'):
+        add(f'leaves_{c}', T, 'track', W, '落葉堆', YK.leaf_pile(f'leaves_{c}', 4 + i))
 
 
 def theme_sakura():
