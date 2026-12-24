@@ -287,3 +287,34 @@ Kenney、Quaternius 的素材都是 **CC0 1.0**（公眾領域），可商用、
 | `flowers_a` | Quaternius ultimate-nature | `quaternius/ultimate-nature/FBX/Flowers.fbx` | CC0 1.0 | https://quaternius.com/packs/ultimatenature.html |
 | `log_a` | Quaternius ultimate-nature | `quaternius/ultimate-nature/FBX/WoodLog_Moss.fbx` | CC0 1.0 | https://quaternius.com/packs/ultimatenature.html |
 | `stump_a` | Quaternius ultimate-nature | `quaternius/ultimate-nature/FBX/TreeStump.fbx` | CC0 1.0 | https://quaternius.com/packs/ultimatenature.html |
+
+## coast（`coast.glb`）
+
+| 物件 | 素材包 | 原檔 | 授權 | 來源網址 |
+|---|---|---|---|---|
+| `gate_start_a` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `whale_a` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `arch_a` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `bunting_a` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `fishstall_a` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `fishstall_b` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `fishstall_c` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `stand_a` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `nobori_a` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `nobori_b` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `nobori_c` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `nobori_d` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `crates_a` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `crates_b` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `nets_a` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `bollards_a` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `anchor_a` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `rowboat_a` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `scope_a` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `wallpost_a` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `rock_a_skin` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `rock_b_skin` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `rock_c_skin` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `cliff_stack_a` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `cliff_stack_b` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `palm_far_a` | 自製（build_props.py 程式產生） | — | 同本 repo | — |

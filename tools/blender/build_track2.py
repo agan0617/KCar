@@ -930,22 +930,24 @@ DRESS = LAYOUT.get('dressing') or {}
 BANNER_PROF = [(0.0, -0.7), (0.0, 0.06), (0.0, 0.76), (-0.07, 0.76), (-0.07, 0.88), (0.0, 0.99), (0.16, 1.06), (0.54, 1.06), (0.70, 0.99),
                (0.70, 0.76), (0.70, -0.7)]
 BANNER_SHADE = [0.45, 0.55, 1.0, 0.5, 0.9, 1.0, 1.0, 1.0, 1.0, 0.8, 0.4]
+# 這條賽道自己的物件庫與字樣（assets_src/props/<look>.glb、assets_src/tex/<look>_*.png）；沒有就用主題的
+SKIN = LAYOUT['look'] if DRESS and os.path.exists(os.path.join(ROOT, 'assets_src', 'props', f"{LAYOUT.get('look')}.json")) else THEME
 if DRESS:
     import sakura_kit
-    if THEME != 'sakura':
-        sakura_kit.use(THEME)  # 護牆字樣讀 assets_src/tex/<主題>_wall.png
+    if SKIN != 'sakura':
+        sakura_kit.use(SKIN)  # 護牆字樣讀 assets_src/tex/<主題>_wall.png
 BANNER_LEN = 16.0  # 字樣一輪大約多長（公尺）；每一段取整數輪，接縫才不會切到字
 banner = {'v': [], 'f': [], 'uv': [], 'col': [], 'fm': [], 'key': {}, 'mats': []}
 
 
 def banner_sections():
-    """dressing.walls：[{to, tex, cap}]，從起點線開始一段接一段，最後一段到終點。"""
+    """dressing.walls：[{to, tex, cap}]，從起點線開始一段接一段，最後一段到終點。tex 寫 null 的那一段維持原本的素面護牆。"""
     out, i0 = [], 0
     for w in DRESS.get('walls', []):
         i1 = min(N, round(w['to'] / MAIN.step)) if 'to' in w else N
         s0, s1 = i0 * MAIN.step, i1 * MAIN.step
         out.append({'i0': i0, 'i1': i1, 's0': s0, 'len': (s1 - s0) / max(1, round((s1 - s0) / BANNER_LEN)), 'tex': w['tex'],
-                    'cap': tuple(int(w['cap'][k:k + 2], 16) / 255 for k in (1, 3, 5)), 'cuts': w.get('cuts'), 'plain': w.get('plain', 0.0)})
+                    'cap': tuple(int(w.get('cap', '#ffffff')[k:k + 2], 16) / 255 for k in (1, 3, 5)), 'cuts': w.get('cuts'), 'plain': w.get('plain', 0.0)})
         i0 = i1
     if out and i0 != N:
         raise SystemExit('dressing.walls 沒有排滿一圈')
@@ -964,7 +966,7 @@ def banner_mat(name):
 def blank_bands(tex):
     """護牆貼圖素面那一行（最左邊，沒有字）由下往上的色帶：[(v0, v1, 顏色)]。"""
     if tex not in _bands:
-        im = bpy.data.images.load(os.path.join(ROOT, 'assets_src', 'tex', f'{THEME}_{tex}.png'), check_existing=True)
+        im = bpy.data.images.load(os.path.join(ROOT, 'assets_src', 'tex', f'{SKIN}_{tex}.png'), check_existing=True)
         w, h = im.size
         px = im.pixels[:]
         rows = [px[(y * w + 8) * 4:(y * w + 8) * 4 + 3] for y in range(h)]
@@ -1146,9 +1148,12 @@ for st in STRIPS:
                 o = side * (ow + px)
                 return mb.V(key + (ii, k), (s[0] + r[0] * o, y, s[2] + r[2] * o))
             nk = len(prof) if wk == 'rail' else len(prof) - 1
-            fancy = bool(BANNERS) and st is MAIN and wk == 'wall'
-            for i in segs:
+            textable = bool(BANNERS) and st is MAIN and wk == 'wall'
+            for n_seg, i in enumerate(segs):
                 j = st.nxt(i)
+                fancy = textable and bool(banner_sec(i)['tex'])
+                if textable and n_seg and fancy != bool(banner_sec(segs[n_seg - 1])['tex']):  # 有字樣的一段跟素面護牆接起來的地方：封口
+                    banner_end(banner_at(st, i, side), side, banner_sec(i if fancy else segs[n_seg - 1]), not fancy)
                 mside = m_wall_a if (i // 2) % 2 == 0 else m_wall_b
                 if fancy:
                     banner_seg(st, i, side)
@@ -1172,6 +1177,7 @@ for st in STRIPS:
             if not full:  # 兩端：接開放路肩的那頭往外斜收（導引，不留直角斷頭），然後封口
                 for ii, rev, prev_seg in ((segs[0], False, (segs[0] - 1) % st.n if st.closed else segs[0] - 1),
                                           (st.nxt(segs[-1]), True, st.nxt(segs[-1]))):
+                    fancy = textable and bool(banner_sec(segs[-1] if rev else segs[0])['tex'])
                     ends = [lambda k, ii=ii: wp(ii, k)]
                     b_last = banner_at(st, ii, side) if fancy else None
                     flare = (prev_seg is not None and 0 <= prev_seg < st.n and st.drawn[prev_seg]
@@ -1748,8 +1754,8 @@ C_ = Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))  # 遊戲
 
 
 def L(name):
-    """找物件：主題庫優先，再 common。"""
-    return LIB.get(f'{THEME}:{name}') or LIB.get(f'common:{name}') or LIB.get(name)
+    """找物件：這條賽道自己的（SKIN）優先，再主題庫，再 common。"""
+    return LIB.get(f'{SKIN}:{name}') or LIB.get(f'{THEME}:{name}') or LIB.get(f'common:{name}') or LIB.get(name)
 
 
 def inst(e):
@@ -2121,6 +2127,8 @@ def load_lib(key):
 
 HAS_THEME_LIB = load_lib(THEME) > 0
 HAS_COMMON = load_lib('common') > 0
+if SKIN != THEME:
+    load_lib(SKIN)
 for _e in list(LIB.values()):  # 主題自己的起點門：柱子位置、尺寸（碰撞）照 common 的那一個
     if _e['info'].get('like') and 'span' not in _e:
         _c = LIB['common:' + _e['info']['like']]
@@ -3061,7 +3069,7 @@ def dressing():
         if rv_at(x, z) < 0 and 'x' not in it and not behind_wall(x, z):
             add_inside_col(e, x, y, z, sc, yaw)
         n_ += 1
-    for sec in BANNERS if L('wallpost_a') else []:  # 護牆柱：每一輪字樣一根，跟接縫對齊
+    for sec in [q for q in BANNERS if q['tex']] if L('wallpost_a') else []:  # 護牆柱：每一輪字樣一根，跟接縫對齊
         for k in range(round((sec['i1'] - sec['i0']) * MAIN.step / sec['len'])):
             for side in (-1, 1):
                 p, t, rr, a, eo = at_s(MAIN, sec['s0'] + k * sec['len'], 0.36, side)
@@ -3236,6 +3244,162 @@ def dressing_rows():
         log(f'dressing rows: {n_} items, no room for {len(miss)}: {" ".join(miss)}')
 
 
+def island():
+    """dressing.cliff：整條賽道外圍切成一座島（island_kit.py）。
+    {"lip": 平常離車到不了的地方幾公尺開始是海, "near": [{side, from, to, lip}] 靠海的路段貼近一點}。
+    放在所有東西都擺好之後：樹與碰撞早就定了，這裡只改看得到的地形，懸在海上的東西清掉、變低的地面上的東西跟著放低。"""
+    cfg = DRESS.get('cliff')
+    if not cfg:
+        return
+    import island_kit as IK
+    import numpy as np
+    P = np.array([p for p in MAIN.S])
+    tunnel_s = [MAIN.s[i] for i in range(N) if MAIN.tunnel[i]]
+    marks = [(x, z, 0.62 * max(e['size'][:2]) + 8) for e, x, y, z, yaw, sc in PLACED if e['cat'] == 'landmark' and y > WATER_Y + 1 and e['name'] == 'lighthouse_a']
+    lap = MAIN.length
+
+    def lip(x, z):
+        i = int(np.argmin((P[:, 0] - x) ** 2 + (P[:, 2] - z) ** 2))
+        s, side = MAIN.s[i], 1 if (x - P[i, 0]) * MAIN.R[i][0] + (z - P[i, 2]) * MAIN.R[i][2] >= 0 else -1
+        v, low = cfg['lip'], 1 - smooth(3.0, 9.0, P[i, 1])
+        for c in cfg['near']:
+            if c['side'] == side:
+                v += (c['lip'] - v) * smooth(c['from'] - 40, c['from'], s) * (1 - smooth(c['to'], c['to'] + 40, s))
+        v += (34 - v) * low
+        d = min((min(abs(s - t), lap - abs(s - t)) for t in tunnel_s), default=999)
+        v += (max(v, 24) - v) * (1 - smooth(6, 34, d))                      # 隧道上面的山留著
+        v += min(1.0, v / 14) * (3.0 * noise.noise(Vector((x * 0.028, z * 0.028, 21.0))) + 1.4 * noise.noise(Vector((x * 0.09, z * 0.09, 4.0))))
+        for mx, mz, r in marks:                                            # 燈塔站的地方往海裡突出去
+            v = max(v, RG_at(x, z) + (r - math.hypot(x - mx, z - mz)))
+        return v, low
+    RG_at = lambda x, z: region(x, z)[0]  # noqa: E731
+    F = [[60.0] * gnx for _ in range(gnz)]
+    LOW = [[0.0] * gnx for _ in range(gnz)]
+    for iz in range(gnz):
+        for ix in range(gnx):
+            if RG[iz][ix] < 60:
+                v, LOW[iz][ix] = lip(minx + ix * GS, minz + iz * GS)
+                F[iz][ix] = max(-60.0, min(60.0, RG[iz][ix] - v))
+    F = IK.outer(F, gnx, gnz)
+    H2 = [[H[iz][ix] + (min(H[iz][ix], -1.6) - H[iz][ix]) * smooth(-16.0, -1.0, F[iz][ix]) * LOW[iz][ix] if RG[iz][ix] > 1 else H[iz][ix]
+           for ix in range(gnx)] for iz in range(gnz)]
+    for iz in range(gnz):  # 被路圍在裡面、護牆外的低窪地：墊到剛好露出水面，攤位才不會泡在水裡（車到不了的地方）
+        for ix in range(gnx):
+            if F[iz][ix] < -8 and 2 < RG[iz][ix] < 40 and LOW[iz][ix] > 0:
+                H2[iz][ix] = max(H2[iz][ix], WATER_Y + 0.45 * smooth(2, 5, RG[iz][ix]))
+
+    def grid(G, x, z):
+        fx, fz = (x - minx) / GS, (z - minz) / GS
+        ix, iz = max(0, min(gnx - 2, int(fx))), max(0, min(gnz - 2, int(fz)))
+        tx, tz = max(0.0, min(1.0, fx - ix)), max(0.0, min(1.0, fz - iz))
+        return (G[iz][ix] * (1 - tx) + G[iz][ix + 1] * tx) * (1 - tz) + (G[iz + 1][ix] * (1 - tx) + G[iz + 1][ix + 1] * tx) * tz
+
+    def grad(x, z):
+        gx, gz = (grid(F, x + 5, z) - grid(F, x - 5, z)), (grid(F, x, z + 5) - grid(F, x, z - 5))
+        q = math.hypot(gx, gz) or 1.0
+        return gx / q, gz / q
+    # 草地從這個高度開始（跟著雜訊起伏，不是一條水平線）
+    line = lambda p: p[1] - 3.4 - 1.5 * noise.noise(Vector((p[0] * 0.022, p[2] * 0.022, 13.0)))  # noqa: E731
+
+    def shade(p, pal):
+        n = noise.noise(Vector((p[0] * 0.018, p[2] * 0.018, 9.0))) + 0.5 * noise.noise(Vector((p[0] * 0.06, p[2] * 0.06, 3.0)))
+        return L2.lerp3(pal[0], pal[1], smooth(-0.35, 0.45, n))
+    land, edges = IK.Mesh(), []
+    for f in terrain.f:
+        tri = [(terrain.v[i][0], H2[i // gnx][i % gnx], terrain.v[i][2], F[i // gnx][i % gnx]) for i in f]
+        keep, _, on = IK.cut(tri, lambda p: p[3]) if max(p[3] for p in tri) >= 0 else (tri, None, None)
+        if len(keep) >= 3:
+            IK.paint(land, keep, line, shade)
+        if on:
+            edges.append(on)
+    land.write(t_ob.data)
+    vob = bpy.data.objects['Verge']  # 路肩與過渡帶：沒有塗色的材質（木棧道、沙灘路肩）原樣留著
+    vm, side_ = vob.data, IK.Mesh()
+    gi = [m.name for m in vm.materials].index('Ground')
+    keep = [(tuple((vm.vertices[i].co.x, vm.vertices[i].co.z, -vm.vertices[i].co.y) for i in p.vertices), p.material_index) for p in vm.polygons]
+    for pts, mi in keep:
+        if mi == gi:
+            IK.paint(side_, list(pts), line, shade)
+    split = len(side_.f)
+    mats = []
+    for pts, mi in keep:
+        if mi != gi:
+            k = len(side_.f)
+            side_.add(pts, [(1.0, 1.0, 1.0)] * len(pts), 'm%d' % mi)
+            mats += [mi] * (len(side_.f) - k)
+    side_.write(vm)
+    vm.polygons.foreach_set('material_index', [gi] * split + mats)
+    rock, foam = IK.wall(edges, grad, lambda *q: noise.noise(Vector(q)), WATER_Y)
+    # 崖壁跟洞口的岩石共用 Cliff 材質（遊戲會疊岩石紋理）：底色改成白的，原本那塊的顏色改存進頂點色
+    bs = m_cliff.node_tree.nodes['Principled BSDF'].inputs['Base Color']
+    old = tuple(bs.default_value)
+    bs.default_value = (1.0, 1.0, 1.0, 1.0)
+    for o in [q for q in bpy.data.objects if q.type == 'MESH' and any(m is m_cliff for m in q.data.materials)]:
+        at = o.data.color_attributes.new('Col', 'BYTE_COLOR', 'CORNER')
+        for d in at.data:
+            d.color = old
+        o.data.color_attributes.active_color = at
+    for nm, m_, ms in (('CoastCliff', m_cliff, rock), ('CoastFoam', mat('CoastFoam', '#ffffff', rough=0.7), foam)):
+        me = bpy.data.meshes.new(nm)
+        me.materials.append(m_)
+        ms.write(me)
+        bpy.context.scene.collection.objects.link(bpy.data.objects.new(nm, me))
+    # 東西：懸在海上的清掉（車到不了、沒有碰撞的才會在這裡），地面變低的跟著放低
+    gone = {}
+    from mathutils.bvhtree import BVHTree
+    ground = [BVHTree.FromPolygons(m.v, m.f) for m in (land, side_)]
+
+    def top_y(x, z):
+        return max((h[0].y for h in (t.ray_cast(Vector((x, 500.0, z)), Vector((0, -1, 0))) for t in ground) if h[0]), default=-99.0)
+    for k in range(len(PLACED) - 1, -1, -1):
+        e, x, y, z, yaw, sc = PLACED[k]
+        if rv_at(x, z) < 1 or e['name'] in LATE_KEEP or e['name'] in ('boat_a', 'buoy_a', 'cliff_a', 'dock_a'):  # 本來就在水上的
+            continue
+        f, dy = grid(F, x, z), grid(H2, x, z) - gh(x, z)
+        if f > -0.35 * min(8, max(e['size'][:2])) - 0.5 or y + dy < WATER_Y - 0.15 \
+                or (e['cat'] in ('deco', 'tree', 'rock') and top_y(x, z) < -90):  # 洞口補片那裡底下是空的
+            bpy.data.objects.remove(PLACED_OB[k], do_unlink=True)
+            PSTAT[e['key']] -= 1
+            del PLACED[k], PLACED_OB[k]
+            gone[e['name']] = gone.get(e['name'], 0) + 1
+        else:
+            if e['cat'] in ('deco', 'tree', 'rock'):  # 陡坡上直接對三角形量，gh() 會差到半公尺以上
+                g = top_y(x, z)
+                dy = g - y if g < y + dy - 0.3 else dy
+            if abs(dy) < 0.02:
+                continue
+            PLACED_OB[k].matrix_basis = C_ @ M((0, dy, 0)) @ C_.inverted() @ PLACED_OB[k].matrix_basis
+            PLACED[k] = (e, x, y + dy, z, yaw, sc)
+    for iz in range(gnz):  # 之後查高度（貼地陰影）用新的地面
+        H[iz][:] = H2[iz]
+    log(f'island: land tris={len(land.f)} cliff={len(rock.f)} foam={len(foam.f)} verge={len(side_.f)}; removed {sum(gone.values())}: {gone}')
+
+
+LATE_KEEP = {it['kind'] for it in DRESS.get('late', [])}
+
+
+def reskin():
+    """這條賽道自己的物件庫（SKIN）裡跟主題同名（或名字加 _skin）的：擺放與碰撞照主題那一個，這裡只換造型。
+    形狀跟原本差很多的用 _skin：同名的會被 L() 先拿去用，擺放就變了。
+    dressing.far_palm：{"kind", "off"}，離路 off 公尺以外的椰子樹換成省面版（高度照原本的）。"""
+    cfg, n_ = DRESS.get('far_palm'), 0
+    for k, (e, x, y, z, yaw, sc) in enumerate(PLACED):
+        new = (LIB.get(f'{SKIN}:{e["name"]}') or LIB.get(f'{SKIN}:{e["name"]}_skin')) if SKIN != THEME else None
+        if cfg and re.match(r'palm_[a-z]$', e['name']) and track_margin(x, z, cfg['off'] + 10) > cfg['off']:
+            new = L(cfg['kind'])
+            sc = sc * e['size'][2] / new['size'][2]
+        if not new or new is e:
+            continue
+        bpy.data.objects.remove(PLACED_OB[k], do_unlink=True)
+        PLACED_OB[k] = inst(new).put(new['me'], (x, y, z), yaw=yaw, scale=sc)
+        PLACED[k] = (new if cfg and new['name'] == cfg['kind'] else e, x, y, z, yaw, sc)
+        PSTAT[e['key']] -= 1
+        PSTAT[new['key']] = PSTAT.get(new['key'], 0) + 1
+        n_ += 1
+    if n_:
+        log(f'reskin: {n_} items')
+
+
 def contact_shade():
     """物件貼地處與牆腳的柔邊陰影（透明貼片，合成一個 mesh），只做路邊看得清楚的那些。"""
     if not BANNERS:
@@ -3338,6 +3502,8 @@ dressing_cut()
 dressing_rows()
 dressing_late()
 dressing_ground()
+island()
+reskin()
 contact_shade()
 props.build()
 ptris = sum(PSTAT[k] * LIB[k]['tris'] for k in PSTAT)

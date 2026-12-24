@@ -9,6 +9,58 @@ import sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 from layout_lib import Course  # noqa: E402
 
+WALL_CUTS = [0.0065, 0.3628, 0.6558]  # 護牆字樣貼圖上，字與字之間的分隔條
+
+
+def row(side, a, b, step, off, *kind, **k):
+    return {'side': side, 'from': a, 'to': b, 'step': step, 'off': off, 'kind': list(kind), **k}
+
+
+# 精細佈置（格式見 tools/blender/TRACK_V2.md 的 dressing）。只換畫面，路線與碰撞不變
+DRESSING = {
+    'note': '港口起跑直線到第一個彎的佈置、整條的懸崖與海（US-036）',
+    # 整座島外圍切成岩壁直落到海（island_kit.py）；東岸公路到燈塔大彎貼著護欄外 4 公尺就是崖邊，坐在車上才看得到海
+    'cliff': {'lip': 20, 'near': [{'side': -1, 'from': 300, 'to': 1290, 'lip': 4}]},
+    'far_palm': {'kind': 'palm_far_a', 'off': 40},
+    # 0～282 公尺與最後接回起點的直線是新字樣，中間維持素面護牆（US-036 之後的項目再換）
+    'walls': [{'to': 282, 'tex': 'wall', 'cap': '#123a6b', 'cuts': WALL_CUTS, 'plain': 0.0165}, {'to': 2990, 'tex': None},
+              {'tex': 'wall', 'cap': '#123a6b', 'cuts': WALL_CUTS, 'plain': 0.0165}],
+    # 棧橋的土堤蓋住左側 80～88 公尺的護牆（地形有碰撞、不能動）：這兩個詞留素面，才不會只露出半個字
+    'walls_blank': [{'side': -1, 'from': 78.43, 'to': 88.60}],
+    'fence': {'rail': '#123a6b', 'plank': '#f6f1e4', 'post': '#c08a55'},
+    'cut': [{'side': -1, 'from': -40, 'to': 285, 'off': 13}, {'side': 1, 'from': -40, 'to': 285, 'off': 13}],
+    # 大鯨魚直立探出海面：起點看過去，棧橋橫過肚子，臉、船長帽與水柱在橋面上方；岩柱在第二個彎左前方的海上
+    'late': [{'kind': 'whale_a', 'x': 385, 'z': 2, 'y': -0.7, 'yaw': -82, 'scale': 2.85},
+             {'kind': 'cliff_stack_a', 'x': 333, 'z': 201, 'y': -0.7, 'yaw': 20, 'scale': 1.5}, {'kind': 'cliff_stack_b', 'x': 378, 'z': 228, 'y': -0.7, 'yaw': 70, 'scale': 1.6}],
+    'rows': [
+        # 第一排：貼著護牆的旗、三角旗、繫船柱與花叢；第二排：攤位、看台、木箱、漁網、小船
+        row(-1, 6, 280, 24, 1.0, 'nobori_a', 'nobori_b', 'nobori_c', 'nobori_d'),
+        row(1, 14, 280, 24, 1.0, 'nobori_c', 'nobori_d', 'nobori_a', 'nobori_b'),
+        # 棧橋下兩側是陡土堤，地上放不下東西：旗插在護牆頂
+        row(-1, 62, 100, 12, -0.35, 'nobori_b', 'nobori_a', 'nobori_d', 'nobori_c', on='wall', lift=1.04),
+        row(1, 62, 100, 12, -0.35, 'nobori_d', 'nobori_c', 'nobori_b', 'nobori_a', on='wall', lift=1.04),
+        row(-1, 14, 40, 13, 5.4, 'stand_a'),
+        row(1, 20, 46, 13, 5.4, 'stand_a'),
+        # 起點門兩旁的坡地（起跑畫面的左右兩邊）
+        row(1, -14, 13, 9, 4.6, 'crates_b', 'rowboat_a', 'anchor_a', 'crates_a'),
+        row(-1, -14, 9, 9, 4.6, 'rowboat_a', 'crates_a', 'anchor_a'),
+        row(1, -12, 15, 9, 10.5, 'palm_b', 'nets_a', 'palm_c'),
+        row(-1, -12, 9, 9, 10.5, 'palm_c', 'nets_a', 'palm_a'),
+        row(-1, 52, 278, 36, 5.4, 'fishstall_a', 'fishstall_c', 'fishstall_b'),
+        row(1, 58, 278, 36, 5.4, 'fishstall_b', 'fishstall_a', 'fishstall_c'),
+        row(-1, 62, 278, 18, 4.0, 'crates_a', 'nets_a', 'anchor_a', 'crates_b', 'rowboat_a', 'nets_a'),
+        row(1, 68, 278, 18, 4.0, 'nets_a', 'crates_b', 'rowboat_a', 'crates_a', 'nets_a', 'anchor_a'),
+        row(-1, 60, 276, 30, 1.2, 'bunting_a'),
+        row(1, 72, 276, 30, 1.2, 'bunting_a'),
+        row(-1, 10, 280, 12, 1.4, 'bollards_a', 'bloom_a', 'bloom_b'),
+        row(1, 8, 280, 12, 1.4, 'bloom_b', 'bollards_a', 'bloom_a'),
+        row(-1, 10, 280, 14, 10.5, 'palm_b', 'palm_c', 'palm_a'),
+        row(1, 16, 280, 14, 10.5, 'palm_a', 'palm_b', 'palm_c'),
+        row(-1, -36, 0, 12, 1.4, 'bloom_a', 'bollards_a', 'bloom_b'),
+        row(1, -36, 0, 12, 1.4, 'bollards_a', 'bloom_b', 'bloom_a'),
+    ],
+}
+
 c = Course('coast', name='斷崖海岸', theme='beach', look='coast', difficulty=3, laps=2,
            defaults=dict(w=7.5, bank=0, curb=1.0, wallL='wall', wallR='wall', run=3.0, edge='grass'),
            note='長賽道入門（規格 6.8）。由 tools/tracks/coast.py 產生，不要手改這個檔。')
@@ -79,6 +131,7 @@ c.shortcut('pre_light', 'crest', via=[c.pos('pre_light', 1.0, d=19), c.pos('ligh
 c.shortcut('v_out', 'to_start', via=[c.pos('final', 0.5, d=-30)], w=3.5, surf='dirt', ffrac=0.5, tfrac=0.12, edge='grass', wall='wall')
 # ---- 地標
 c.prop('lighthouse', 'light', 0.5, d=-30)
+c.extra['dressing'] = DRESSING
 c.write()
 print(c.sketch())
 c.report_tags()

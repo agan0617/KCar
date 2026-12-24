@@ -138,6 +138,7 @@ node tools/sim_walls.mjs summit race sc=1  # 完美自動駕駛在哪一段撞�
 - **場景物件庫**：`tools/blender/build_props.py` 把 CC0 素材（Kenney、Quaternius）整理成 `assets_src/props/<主題>.glb`（統一比例、修色、減面），日式物件（櫻花、鳥居、石燈籠、町家、神社）是程式畫的，五重塔是 AI 生成的（Flux 產參考圖、TRELLIS.2 轉 3D，原檔與提示詞放在素材目錄 `ai_gen\`）；產生器依主題撒（同一件物件共用 mesh），車開得到的範圍內的樹、石頭、房子會加碰撞。來源清單見 [assets_src/props/LICENSE.md](assets_src/props/LICENSE.md)
 - **櫻花古都的場景**：蓬鬆的樹、町家、天守、看台、旗幟、大柴犬地標在 `tools/blender/sakura_kit.py`（明暗烘在頂點色），貼圖由 `tools/art/make_sakura_tex.py` 畫到 `assets_src/tex/`；整圈的路邊佈置與賽事字樣護牆寫在 `sakura_layout.json` 的 `dressing`（格式見 [TRACK_V2.md](tools/blender/TRACK_V2.md)）
 - **椰林海灘的場景**：椰子樹、小攤、衝浪板、陽傘、花叢、大章魚地標在 `tools/blender/beach_kit.py`，共用的做法（烘明暗、招牌格子、看台、旗）沿用 `sakura_kit.py`（`use()` 換配色與貼圖）；貼圖由 `tools/art/make_beach_tex.py` 畫。起點到第一個彎的佈置寫在 `beach_layout.json` 的 `dressing`。原本就有的椰子樹、植物、陽傘只換造型，`beach.json` 記原本的尺寸，所以擺放與碰撞不變
+- **斷崖海岸的場景**：雙燈塔起點門、大鯨魚、海鮮攤、漁網與木箱在 `tools/blender/coast_kit.py`（物件庫 `assets_src/props/coast.glb`），外圍的懸崖與海在 `tools/blender/island_kit.py`，佈置寫在 `tools/tracks/coast.py` 的 `DRESSING`（改這支再重跑，不要手改 layout）
 - **天空**是程式畫的卡通天空（`assets/sky/`，每個主題一張 4096×2048 的全景圖）：乾淨的漸層、圓潤成團有三階明暗的雲、地平線一圈遠雲，由 [make_sky.py](tools/art/make_sky.py) 產生（種子固定，重跑結果相同，不用任何照片），環境光照用同一張；**地面、路肩、崖壁、橋、木棧道**用 Poly Haven 照片材質處理成的細節紋路（`assets/tex/`）乘上 Blender 算的頂點色（大片深淺、坡度、磨損帶），兩個尺度混合避免看得出重複；路面是 canvas 畫的邊線與虛線疊在柏油照片上。細節紋路由 `tools/art/make_tex.py` 從原檔產生；各主題的天空、霧、燈光在 [js/themes.js](js/themes.js)
 - 算繪：PBR 材質（車身烤漆是透明漆層），Neutral 色調映射，柔和陰影、車底接觸陰影；
   「高畫質」另有泛光（霓虹、熔岩、車燈）、調色與 4 倍 MSAA，「省電」直接畫。設定裡切換，手機跑不順（連續 4 秒低於 40fps）會自動切到省電
@@ -171,6 +172,7 @@ blender -b --factory-startup -P tools/blender/build_props.py -- [主題...]     
 python tools/art/make_sky.py [--workers N] [主題...]
 python -X utf8 tools/art/make_sakura_tex.py                                                      # 櫻花場景的貼圖（字樣、旗幟、花瓣、屋瓦），改完要重產物件庫與賽道
 python -X utf8 tools/art/make_beach_tex.py                                                       # 椰林海灘的護牆字樣、旗與招牌（assets_src/tex/beach_*.png）
+python -X utf8 tools/art/make_coast_tex.py                                                       # 斷崖海岸的護牆字樣、旗與招牌（assets_src/tex/coast_*.png）
 ```
 
 App 圖示：`blender -b --factory-startup -P tools\blender\render_icon.py -- .`（一次產 512 與 192 兩張；改了 `kart.glb` 就要重跑，測試會檢查）
