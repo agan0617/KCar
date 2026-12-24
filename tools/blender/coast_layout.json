@@ -2248,8 +2248,24 @@
     "x": 385,
     "z": 2,
     "y": -0.7,
-    "yaw": -72,
-    "scale": 3.5
+    "yaw": -82,
+    "scale": 2.85
+   },
+   {
+    "kind": "cliff_stack_a",
+    "x": 333,
+    "z": 201,
+    "y": -0.7,
+    "yaw": 20,
+    "scale": 1.5
+   },
+   {
+    "kind": "cliff_stack_b",
+    "x": 378,
+    "z": 228,
+    "y": -0.7,
+    "yaw": 70,
+    "scale": 1.6
    }
   ],
   "rows": [
@@ -2327,6 +2343,55 @@
     "off": 5.4,
     "kind": [
      "stand_a"
+    ]
+   },
+   {
+    "side": 1,
+    "from": -14,
+    "to": 13,
+    "step": 9,
+    "off": 4.6,
+    "kind": [
+     "crates_b",
+     "rowboat_a",
+     "anchor_a",
+     "crates_a"
+    ]
+   },
+   {
+    "side": -1,
+    "from": -14,
+    "to": 9,
+    "step": 9,
+    "off": 4.6,
+    "kind": [
+     "rowboat_a",
+     "crates_a",
+     "anchor_a"
+    ]
+   },
+   {
+    "side": 1,
+    "from": -12,
+    "to": 15,
+    "step": 9,
+    "off": 10.5,
+    "kind": [
+     "palm_b",
+     "nets_a",
+     "palm_c"
+    ]
+   },
+   {
+    "side": -1,
+    "from": -12,
+    "to": 9,
+    "step": 9,
+    "off": 10.5,
+    "kind": [
+     "palm_c",
+     "nets_a",
+     "palm_a"
     ]
    },
    {

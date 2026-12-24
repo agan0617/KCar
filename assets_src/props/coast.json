@@ -49,11 +49,11 @@
    },
    "desc": "戴船長帽、會噴水的大鯨魚（地標，原創造型；擺放時放大）",
    "size": [
-    17.35,
-    25.44,
-    23.41
+    30.34,
+    18.97,
+    36.48
    ],
-   "tris": 14339,
+   "tris": 17357,
    "materials": [
     "P_JpPaint"
    ],
@@ -553,6 +553,141 @@
     1.93
    ],
    "tris": 276,
+   "materials": [
+    "P_JpPaint"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "rock_a_skin",
+   "category": "rock",
+   "use": "roadside",
+   "density": {
+    "per_ha": 10
+   },
+   "desc": "圓潤的砂岩（跟崖壁同色）",
+   "size": [
+    3.51,
+    3.46,
+    2.6
+   ],
+   "tris": 401,
+   "materials": [
+    "P_JpPaint"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "rock_b_skin",
+   "category": "rock",
+   "use": "roadside",
+   "density": {
+    "per_ha": 10
+   },
+   "desc": "圓潤的砂岩（跟崖壁同色）",
+   "size": [
+    2.27,
+    2.67,
+    1.82
+   ],
+   "tris": 395,
+   "materials": [
+    "P_JpPaint"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "rock_c_skin",
+   "category": "rock",
+   "use": "roadside",
+   "density": {
+    "per_ha": 10
+   },
+   "desc": "圓潤的砂岩（跟崖壁同色）",
+   "size": [
+    3.81,
+    3.91,
+    3.57
+   ],
+   "tris": 402,
+   "materials": [
+    "P_JpPaint"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "cliff_stack_a",
+   "category": "landmark",
+   "use": "landmark",
+   "density": {
+    "per_track": 2
+   },
+   "desc": "海上的岩柱（高）",
+   "size": [
+    23.32,
+    23.32,
+    25.74
+   ],
+   "tris": 1312,
+   "materials": [
+    "P_JpPaint"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "cliff_stack_b",
+   "category": "landmark",
+   "use": "landmark",
+   "density": {
+    "per_track": 2
+   },
+   "desc": "海上的岩柱（矮胖）",
+   "size": [
+    26.42,
+    26.42,
+    16.64
+   ],
+   "tris": 1312,
    "materials": [
     "P_JpPaint"
    ],

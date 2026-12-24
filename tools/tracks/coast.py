@@ -29,7 +29,9 @@ DRESSING = {
     'walls_blank': [{'side': -1, 'from': 78.43, 'to': 88.60}],
     'fence': {'rail': '#123a6b', 'plank': '#f6f1e4', 'post': '#c08a55'},
     'cut': [{'side': -1, 'from': -40, 'to': 285, 'off': 13}, {'side': 1, 'from': -40, 'to': 285, 'off': 13}],
-    'late': [{'kind': 'whale_a', 'x': 385, 'z': 2, 'y': -0.7, 'yaw': -72, 'scale': 3.5}],
+    # 大鯨魚直立探出海面：起點看過去，棧橋橫過肚子，臉、船長帽與水柱在橋面上方；岩柱在第二個彎左前方的海上
+    'late': [{'kind': 'whale_a', 'x': 385, 'z': 2, 'y': -0.7, 'yaw': -82, 'scale': 2.85},
+             {'kind': 'cliff_stack_a', 'x': 333, 'z': 201, 'y': -0.7, 'yaw': 20, 'scale': 1.5}, {'kind': 'cliff_stack_b', 'x': 378, 'z': 228, 'y': -0.7, 'yaw': 70, 'scale': 1.6}],
     'rows': [
         # 第一排：貼著護牆的旗、三角旗、繫船柱與花叢；第二排：攤位、看台、木箱、漁網、小船
         row(-1, 6, 280, 24, 1.0, 'nobori_a', 'nobori_b', 'nobori_c', 'nobori_d'),
@@ -39,6 +41,11 @@ DRESSING = {
         row(1, 62, 100, 12, -0.35, 'nobori_d', 'nobori_c', 'nobori_b', 'nobori_a', on='wall', lift=1.04),
         row(-1, 14, 40, 13, 5.4, 'stand_a'),
         row(1, 20, 46, 13, 5.4, 'stand_a'),
+        # 起點門兩旁的坡地（起跑畫面的左右兩邊）
+        row(1, -14, 13, 9, 4.6, 'crates_b', 'rowboat_a', 'anchor_a', 'crates_a'),
+        row(-1, -14, 9, 9, 4.6, 'rowboat_a', 'crates_a', 'anchor_a'),
+        row(1, -12, 15, 9, 10.5, 'palm_b', 'nets_a', 'palm_c'),
+        row(-1, -12, 9, 9, 10.5, 'palm_c', 'nets_a', 'palm_a'),
         row(-1, 52, 278, 36, 5.4, 'fishstall_a', 'fishstall_c', 'fishstall_b'),
         row(1, 58, 278, 36, 5.4, 'fishstall_b', 'fishstall_a', 'fishstall_c'),
         row(-1, 62, 278, 18, 4.0, 'crates_a', 'nets_a', 'anchor_a', 'crates_b', 'rowboat_a', 'nets_a'),

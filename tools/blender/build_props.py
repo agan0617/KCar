@@ -1836,6 +1836,10 @@ def theme_coast():
     add('rowboat_a', T, 'track', W, '架在木座上的小漁船', CK.rowboat())
     add('scope_a', T, 'track', W, '觀景望遠鏡', CK.scope())
     add('wallpost_a', T, 'track', D(per_100m=6), '護牆柱', CK.wallpost())
+    for nm, size, seed in (('rock_a', (4.1, 2.6, 3.6), 3), ('rock_b', (2.6, 1.8, 2.6), 8), ('rock_c', (4.2, 3.5, 4.5), 5)):  # 只換造型（_skin）：撒石頭與碰撞照 beach 的那一個
+        add(nm + '_skin', 'rock', 'roadside', D(per_ha=10), '圓潤的砂岩（跟崖壁同色）', CK.boulder(nm + '_skin', size, seed))
+    add('cliff_stack_a', 'landmark', 'landmark', D(per_track=2), '海上的岩柱（高）', CK.sea_stack('cliff_stack_a', 24.0, 7.5, 2))
+    add('cliff_stack_b', 'landmark', 'landmark', D(per_track=2), '海上的岩柱（矮胖）', CK.sea_stack('cliff_stack_b', 15.0, 8.5, 5))
     add('palm_far_a', 'tree', 'far', D(per_ha=20), '遠處用的椰子樹（省面）', CK.far_palm())
 
 

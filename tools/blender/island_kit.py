@@ -117,7 +117,8 @@ def wall(edges, grad, nz, water):
             t0, t1 = i / n, (i + 1) / n
             w = lambda t: 0.16 * h * t + min(1.0, h / 14) * 2.3 * nz(x * 0.055, t * 2.2, z * 0.055)  # noqa: E731
             step = 0.10 * min(6.0, h / n) + 0.25 * min(1.0, h / 10)
-            y0, y1 = (y - turf - (h - turf) * t for t in (t0, t1))
+            wave = lambda t: t + (0.0 if t in (0, 1) else 0.045 * nz(x * 0.035, t * 3.0, z * 0.035 + 7.0))  # noqa: E731  岩層高低起伏，不是一條條水平線
+            y0, y1 = (y - turf - (h - turf) * wave(t) for t in (t0, t1))
             rows += [at(0.5 + w(t0) + step * (i % 2), y0), at(0.5 + w(t1) + step * (i % 2) + 0.12 * h / n, y1)]
         sea = 0.5 + 0.16 * h * 0.8 + 1.0 + min(1.0, h / 14) * 2.3 * nz(x * 0.055, 1.8, z * 0.055)
         prof[k] = rows, (at(max(0.0, sea - 2.5), water + 0.12), at(sea + 1.2 + 1.4 * abs(nz(x * 0.16, 9.0, z * 0.16)), water + 0.12)), h
@@ -142,7 +143,9 @@ def wall(edges, grad, nz, water):
             for i in range(n):
                 k = 3 + 2 * i
                 c = hexc(STRATA[i])
-                lo = mix(c, (0.25, 0.14, 0.12), 0.18)
+                f = 1.0 + 0.16 * nz(p[0] * 0.09, i * 1.7, p[2] * 0.09)      # 同一層也有深淺
+                c = tuple(min(1.0, v * f) for v in c)
+                lo = mix(c, (0.25, 0.14, 0.12), 0.24)
                 quad(rock, ra[k - 1], rb[k - 1], rb[k], ra[k], (mix(c, (0.2, 0.1, 0.1), 0.35 if i % 2 else 0.1),) * 4, f's{i}', (gx * 0.4, 1.0 if i % 2 else -1.0, gz * 0.4))
                 quad(rock, ra[k], rb[k], rb[k + 1], ra[k + 1], (c, c, lo, lo), f'r{i}', (gx, 0.15, gz))
             quad(foam, fa[0], fb[0], fb[1], fa[1], (hexc(FOAM),) * 4, 0, (0, 1, 0))

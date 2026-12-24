@@ -3330,7 +3330,16 @@ def island():
     side_.write(vm)
     vm.polygons.foreach_set('material_index', [gi] * split + mats)
     rock, foam = IK.wall(edges, grad, lambda *q: noise.noise(Vector(q)), WATER_Y)
-    for nm, m_, ms in (('CoastCliff', mat('CoastCliff', '#ffffff', rough=1.0), rock), ('CoastFoam', mat('CoastFoam', '#ffffff', rough=0.7), foam)):
+    # 崖壁跟洞口的岩石共用 Cliff 材質（遊戲會疊岩石紋理）：底色改成白的，原本那塊的顏色改存進頂點色
+    bs = m_cliff.node_tree.nodes['Principled BSDF'].inputs['Base Color']
+    old = tuple(bs.default_value)
+    bs.default_value = (1.0, 1.0, 1.0, 1.0)
+    for o in [q for q in bpy.data.objects if q.type == 'MESH' and any(m is m_cliff for m in q.data.materials)]:
+        at = o.data.color_attributes.new('Col', 'BYTE_COLOR', 'CORNER')
+        for d in at.data:
+            d.color = old
+        o.data.color_attributes.active_color = at
+    for nm, m_, ms in (('CoastCliff', m_cliff, rock), ('CoastFoam', mat('CoastFoam', '#ffffff', rough=0.7), foam)):
         me = bpy.data.meshes.new(nm)
         me.materials.append(m_)
         ms.write(me)
@@ -3370,11 +3379,12 @@ LATE_KEEP = {it['kind'] for it in DRESS.get('late', [])}
 
 
 def reskin():
-    """這條賽道自己的物件庫（SKIN）裡跟主題同名的：擺放與碰撞照主題那一個，這裡只換造型。
+    """這條賽道自己的物件庫（SKIN）裡跟主題同名（或名字加 _skin）的：擺放與碰撞照主題那一個，這裡只換造型。
+    形狀跟原本差很多的用 _skin：同名的會被 L() 先拿去用，擺放就變了。
     dressing.far_palm：{"kind", "off"}，離路 off 公尺以外的椰子樹換成省面版（高度照原本的）。"""
     cfg, n_ = DRESS.get('far_palm'), 0
     for k, (e, x, y, z, yaw, sc) in enumerate(PLACED):
-        new = LIB.get(f'{SKIN}:{e["name"]}') if SKIN != THEME else None
+        new = (LIB.get(f'{SKIN}:{e["name"]}') or LIB.get(f'{SKIN}:{e["name"]}_skin')) if SKIN != THEME else None
         if cfg and re.match(r'palm_[a-z]$', e['name']) and track_margin(x, z, cfg['off'] + 10) > cfg['off']:
             new = L(cfg['kind'])
             sc = sc * e['size'][2] / new['size'][2]

@@ -10,6 +10,7 @@ import numpy as np
 from mathutils import Vector
 
 import beach_kit as BK
+import island_kit as IK
 import sakura_kit as SK
 import sculpt as SC
 from common import Builder, M, box, cone, cylinder, sphere, torus
@@ -95,49 +96,59 @@ def start_gate(name='gate_start_a', inner=8.0, outer=10.08):
 
 
 def whale(name='whale_a'):
-    """海上的大鯨魚（原創造型）：圓滾滾的身體、白肚子、船長帽，頭上噴一柱水（固定造型）。水面在 y＝0。
-    水柱要高過起點前的棧橋，所以比身體高很多。擺到賽道上再放大。"""
+    """海上的大鯨魚（原創造型）：直立探出海面，圓滾滾的身體、白肚子、舉起雙鰭、船長帽，帽子後面噴一柱水（固定造型）。水面在 y＝0。
+    起點前的棧橋會橫過牠的肚子（放大後 32～51 公尺），臉、帽子、水柱都要比那裡高；水柱頂要低於起點橫幅（放大後 98 公尺）。
+    擺到賽道上再放大 2.85 倍。"""
     E, C = SC.ellipsoid, SC.capsule
-    tail = [((0, 3.9, -3.5), 3.9), ((0, 4.0, -8.0), 2.5), ((0, 5.4, -11.6), 1.45), ((0, 7.6, -13.6), 0.95), ((0, 9.0, -14.0), 0.8)]
+    TAIL = (12.5, -7.5)                                                 # 尾巴在身體旁邊露出水面
 
     def body(p):
-        d = E(p, (0, 3.7, 1.2), (5.5, 5.1, 7.3))
-        for (a, ra), (b, rb) in zip(tail, tail[1:]):
-            d = SC.smin(d, C(p, a, b, ra, rb), 1.1)
-        for s in (-1, 1):                                               # 尾鰭兩片、胸鰭一對
-            f = SC.smin(C(p, (0, 9.0, -14.0), (s * 2.4, 10.4, -14.6), 0.85, 0.8), C(p, (s * 2.4, 10.4, -14.6), (s * 4.9, 11.3, -15.6), 0.8, 0.28), 0.5)
-            d = SC.smin(d, f, 0.6)
-            d = SC.smin(d, C(p, (s * 4.6, 2.3, 2.2), (s * 8.3, 0.9, -0.6), 1.0, 0.45), 0.7)
+        d = SC.smin(E(p, (0, 8.6, 0), (7.6, 16.4, 6.9)), E(p, (0, 17.9, 0.2), (7.9, 8.6, 7.0)), 2.0)
+        for s in (-1, 1):                                               # 舉起來的胸鰭
+            d = SC.smin(d, C(p, (s * 6.6, 14.3, 0.8), (s * 10.8, 17.3, 1.6), 1.9, 1.6), 1.0)
+            d = SC.smin(d, C(p, (s * 10.8, 17.3, 1.6), (s * 12.8, 22.1, 1.4), 1.6, 0.7), 0.6)
+        x, z = TAIL
+        d = np.minimum(d, SC.smin(C(p, (x - 1.0, -2.0, z), (x, 5.0, z), 1.7, 1.0),
+                                  np.minimum(C(p, (x, 5.0, z), (x - 4.2, 8.4, z), 1.1, 0.4), C(p, (x, 5.0, z), (x + 4.2, 8.4, z), 1.1, 0.4)), 0.8))
         return d
 
-    def belly(p):                                                       # 白肚子：嘴巴那條線以下
-        return p[:, 1] - (2.75 + 0.07 * np.clip(p[:, 2], -9, 9) - 0.028 * p[:, 0] ** 2 * (p[:, 2] > 0))
+    def belly(p):                                                       # 白肚子：正面、嘴巴那條線以下
+        return np.maximum(p[:, 1] - (19.0 - 0.05 * p[:, 0] ** 2), 3.4 - p[:, 2])
+
+    def skin(x, y):                                                     # 正面那一點的皮膚在 z 多少
+        z = np.linspace(0, 9, 361)
+        d = body(np.column_stack([np.full_like(z, x), np.full_like(z, y), z]))
+        return float(z[d < 0].max())
     sp = Soup(name)
-    v, n, t, _ = SC.sculpt(body, (-9.2, -1.4, -16.6), (9.2, 12.2, 9.2), 0.42, 5200, {'belly': belly}, 0.5, sym=False)
-    t = t[v[t][:, :, 1].max(1) > -0.6]
-    mid = v[t].mean(1)
-    white = (belly(mid) < 0) & (mid[:, 2] > -9)
+    v, n, t, _ = SC.sculpt(body, (-14.6, -2.2, -10.2), (17.9, 28.0, 8.4), 0.55, 6400, {'belly': belly}, 0.6, sym=False)
+    t = t[v[t][:, :, 1].max(1) > -0.4]
+    white = belly(v[t].mean(1)) < 0
     ao = np.zeros(len(v))
     for d, w in ((0.7, 0.5), (1.8, 0.5)):
         ao += w * np.clip(body(v + n * d) / d, 0, 1)
-    sh = (0.5 + 0.5 * ao ** 1.2) * (0.80 + 0.20 * np.clip(v[:, 1] / 8, 0, 1))
-    groove = 0.80 + 0.20 * (np.abs(np.sin(v[:, 0] * 2.1)) > 0.28)       # 肚子上的一道道溝
-    top = lin('#2f86d6')[None] * (0.75 + 0.45 * np.clip(v[:, 1:2] / 9, 0, 1))
-    col = np.where(white[:, None, None], lin('#fdf6e8') * groove[t][:, :, None], top[t]) * sh[t][:, :, None]
-    sp.add(v, t, n[t], col, SK.paint())
+    sh = (0.62 + 0.38 * ao ** 1.2) * (0.86 + 0.14 * np.clip(v[:, 1] / 14, 0, 1))
+    top = lin('#3391e4')[None] * (0.85 + 0.35 * np.clip(v[:, 1:2] / 20, 0, 1))
+    col = np.where(white[:, None, None], lin('#fff9ec')[None, None], top[t]) * sh[t][:, :, None]
+    sp.add(v, t, soft_up(n, 0.35)[t], col, SK.paint())
     b, K = Builder(name), tag('#14213a')
-    skin = lambda x, y: 1.2 + 7.3 * math.sqrt(max(0.0, 1 - (x / 5.5) ** 2 - ((y - 3.7) / 5.1) ** 2))  # noqa: E731
+    for x in (-4.4, -2.2, 0.0, 2.2, 4.4):                               # 肚子上一道道直的溝：貼著皮膚的細線
+        ys = np.linspace(1.0, 17.4 - 0.05 * x * x, 13)
+        q = [Vector((x, y, skin(x, y) - 0.02)) for y in ys]
+        for p0, p1 in zip(q, q[1:]):
+            m = (p1 - p0).to_track_quat('Y', 'Z').to_matrix().to_4x4()
+            m.translation = p0
+            b.add(cylinder(0.13, (p1 - p0).length * 1.04, 5), tag('#c9c4b6'), m)
     for s in (-1, 1):
-        g = M((s * 2.75, 5.0, skin(2.75, 5.0) - 0.15), rot=(-0.2, s * 0.5, 0))   # 大眼睛
-        b.add(sphere(1.0, 18, 12), tag('#ffffff'), g @ M(scale=(1.02, 1.3, 0.42)))
-        b.add(sphere(1.0, 16, 10), K, g @ M((-s * 0.12, -0.06, 0.22), scale=(0.70, 0.96, 0.34)))
-        b.add(sphere(1.0, 8, 6), tag('#ffffff'), g @ M((-s * 0.12 + 0.22, 0.4, 0.5), scale=(0.24, 0.3, 0.1)))
-        b.add(sphere(1.0, 12, 8), tag('#ff9f9a'), M((s * 3.9, 3.25, skin(3.9, 3.25) - 0.1), rot=(0, s * 0.8, 0), scale=(0.8, 0.5, 0.3)))
-    for i in range(15):                                                 # 笑臉
-        a = math.pi * (1.14 + 0.72 * i / 14)
-        x, y = 2.1 * math.cos(a), 4.15 + 1.25 * math.sin(a)
-        b.add(sphere(0.2, 8, 6), K, M((x, y, skin(x, y) + 0.02)))
-    hat = M((0, 8.35, 2.3), rot=(0.22, 0, -0.10))                       # 船長帽：白帽頂、深藍帽圈、金船錨、黑帽簷
+        g = M((s * 3.2, 21.1, skin(3.2, 21.1) - 0.2), rot=(-0.15, s * 0.42, 0))  # 大眼睛
+        b.add(sphere(1.0, 20, 12), tag('#ffffff'), g @ M(scale=(1.45, 1.85, 0.6)))
+        b.add(sphere(1.0, 16, 10), K, g @ M((-s * 0.18, -0.08, 0.32), scale=(1.0, 1.36, 0.46)))
+        b.add(sphere(1.0, 8, 6), tag('#ffffff'), g @ M((-s * 0.18 + 0.3, 0.55, 0.7), scale=(0.34, 0.42, 0.14)))
+        b.add(sphere(1.0, 12, 8), tag('#ff9f9a'), M((s * 5.1, 19.0, skin(5.1, 19.0) - 0.1), rot=(0, s * 0.8, 0), scale=(1.1, 0.7, 0.4)))
+    for i in range(17):                                                 # 笑臉
+        a = math.pi * (1.12 + 0.76 * i / 16)
+        x, y = 2.7 * math.cos(a), 20.4 + 1.5 * math.sin(a)
+        b.add(sphere(0.27, 8, 6), K, M((x, y, skin(x, y) + 0.02)))
+    hat = M((0, 24.7, 0.9), rot=(0.16, 0, -0.10), scale=(1.42, 1.3, 1.42))  # 船長帽：白帽頂、深藍帽圈、金船錨、黑帽簷
     b.add(cylinder(2.7, 1.15, 28, r2=2.85), tag(DEEP), hat)
     b.add(torus(2.8, 0.13, 28, 6), tag(ROPE), hat @ M((0, 1.1, 0), rot=(math.pi / 2, 0, 0)))
     b.add(cylinder(2.85, 1.0, 28, r2=3.75), tag('#ffffff'), hat @ M((0, 1.1, 0)))
@@ -145,35 +156,90 @@ def whale(name='whale_a'):
     b.add(sphere(1.0, 24, 8), tag('#1a2233'), hat @ M((0, 0.12, 1.75), rot=(0.25, 0, 0), scale=(2.75, 0.24, 2.3)))
     b.add(cylinder(1.12, 0.2, 18), tag(DEEP), hat @ M((0, 1.75, 3.2), rot=(math.pi / 2 - 0.5, 0, 0)))
     anchor(b, hat @ M((0, 1.72, 3.52), rot=(0.38, 0, 0)), 0.95, ROPE, 0.15)
-    finish(b, sp, reach=1.0, rays=14, cell=3, ground=False)
-    # 水柱：中間一根往上變寬，頂端往四面彎下來，加幾顆水珠
-    BZ, H = -2.4, 20.6
-    arcs = [[(0, 8.0, BZ), (0, 12.0, BZ), (0, 16.2, BZ), (0, 18.6, BZ)]]
-    rads = [[0.75, 0.8, 1.15, 1.7]]
+    finish(b, sp, reach=1.0, rays=14, cell=3, ground=False, floor=0.5)
+    # 水柱：從頭頂（帽子後面）一根粗的往上，頂端是圓胖的水花團，四面垂下圓圓的水滴
+    BZ, TOP = -3.2, 32.2
+    puffs = [((0, TOP, BZ), 2.1)]
     for k in range(6):
         a = 2 * math.pi * (k + 0.25) / 6
         s, c = math.sin(a), math.cos(a)
-        arcs.append([(0.5 * s, 17.6, BZ + 0.5 * c), (2.1 * s, 19.7, BZ + 2.1 * c), (3.9 * s, 19.0, BZ + 3.9 * c), (4.9 * s, 16.4, BZ + 4.9 * c)])
-        rads.append([1.2, 1.05, 0.85, 0.42])
+        puffs += [((2.5 * s, TOP - 0.3, BZ + 2.5 * c), 1.65), ((4.3 * s, TOP - 1.7, BZ + 4.3 * c), 1.25)]
 
     def water(p):
-        d = E(p, (0, 19.4, BZ), (1.9, H - 19.4, 1.9))
-        for pts, rr in zip(arcs, rads):
-            for k in range(len(pts) - 1):
-                d = SC.smin(d, C(p, pts[k], pts[k + 1], rr[k], rr[k + 1]), 0.55)
-        for x, y, z, r in ((5.6, 14.6, 0.6, 0.55), (-5.4, 14.9, -1.2, 0.6), (3.1, 13.6, -6.8, 0.5), (-3.4, 14.2, 2.2, 0.45), (0.8, 21.6, -2.0, 0.42)):
+        d = SC.smin(C(p, (0, 22.7, BZ), (0, 29.0, BZ), 1.9, 1.5), C(p, (0, 29.0, BZ), (0, TOP - 0.5, BZ), 1.5, 2.2), 0.6)
+        for q, r in puffs:
+            d = SC.smin(d, np.linalg.norm(p - np.array(q), axis=1) - r, 0.45)
+        for x, y, z, r in ((6.3, 28.6, -2.0, 0.7), (-6.1, 29.0, -3.6, 0.75), (4.6, 27.3, -5.6, 0.55), (-5.6, 27.2, -2.6, 0.6)):
             d = np.minimum(d, np.linalg.norm(p - np.array([x, y, z]), axis=1) - r)
         return d
-    v, n, t, _ = SC.sculpt(water, (-6.6, 7.4, -9.0), (6.6, 22.4, 4.4), 0.36, 2600, None, 0.5, sym=False)
-    k = np.clip((v[:, 1:2] - 8) / 11, 0, 1)
-    up = np.clip(n[:, 1:2] * 0.5 + 0.5, 0, 1)
-    sp.add(v, t, n[t], ((lin('#5cbcf0') * (1 - k) + lin('#dff5ff') * k) * (0.62 + 0.38 * up) + 0.25 * np.clip(up - 0.7, 0, 1))[t], SK.paint())
-    f = Builder(name + '_foam')                                         # 身體周圍的浪花
-    for i in range(18):
-        a = 2 * math.pi * i / 18
-        f.add(sphere(1.0, 9, 5), tag('#ffffff'), M(((5.9 + 0.5 * (i % 3)) * math.sin(a), 0.0, -1.2 + (9.6 + 0.6 * (i % 2)) * math.cos(a)), scale=(1.25 + 0.2 * (i % 3), 0.5, 1.25)))
-    finish(f, sp, reach=0.8, rays=8, cell=4, ground=False)
+    v, n, t, _ = SC.sculpt(water, (-7.4, 20.3, -9.6), (7.4, 35.2, 3.2), 0.42, 2600, None, 0.5, sym=False)
+    k = np.clip((v[:, 1:2] - 27.5) / 3.5, 0, 1)
+    low = np.clip(-n[:, 1:2], 0, 1) ** 1.5                              # 朝下的面帶一點淺藍，圓胖的形狀才看得出來
+    col = (lin('#8fd8ff') * (1 - k) + lin('#ffffff') * k) * (1 - low) + lin('#9adcff') * low
+    sp.add(v, t, soft_up(n, 1.1)[t], col[t], SK.paint())
+    f = Builder(name + '_foam')                                         # 身體與尾巴周圍的浪花
+    for i in range(20):
+        a = 2 * math.pi * i / 20
+        f.add(sphere(1.0, 9, 5), tag('#ffffff'), M(((7.3 + 0.5 * (i % 3)) * math.sin(a), 0.0, (6.9 + 0.5 * (i % 2)) * math.cos(a)), scale=(1.5 + 0.2 * (i % 3), 0.75, 1.5)))
+    for i in range(7):
+        a = 2 * math.pi * i / 7
+        f.add(sphere(1.0, 8, 5), tag('#ffffff'), M((TAIL[0] - 0.6 + 2.2 * math.sin(a), 0.0, TAIL[1] + 2.2 * math.cos(a)), scale=(1.1, 0.55, 1.1)))
+    finish(f, sp, reach=0.8, rays=8, cell=4, ground=False, floor=0.7)
     return sp.build()
+
+
+def soft_up(n, k):
+    """法線往上偏：起點看過去是逆光，不偏的話朝車子的那一面會灰掉。"""
+    q = n + np.array([0, k, 0])
+    return q / np.maximum(np.linalg.norm(q, axis=1), 1e-9)[:, None]
+
+
+def boulder(name, size, seed, lumps=3):
+    """圓潤的砂岩（跟崖壁同色）：幾顆石頭融成一堆，底部最寬、壓在地上。size＝(寬, 高, 深)。"""
+    rnd = np.random.default_rng(seed)
+    w, h, d = size
+    L = [((0, h * 0.28, 0), (w * 0.38, h * 0.72, d * 0.38))]
+    for k in range(lumps):
+        a = 2 * math.pi * (k + rnd.random() * 0.5) / lumps
+        r = 0.20 + 0.06 * rnd.random()
+        L.append(((w * 0.27 * math.sin(a), h * 0.14, d * 0.27 * math.cos(a)), (w * r, h * (0.30 + 0.22 * rnd.random()), d * r)))
+
+    def f(p):
+        o = None
+        for c, r in L:
+            e = SC.ellipsoid(p, c, r)
+            o = e if o is None else SC.smin(o, e, 0.18)
+        return np.maximum(o + 0.05 * h * np.sin(p[:, 0] * 2.1 + seed) * np.sin(p[:, 2] * 2.4), -p[:, 1])
+    v, n, t, _ = SC.sculpt(f, (-w * 0.62, -0.3, -d * 0.62), (w * 0.62, h * 1.1, d * 0.62), h / 11, 420, None, 0.5, sym=False)
+    t = t[v[t][:, :, 1].max(1) > 0.04]
+    band = np.floor(v[:, 1] / h * 5 + 0.35 * np.sin(v[:, 0] * 1.3 + seed)).astype(int) % 2
+    c = np.where(band[:, None] == 0, lin('#d9b487'), lin('#bd8d62'))
+    sh = 0.55 + 0.45 * np.clip(v[:, 1:2] / (0.45 * h), 0, 1)            # 貼地的地方暗，才看得出坐在地上
+    sp = Soup(name)
+    sp.add(v, t, n[t], (c * sh * (0.88 + 0.12 * np.clip(n[:, 1:2], 0, 1)))[t], SK.paint())
+    return sp.build()
+
+
+def sea_stack(name, H, R, seed):
+    """海上的岩柱：跟崖壁同色的一層一層岩石，頂上長草，腳邊一圈浪花。水面在 y＝0。"""
+    rnd = np.random.default_rng(seed)
+    n, rows = 16, []
+    wob = 1 + 0.16 * np.sin(np.arange(n) * 2 * math.pi / n * 2 + seed) + 0.10 * rnd.random(n)
+    k = len(IK.STRATA)
+    for i in range(k):                                                  # 由下往上，每一層外緣先凸再縮
+        c = IK.STRATA[k - 1 - i]
+        for t, q in ((i / k, 1.0), ((i + 0.85) / k, 0.95)):
+            rows.append((R * (1.16 - 0.42 * t) * q * (1.05 if i % 2 else 0.97), -1.5 + (H + 1.5) * 0.93 * t, c))
+    rows += [(R * 0.86, H * 0.90, IK.TURF), (R * 0.80, H * 0.955, '#6fb23f'), (R * 0.48, H * 0.99, '#7cc046'), (0.01, H, '#7cc046')]
+    b = Builder(name)
+    P = lambda j, i: (rows[j][0] * wob[i % n] * math.sin(2 * math.pi * i / n), rows[j][1] + (0.02 * H * math.sin(i * 1.9 + seed) if 0 < j < len(rows) - 1 else 0), rows[j][0] * wob[i % n] * math.cos(2 * math.pi * i / n))  # noqa: E731
+    for j in range(len(rows) - 1):
+        for i in range(n):
+            b.quad(P(j, i), P(j, i + 1), P(j + 1, i + 1), P(j + 1, i), tag(rows[j + 1][2] if j >= 2 * k - 1 else rows[j][2]))
+    for i in range(12):
+        a = 2 * math.pi * i / 12
+        b.add(sphere(1.0, 8, 5), tag('#ffffff'), M((R * 1.25 * math.sin(a), 0, R * 1.25 * math.cos(a)), scale=(R * 0.32, 0.35, R * 0.32)))
+    return finish(b, reach=2.0, rays=10, cell=6, ground=False, floor=0.5)
 
 
 # ================================================================ 路邊：港口
