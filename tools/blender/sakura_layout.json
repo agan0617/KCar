@@ -953,7 +953,13 @@
       {"to": 1152, "tex": "wall_river", "cap": "#2f5fa8"},
       {"to": 1360, "tex": "wall", "cap": "#db2930"},
       {"to": 1648, "tex": "wall_torii", "cap": "#e2582a"},
-      {"tex": "wall", "cap": "#db2930"}
+      {"tex": "wall", "cap": "#db2930", "cuts": [0.669], "plain": 0.004}
+    ],
+    "walls_blank": [
+      {"side": 1, "from": 250.35, "to": 258},
+      {"side": -1, "from": 479.75, "to": 485.26},
+      {"side": 1, "from": 959.52, "to": 970},
+      {"side": -1, "from": 1083.17, "to": 1092.95}
     ],
     "rows": [
       {"side": -1, "from": 222, "to": 378, "step": 18, "off": 2.0, "kind": ["azalea_b", "hedge_a", "azalea_a"], "scale": 1.3},
@@ -972,28 +978,27 @@
       {"side": -1, "from": 572, "to": 750, "step": 24, "off": 2.0, "kind": ["azalea_a", "hedge_a", "azalea_b", "planter_a"], "scale": 1.3},
       {"side": 1, "from": 550, "to": 750, "step": 20, "off": 2.0, "kind": ["azalea_b", "planter_a", "hedge_a"], "scale": 1.3},
       {"side": 1, "from": 560, "to": 750, "step": 20, "off": 0.9, "kind": ["nobori_c", "nobori_b"], "yaw": 90},
-      {"side": 1, "from": 762, "to": 954, "step": 24, "off": 1.2, "kind": ["lantern_stone_a"]},
-      {"side": 1, "from": 768, "to": 954, "step": 24, "off": 2.0, "kind": ["hedge_a", "azalea_a"], "scale": 1.3},
-      {"side": 1, "from": 774, "to": 954, "step": 6, "off": 4, "kind": ["torii_small_a"], "yaw": 90},
+      {"side": 1, "from": 762, "to": 910, "step": 24, "off": 1.2, "kind": ["lantern_stone_a"]},
+      {"side": 1, "from": 768, "to": 930, "step": 24, "off": 2.0, "kind": ["hedge_a", "azalea_a"], "scale": 1.3},
+      {"side": 1, "from": 774, "to": 944, "step": 6, "off": 4, "kind": ["torii_small_a"], "yaw": 90},
       {"side": -1, "from": 768, "to": 912, "step": 18, "off": 0, "kind": ["sakura_b", "pine_jp_a", "maple_a"], "on": "fence"},
       {"side": -1, "from": 928, "to": 1075, "step": 37, "off": 4.4, "kind": ["stand_a", "house_a", "stand_a"]},
       {"side": -1, "from": 924, "to": 1080, "step": 18, "off": 0.9, "kind": ["nobori_a", "nobori_b", "nobori_c", "nobori_d"], "yaw": 90},
       {"side": -1, "from": 933, "to": 1080, "step": 18, "off": 2.0, "kind": ["azalea_a", "hedge_a", "azalea_b", "planter_a"], "scale": 1.3},
-      {"side": 1, "from": 924, "to": 954, "step": 18, "off": 2.0, "kind": ["azalea_a", "hedge_a", "azalea_b", "planter_a"], "scale": 1.3},
       {"side": 1, "from": 970, "to": 1040, "step": 18, "off": 0, "kind": ["sakura_b", "maple_b"], "on": "fence"},
       {"side": 1, "from": 1052, "to": 1080, "step": 14, "off": 2.0, "kind": ["azalea_a", "hedge_a", "azalea_b", "planter_a"], "scale": 1.3},
       {"side": 1, "from": 1056, "to": 1080, "step": 14, "off": 0.9, "kind": ["nobori_a", "nobori_b", "nobori_c", "nobori_d"], "yaw": 90},
       {"side": -1, "from": 1088, "to": 1146, "step": 9.5, "off": -0.35, "kind": ["nobori_a", "nobori_b", "nobori_c", "nobori_d"], "yaw": 90, "on": "wall"},
       {"side": 1, "from": 1088, "to": 1146, "step": 9.5, "off": -0.35, "kind": ["nobori_c", "nobori_d", "nobori_a", "nobori_b"], "yaw": 90, "on": "wall"},
-      {"side": -1, "from": 1156, "to": 1268, "step": 20, "off": 2.0, "kind": ["azalea_a", "hedge_a", "azalea_b", "planter_a"], "scale": 1.3},
+      {"side": -1, "from": 1156, "to": 1250, "step": 20, "off": 2.0, "kind": ["azalea_a", "hedge_a", "azalea_b", "planter_a"], "scale": 1.3},
       {"side": -1, "from": 1164, "to": 1262, "step": 24, "off": 1, "kind": ["chochin_a"]},
       {"side": 1, "from": 1156, "to": 1354, "step": 20, "off": 2.0, "kind": ["azalea_a", "hedge_a", "azalea_b", "planter_a"], "scale": 1.3},
       {"side": 1, "from": 1164, "to": 1350, "step": 24, "off": 1, "kind": ["chochin_a"]},
-      {"side": -1, "from": 1152, "to": 1268, "step": 22, "off": 0.9, "kind": ["nobori_a", "nobori_b", "nobori_c", "nobori_d"], "yaw": 90},
+      {"side": -1, "from": 1152, "to": 1230, "step": 22, "off": 0.9, "kind": ["nobori_a", "nobori_b", "nobori_c", "nobori_d"], "yaw": 90},
       {"side": 1, "from": 1152, "to": 1354, "step": 22, "off": 0.9, "kind": ["nobori_a", "nobori_b", "nobori_c", "nobori_d"], "yaw": 90},
       {"side": -1, "from": 1278, "to": 1354, "step": 14, "off": 0, "kind": ["house_a", "sakura_b", "house_e", "sakura_b"], "on": "fence"},
-      {"side": -1, "from": 1364, "to": 1638, "step": 18, "off": 1.2, "kind": ["lantern_stone_a"]},
-      {"side": -1, "from": 1370, "to": 1638, "step": 18, "off": 2.0, "kind": ["hedge_a", "azalea_b", "hedge_a", "azalea_a"], "scale": 1.3},
+      {"side": -1, "from": 1364, "to": 1610, "step": 18, "off": 1.2, "kind": ["lantern_stone_a"]},
+      {"side": -1, "from": 1370, "to": 1610, "step": 18, "off": 2.0, "kind": ["hedge_a", "azalea_b", "hedge_a", "azalea_a"], "scale": 1.3},
       {"side": 1, "from": 1370, "to": 1638, "step": 18, "off": 1.2, "kind": ["lantern_stone_a"]},
       {"side": 1, "from": 1376, "to": 1638, "step": 18, "off": 2.0, "kind": ["hedge_a", "azalea_b", "hedge_a", "azalea_a"], "scale": 1.3},
       {"side": -1, "from": 1376, "to": 1630, "step": 46, "off": 6, "kind": ["bamboo_b", "maple_c", "sakura_d"]},
@@ -1020,6 +1025,13 @@
       {"side": -1, "from": 1280, "to": 1360, "why": "開放路肩，25 公尺內都是車開得到的地方，放了會撞（圍欄外另外排了旗子與樹）"},
       {"side": -1, "from": 1640, "to": 1760, "why": "開放路肩，25 公尺內都是車開得到的地方，放了會撞（圍欄外另外排了旗子與樹）"}
     ],
+    "fence_spots": [
+      {"x": -92.7, "z": -58.0, "r": 3, "top": 0.6}
+    ],
+    "fence_extra": [
+      {"pts": [[378.9, -13.36], [380.06, -12.3], [381.0, -11.6], [384.06, -8.98]]}
+    ],
+    "ground": [[261.9, -43.1], [269.4, -35.1], [276.6, -26.7], [291.6, -13.6], [294.3, -4.0], [290.8, 4.2], [300.4, 2.1], [293.7, 13.3], [302.8, 26.5], [302.8, 33.9]],
     "clear": [[185, 6, 7], [196, 10, 9], [208, 14, 10], [221, 18, 11], [234, 23, 11]],
     "items": [
       {"kind": "house_a", "s": 14, "side": -1, "off": 9.4},
