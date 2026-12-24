@@ -484,3 +484,313 @@ def wallpost(name='wallpost_a'):
 def far_palm(name='palm_far_a'):
     """遠處用的椰子樹：輪廓跟 palm_d、palm_e 一樣，面數約三分之一。"""
     return BK.palm(name, 5, [(0, 0, 0), (0.5, 3.6, 0), (0.7, 8.0, 0)], 0.40, 0.26, (3, 5), 3.9, 1.0, BK.LEAF, 2, 3, 4, 0)
+
+
+# ================================================================ 漁村、沙灘、棧橋
+
+def _roof(b, m, w, d, h, color, trim=WHITE, t=0.16, rows=3):
+    """兩面斜屋頂，屋脊沿 m 的 Z 軸：w＝屋簷到屋簷、d＝前後長、h＝屋脊比屋簷高多少。每面幾條瓦楞，兩頭收白邊。"""
+    a, L = math.atan2(h, w / 2), math.hypot(w / 2, h)
+    for s in (-1, 1):
+        r = m @ M((s * w / 4, h / 2, 0), rot=(0, 0, -s * a))
+        b.add(box(L + 0.08, t, d), tag(color), r)
+        for k in range(rows):
+            b.add(box(0.10, 0.09, d - 0.1), tag(color), r @ M((-L / 2 + L * (k + 0.5) / rows, t / 2 + 0.03, 0)))
+        for z in (-d / 2, d / 2):
+            b.add(box(L + 0.12, t + 0.12, 0.12), tag(trim), r @ M((0, 0, z)))
+    b.add(box(0.30, 0.20, d + 0.14), tag(trim), m @ M((0, h + 0.10, 0)))
+
+
+def _gable(b, m, w, h, d, color):
+    """山牆：斜屋頂底下前後兩片三角形的牆。"""
+    for z, f in ((d / 2, (0, 1, 2)), (-d / 2, (0, 2, 1))):
+        b.add(([(-w / 2, 0, z), (w / 2, 0, z), (0, h, z)], [f], False), tag(color), m)
+
+
+def _window(b, m, w=0.9, h=1.0, shut=None, box_=True):
+    """窗：白框、淺藍玻璃、十字窗櫺、兩扇百葉、窗台花。m 的原點在牆面上、正面朝 +Z。"""
+    b.add(box(w + 0.24, h + 0.24, 0.12), tag(WHITE), m)
+    b.add(box(w, h, 0.05), tag('#8fd6f2'), m @ M((0, 0, 0.06)))
+    b.add(box(0.07, h, 0.05), tag(WHITE), m @ M((0, 0, 0.09)))
+    b.add(box(w, 0.07, 0.05), tag(WHITE), m @ M((0, 0.08, 0.09)))
+    for s in (-1, 1) if shut else ():
+        b.add(box(0.36, h + 0.2, 0.09), tag(shut), m @ M((s * (w / 2 + 0.32), 0, 0.04)))
+    if box_:
+        b.add(box(w + 0.3, 0.2, 0.3), tag(LOG), m @ M((0, -h / 2 - 0.2, 0.17)))
+        for k in range(4):
+            b.add(sphere(0.16, 6, 4), tag(('#ff6f61', '#6fae3c', '#ffd24a', '#6fae3c')[k]), m @ M((-w / 2 + 0.05 + k * w / 3.3, -h / 2 - 0.05, 0.2)))
+
+
+def _door(b, m, color, w=1.05, h=2.1):
+    b.add(box(w + 0.26, h + 0.13, 0.12, base=True), tag(WHITE), m)
+    b.add(box(w, h, 0.10, base=True), tag(color), m @ M((0, 0, 0.05)))
+    b.add(cylinder(0.2, 0.06, 12), tag('#ffe08a'), m @ M((0, h * 0.74, 0.08), rot=(math.pi / 2, 0, 0)))
+    b.add(sphere(0.07, 6, 4), tag(ROPE), m @ M((w * 0.34, h * 0.46, 0.13)))
+
+
+def _boards(b, m, w, h, d, color, gap=0.62):
+    """木板牆：一個方塊加上前後左右突出的橫條，遠看有層次。"""
+    b.add(box(w, h, d, base=True), tag(color), m)
+    n = int(h / gap)
+    for k in range(1, n + 1):
+        b.add(box(w + 0.07, 0.07, d + 0.07), tag(color), m @ M((0, k * h / (n + 1), 0)))
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            b.add(box(0.2, h, 0.2, base=True), tag(WHITE), m @ M((sx * w / 2, 0, sz * d / 2)))
+
+
+def _stoop(b, w, d, h=0.45):
+    b.add(box(w, h, d, base=True), tag('#c9bda6'))
+    b.add(box(w + 0.16, 0.10, d + 0.16), tag('#e2d8c4'), M((0, h - 0.05, 0)))
+
+
+def cottage_a(name='cottage_a'):
+    """漁家：黃牆、深藍斜屋頂（山牆朝路），門前條紋雨棚、救生圈。"""
+    b = Builder(name)
+    _stoop(b, 5.6, 6.0)
+    m = M((0, 0.45, -0.5))
+    _boards(b, m, 4.8, 2.9, 4.4, '#ffcb4d')
+    _gable(b, m @ M((0, 2.9, 0)), 4.8, 1.95, 4.4, '#ffcb4d')
+    _roof(b, m @ M((0, 2.8, 0)), 5.9, 5.3, 2.3, NAVY)
+    F = m @ M((0, 0, 2.2))
+    _door(b, F @ M((-1.15, 0, 0.03)), ORANGE)
+    _window(b, F @ M((1.1, 1.5, 0.03)), shut='#3a93b8')
+    for k in range(7):                                                  # 條紋雨棚
+        b.add(box(0.7, 0.07, 1.5), tag(ORANGE if k % 2 == 0 else WHITE), F @ M((-2.1 + 0.7 * k, 2.62, 0.72), rot=(0.33, 0, 0)))
+    for sx in (-1, 1):
+        b.add(cylinder(0.08, 2.4, 7), tag(WHITE), F @ M((sx * 2.3, 0, 1.3)))
+        _window(b, m @ M((sx * 2.43, 1.5, -0.3), rot=(0, sx * math.pi / 2, 0)), shut='#3a93b8', box_=False)
+    BK.swim_ring(b, (0, 0, 0), 0.42, 0.14, (ORANGE, WHITE), 8, F @ M((0, 3.75, 0.08), rot=(math.pi / 2, 0, 0)))
+    b.add(box(0.6, 1.5, 0.6, base=True), tag('#c9785a'), m @ M((1.4, 3.7, -1.0)))
+    b.add(box(0.78, 0.18, 0.78), tag(WHITE), m @ M((1.4, 5.2, -1.0)))
+    return finish(b, cell=2.2, rays=16, strict=True)
+
+
+def cottage_b(name='cottage_b'):
+    """兩層樓的窄屋：珊瑚紅牆、藍綠屋頂（屋脊跟路平行），二樓陽台晾著衣服。"""
+    b, W = Builder(name), '#ff7d66'
+    _stoop(b, 4.8, 5.4)
+    m = M((0, 0.45, -0.4))
+    _boards(b, m, 4.1, 5.3, 3.9, W)
+    R = m @ M((0, 5.3, 0), rot=(0, math.pi / 2, 0))
+    _gable(b, R, 3.9, 1.5, 4.1, W)
+    _roof(b, R @ M((0, -0.1, 0)), 5.0, 5.0, 1.8, '#2e8f9c')
+    F = m @ M((0, 0, 1.95))
+    _door(b, F @ M((-1.0, 0, 0.03)), NAVY)
+    _window(b, F @ M((0.95, 1.45, 0.03)), shut=WHITE)
+    _door(b, F @ M((0.0, 2.95, 0.03)), '#2e8f9c', 1.0, 1.9)
+    for sx in (-1, 1):
+        _window(b, F @ M((sx * 1.42, 4.15, 0.03)), 0.6, 0.8, box_=False)
+    b.add(box(4.3, 0.16, 1.4), tag(WOOD), F @ M((0, 2.86, 0.7)))         # 陽台
+    for k in range(10):
+        b.add(box(0.09, 0.85, 0.09, base=True), tag(WHITE), F @ M((-2.05 + 4.1 * k / 9, 2.94, 1.32)))
+    b.add(box(4.3, 0.11, 0.14), tag(WHITE), F @ M((0, 3.82, 1.32)))
+    for sx in (-1, 1):
+        b.add(box(0.11, 0.11, 1.35), tag(WHITE), F @ M((sx * 2.08, 3.82, 0.68)))
+        b.add(cylinder(0.1, 2.85, 7), tag(WHITE), F @ M((sx * 1.95, 0, 1.25)))
+        b.add(cylinder(0.05, 1.5, 6), tag(LOG), F @ M((sx * 1.95, 3.85, 1.3)))
+    b.add(box(3.9, 0.04, 0.04), tag(DEEP), F @ M((0, 5.2, 1.3)))
+    for k, c in enumerate((SKY, WHITE, ROPE, ORANGE)):                  # 晾著的衣服
+        b.add(box(0.62, 0.7 + 0.12 * (k % 2), 0.05), tag(c), F @ M((-1.35 + 0.9 * k, 4.82 - 0.06 * (k % 2), 1.3), rot=(0.06, 0, 0.04 * (k - 1.5))))
+    return finish(b, cell=2.2, rays=16, strict=True)
+
+
+def cottage_c(name='cottage_c'):
+    """高腳船屋：架在木樁上，藍綠牆、橘紅屋頂，屋旁一片曬網的露台與木梯。"""
+    b, W = Builder(name), '#45b8bf'
+    for x in (-3.1, -0.9, 1.3, 3.1):
+        for z in (-2.0, 1.9):
+            b.add(cylinder(0.17, 1.35, 8), tag(LOG), M((x, 0, z)))
+            b.add(cylinder(0.2, 0.3, 8), tag(WHITE), M((x, 0.8, z)))
+    b.add(box(6.9, 0.2, 4.7), tag(WOOD), M((0, 1.35, 0)))
+    m = M((-1.0, 1.45, -0.3))
+    _boards(b, m, 4.3, 2.5, 3.5, W)
+    R = m @ M((0, 2.5, 0), rot=(0, math.pi / 2, 0))
+    _gable(b, R, 3.5, 1.5, 4.3, W)
+    _roof(b, R @ M((0, -0.1, 0)), 4.7, 5.1, 1.85, '#f2572b')
+    F = m @ M((0, 0, 1.75))
+    _door(b, F @ M((1.2, 0, 0.03)), '#fff3d6')
+    _window(b, F @ M((-0.8, 1.4, 0.03)), 1.3, 0.95, shut=NAVY)
+    for x in (1.6, 3.3):                                                # 露台：兩根桿子拉著網與浮球
+        b.add(cylinder(0.08, 2.0, 7), tag(LOG), M((x, 1.45, 2.05)))
+    for k in range(6):
+        b.add(box(0.035, 1.25, 0.035), tag('#3f7f86'), M((1.7 + 0.3 * k, 2.6, 2.05), rot=(0, 0, 0.5)))
+        b.add(box(0.035, 1.25, 0.035), tag('#3f7f86'), M((1.7 + 0.3 * k, 2.6, 2.05), rot=(0, 0, -0.5)))
+    b.add(box(1.75, 0.07, 0.07), tag(ROPE), M((2.45, 3.2, 2.05)))
+    for k in range(3):
+        float_ball(b, 1.85 + 0.6 * k, 3.05, 2.12, 0.17, (ORANGE, WHITE, ROPE)[k])
+    crate(b, 2.6, 1.45, -0.9, 1.0, 0.2)
+    for s in (-1, 1):                                                   # 木梯
+        b.add(box(0.12, 2.0, 0.14), tag(LOG), M((0.2 + s * 0.45, 0.72, 2.85), rot=(-0.75, 0, 0)))
+    for k in range(4):
+        b.add(box(0.95, 0.08, 0.3), tag(WOOD), M((0.2, 0.22 + 0.33 * k, 3.35 - 0.31 * k)))
+    b.verts = [(x, y + 0.45, z) for x, y, z in b.verts]                 # 整棟站在石台上
+    b.add(box(7.1, 0.45, 6.4, base=True), tag('#c9bda6'), M((0, 0, 0.55)))
+    b.add(box(7.26, 0.10, 6.56), tag('#e2d8c4'), M((0, 0.40, 0.55)))
+    return finish(b, cell=2.2, rays=16, strict=True)
+
+
+def cottage_d(name='cottage_d'):
+    """倒扣漁船當屋頂的小屋：白牆、深藍橘紅的船底朝天，圓門、圓窗。"""
+    b, n = Builder(name), 12
+    _stoop(b, 5.2, 6.6)
+    m = M((0, 0.45, -0.3))
+    _boards(b, m, 4.0, 2.2, 5.0, '#fff6e3')
+    half = lambda t: 2.75 * (1 - abs(2 * t - 1) ** 2.8) ** 0.55 + 0.05  # noqa: E731
+    keel = lambda t: 2.25 + 0.55 * abs(2 * t - 1) ** 2.4  # noqa: E731
+    prof = [(1.0, 0.0), (0.98, 0.20), (0.84, 0.55), (0.52, 0.86), (0.0, 1.0)]
+    L = 6.6
+    ring = lambda t: [(sx * half(t) * u, 2.0 + 0.25 * abs(2 * t - 1) ** 2 + keel(t) * v, -L / 2 + L * t) for sx, q in ((-1, prof), (1, prof[-2::-1])) for u, v in q]  # noqa: E731
+    cs = (WHITE, NAVY, NAVY, ORANGE, ORANGE, NAVY, NAVY, WHITE)
+    for i in range(n):
+        r0, r1 = ring(i / n), ring((i + 1) / n)
+        for k in range(8):
+            q = [r0[k], r1[k], r1[k + 1], r0[k + 1]]
+            b.quad(*[tuple(m @ Vector(p)) for p in q], tag(cs[k]), smooth=0 < k < 7)
+            b.quad(*[tuple(m @ Vector((p[0] * 0.94, p[1] - 0.05, p[2]))) for p in q[::-1]], tag(LOG))
+    for z in np.linspace(-2.9, 2.9, 8):                                 # 龍骨
+        b.add(box(0.2, 0.26, 0.9), tag(ROPE), m @ M((0, 2.06 + keel(0.5 + z / L) + 0.25 * (2 * z / L) ** 2, z)))
+    F = m @ M((0, 0, 2.5))
+    b.add(box(1.35, 1.45, 0.14, base=True), tag(ORANGE), F)
+    b.add(cylinder(0.67, 0.14, 16), tag(ORANGE), F @ M((0, 1.45, -0.07), rot=(math.pi / 2, 0, 0)))
+    b.add(cylinder(0.26, 0.08, 12), tag('#ffe08a'), F @ M((0, 1.45, 0.06), rot=(math.pi / 2, 0, 0)))
+    b.add(sphere(0.08, 6, 4), tag(ROPE), F @ M((0.45, 0.95, 0.12)))
+    for g in [F @ M((s * 1.42, 1.35, 0.04)) for s in (-1, 1)] + [m @ M((s * 2.05, 1.3, z), rot=(0, s * math.pi / 2, 0)) for s in (-1, 1) for z in (-1.2, 1.2)]:
+        b.add(torus(0.34, 0.09, 12, 5), tag(DEEP), g)
+        b.add(cylinder(0.32, 0.05, 12), tag('#8fd6f2'), g @ M((0, 0, -0.02), rot=(math.pi / 2, 0, 0)))
+    for s in (-1, 1):
+        b.add(cylinder(0.34, 0.5, 10, r2=0.28), tag('#c9785a'), F @ M((s * 1.35, 0, 0.45)))
+        b.add(sphere(0.42, 8, 6), tag('#6fae3c'), F @ M((s * 1.35, 0.7, 0.45)))
+    return finish(b, cell=2.2, rays=16, strict=True)
+
+
+def cottage_e(name='cottage_e'):
+    """瞭望屋：天藍色矮屋旁邊一座方塔，四面看得到海的窗、尖頂上一支小旗。"""
+    b, W = Builder(name), '#8fd0ee'
+    _stoop(b, 7.2, 5.2)
+    m = M((1.1, 0.45, -0.2))
+    _boards(b, m, 4.4, 2.6, 3.8, W)
+    R = m @ M((0, 2.6, 0), rot=(0, math.pi / 2, 0))
+    _gable(b, R, 3.8, 1.4, 4.4, W)
+    _roof(b, R @ M((0.0, -0.1, 0.15)), 4.9, 4.9, 1.7, '#e2603a')
+    F = m @ M((0, 0, 1.9))
+    _door(b, F @ M((-0.9, 0, 0.03)), NAVY)
+    _window(b, F @ M((0.95, 1.45, 0.03)), 1.1, 1.0, shut=ORANGE)
+    t = M((-2.2, 0.45, 0.1))                                            # 塔
+    _boards(b, t, 2.3, 5.2, 2.3, WHITE, 0.9)
+    for y in (0.9, 3.1):
+        b.add(box(2.36, 0.62, 2.36), tag(ORANGE), t @ M((0, y, 0)))
+    _window(b, t @ M((0, 2.0, 1.18)), 0.6, 0.8, box_=False)
+    b.add(box(3.1, 0.2, 3.1), tag(DEEP), t @ M((0, 5.25, 0)))
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            b.add(box(0.16, 1.45, 0.16, base=True), tag(WHITE), t @ M((sx * 1.05, 5.3, sz * 1.05)))
+            b.add(box(0.1, 0.6, 0.1, base=True), tag(WHITE), t @ M((sx * 1.45, 5.35, sz * 1.45)))
+        b.add(box(0.1, 0.1, 3.0), tag(WHITE), t @ M((sx * 1.45, 5.95, 0)))
+        b.add(box(3.0, 0.1, 0.1), tag(WHITE), t @ M((0, 5.95, sx * 1.45)))
+    b.add(box(1.7, 1.3, 1.7, base=True), tag('#ffe08a'), t @ M((0, 5.35, 0)))
+    b.add(cone(2.15, 1.7, 4), tag(NAVY), t @ M((0, 6.75, 0), rot=(0, math.pi / 4, 0)))
+    b.add(cylinder(0.05, 1.3, 6), tag(WHITE), t @ M((0, 8.3, 0)))
+    for z, f in ((0.01, (0, 1, 2)), (-0.01, (0, 2, 1))):
+        b.add(([(0.04, 9.55, z), (0.04, 8.85, z), (1.05, 9.2, z)], [f], False), tag(ORANGE), t)
+    return finish(b, cell=2.2, rays=16, strict=True)
+
+
+def fish(b, m, c):
+    """一條魚乾：頭朝上掛著。"""
+    b.add(sphere(1.0, 6, 5), tag(c), m @ M((0, -0.3, 0), scale=(0.15, 0.32, 0.07)))
+    for z, f in ((0.01, (0, 1, 2)), (-0.01, (0, 2, 1))):
+        b.add(([(0, -0.52, z), (-0.17, -0.82, z), (0.17, -0.82, z)], [f], False), tag(c), m)
+
+
+def fishrack(name='fishrack_a'):
+    """曬魚架：木台上兩個 A 字架、三根橫桿，掛滿一排排的魚乾。"""
+    b = Builder(name)
+    b.add(box(5.2, 0.16, 2.3), tag(WOOD), M((0, 0.42, 0)))
+    for x in (-2.2, 0, 2.2):
+        for z in (-0.9, 0.9):
+            b.add(box(0.2, 0.4, 0.2, base=True), tag(LOG), M((x, 0, z)))
+    for x in (-2.3, 2.3):
+        for s in (-1, 1):
+            b.add(box(0.15, 3.0, 0.15, base=True), tag(LOG), M((x, 0.45, s * 0.92), rot=(-s * 0.29, 0, 0)))
+        b.add(box(0.12, 0.12, 1.1), tag(LOG), M((x, 1.95, 0)))
+        b.add(sphere(0.16, 8, 6), tag(ORANGE), M((x, 3.36, 0)))
+    C = ('#ff9a62', '#dfe8ee', '#7cc6ea', '#f7c25c')
+    for j, (y, z) in enumerate(((3.2, 0.0), (1.98, 0.5), (1.98, -0.5))):
+        b.add(cylinder(0.055, 5.1, 6), tag(ROPE), M((-2.55, y, z), rot=(0, 0, -math.pi / 2)))
+        for k in range(8):
+            fish(b, M((-1.93 + 0.55 * k, y, z), rot=(0, 0.35 * ((k + j) % 3 - 1), 0), scale=(1.25, 1.25, 1.25)), C[(k + j) % 4])
+    float_ball(b, 2.2, 0.78, 0.9, 0.27)
+    return finish(b, reach=0.7, rays=10, cell=2.6)
+
+
+def trawler(name, hull, cabin, roof):
+    """停在海灣裡的小漁船：船身、駕駛艙、桅杆與一串小旗。船底以下 0.5 公尺在水裡。"""
+    sp, b = Soup(name), Builder('b')
+    global NAVY, ORANGE
+    old = NAVY, ORANGE
+    NAVY, ORANGE = hull
+    try:
+        _hull(b, M(scale=(1.75, 1.5, 1.75)))
+    finally:
+        NAVY, ORANGE = old
+    b.add(box(2.7, 0.14, 6.2), tag(WOOD), M((0, 1.95, -0.1)))
+    b.add(box(1.9, 1.9, 2.1, base=True), tag(cabin), M((0, 2.0, -0.9)))
+    b.add(box(1.96, 0.62, 1.7), tag('#8fd6f2'), M((0, 3.2, -0.9)))
+    b.add(box(1.5, 0.62, 2.16), tag('#8fd6f2'), M((0, 3.2, -0.9)))
+    b.add(box(2.4, 0.2, 2.7), tag(roof), M((0, 4.0, -0.9)))
+    b.add(cylinder(0.24, 0.8, 9), tag(DEEP), M((0.5, 4.05, -1.4)))
+    b.add(cylinder(0.25, 0.22, 9), tag(roof), M((0.5, 4.45, -1.4)))
+    b.add(cylinder(0.09, 4.6, 7), tag(LOG), M((0, 2.0, 1.2)))
+    b.add(cylinder(0.06, 3.0, 6), tag(LOG), M((0, 3.0, 1.2), rot=(0.85, 0, 0)))
+    pts = [(0, 2.9, 4.4), (0, 6.5, 1.2), (0, 2.9, -4.4)]
+    for p, q in zip(pts, pts[1:]):
+        for k in range(6):
+            c = tag((ORANGE, WHITE, SKY, ROPE)[k % 4])
+            a0, a1 = (tuple(u + (v - u) * t for u, v in zip(p, q)) for t in (k / 6 + 0.01, (k + 1) / 6 - 0.01))
+            t = tuple((u + v) / 2 - (0.75 if i == 1 else 0) for i, (u, v) in enumerate(zip(a0, a1)))
+            b.add(([a0, t, a1], [(0, 1, 2), (0, 2, 1)], False), c)
+    for s in (-1, 1):
+        for z in (-1.2, 0.8):
+            float_ball(b, s * 1.92, 1.75, z, 0.32)
+    crate(b, 0.3, 2.0, 2.2, 0.7, 0.3)
+    finish(b, sp, cell=2.0, rays=12, ground=False)
+    return sp.build()
+
+
+def flags_over(name='arch_flags_a', W=20.0):
+    """跨過村子窄巷的串旗：兩根立在護牆外的木桿，中間兩條垂下來的繩子掛滿三角旗。擺的時候照路寬拉寬。"""
+    b = Builder(name)
+    for s in (-1, 1):
+        x = s * W / 2
+        b.add(cylinder(0.17, 8.2, 8, r2=0.12), tag(WHITE), M((x, 0, 0)))
+        for y in (1.9, 4.0, 6.1):
+            b.add(cylinder(0.185, 0.55, 8), tag(ORANGE), M((x, y, 0)))
+        b.add(sphere(0.26, 8, 6), tag(ROPE), M((x, 8.3, 0)))
+        b.add(cylinder(0.42, 0.9, 9, r2=0.3), tag('#c9bda6'), M((x, 0, 0)))
+    n = 20
+    for j, (top, sag, z) in enumerate(((7.9, 1.25, 0.0),)):
+        f = lambda x: top - sag * (1 - (2 * x / W) ** 2)  # noqa: E731,B023
+        for i in range(n):
+            x0, x1 = -W / 2 + W * i / n, -W / 2 + W * (i + 1) / n
+            y0, y1 = f(x0), f(x1)
+            b.add(box(math.hypot(x1 - x0, y1 - y0), 0.05, 0.05), tag(DEEP), M(((x0 + x1) / 2, (y0 + y1) / 2, z), rot=(0, 0, math.atan2(y1 - y0, x1 - x0))))
+            c, w = tag((ORANGE, WHITE, SKY, ROPE, NAVY)[i % 5]), 0.10 * (1 if i % 2 else -1)
+            p = [(x0 + 0.08, y0, z), ((x0 + x1) / 2, (y0 + y1) / 2 - 1.05, z + w), (x1 - 0.08, y1, z)]
+            b.add((p, [(0, 1, 2)], False), c)
+            b.add(([(q[0], q[1], q[2] - 0.02) for q in p[::-1]], [(0, 1, 2)], False), c)
+    return finish(b, reach=0.4, rays=8, floor=0.6)
+
+
+def shade_low(name, cols, towel):
+    """插得很低的陽傘與沙灘巾：總高不到 0.9 公尺（車開得到的沙灘上用，沒有碰撞）。"""
+    sp, b = Soup(name), Builder('t')
+    BK.canopy(sp, (-0.5, 0.80, -0.1), 1.3, 0.36, cols, 10, tilt=0.05)
+    b.add(cylinder(0.05, 0.8, 6), tag(WHITE), M((-0.5, 0, -0.1)))
+    b.add(sphere(0.07, 6, 4), tag(ROPE), M((-0.5, 0.80, -0.1)))
+    b.add(box(0.95, 0.05, 2.1, base=True), tag(WHITE), M((1.35, 0, 0.1), rot=(0, 0.15, 0)))
+    for k in range(4):
+        b.add(box(0.95, 0.06, 0.26, base=True), tag(towel), M((1.35, 0.002, 0.1), rot=(0, 0.15, 0)) @ M((0, 0, -0.78 + 0.52 * k)))
+    b.add(cylinder(0.17, 0.3, 9, r2=0.22), tag(towel), M((0.75, 0, 1.15)))
+    finish(b, sp, reach=0.5, rays=10)
+    return sp.build()

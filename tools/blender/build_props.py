@@ -1844,6 +1844,17 @@ def theme_coast():
     add('scope_low_a', T, 'track', W, '矮望遠鏡（沒有碰撞，0.9 公尺以下）', CK.scope_low())
     add('lighthouse_a_skin', 'landmark', 'landmark', D(per_track=1), '海角的燈塔（藍橘寬帶、守塔人小屋、船錨風向標；擺放與碰撞照 beach 的 lighthouse_a）', CK.lighthouse(), limit=12000)
     add('palm_far_a', 'tree', 'far', D(per_ha=20), '遠處用的椰子樹（省面）', CK.far_palm())
+    for c, desc in zip('abcde', ('漁家（黃牆、深藍斜屋頂、條紋雨棚）', '兩層樓窄屋（陽台晾衣服）', '高腳船屋（露台、木梯）', '倒扣漁船當屋頂的小屋', '瞭望屋（方塔、小旗）')):
+        add(f'cottage_{c}', T, 'track', W, desc, getattr(CK, f'cottage_{c}')(), limit=9000)
+    add('fishrack_a', T, 'track', W, '曬魚架', CK.fishrack())
+    add('boat_fish_a', T, 'track', W, '停在海灣裡的漁船（藍白）', CK.trawler('boat_fish_a', (CK.NAVY, CK.ORANGE), CK.WHITE, CK.ORANGE))
+    add('boat_fish_b', T, 'track', W, '停在海灣裡的漁船（藍綠黃）', CK.trawler('boat_fish_b', ('#2e8f9c', '#ffcb4d'), '#ff7d66', CK.WHITE))
+    add('arch_flags_a', T, 'track', W, '跨過村子窄巷的串旗（沒有碰撞）', CK.flags_over())
+    add('shade_low_a', T, 'track', W, '矮陽傘與沙灘巾（橘白，沒有碰撞，0.9 公尺以下）', CK.shade_low('shade_low_a', (CK.ORANGE, CK.WHITE), CK.SKY))
+    add('shade_low_b', T, 'track', W, '矮陽傘與沙灘巾（藍白黃，沒有碰撞，0.9 公尺以下）', CK.shade_low('shade_low_b', (CK.NAVY, CK.WHITE, CK.ROPE, CK.WHITE), CK.ORANGE))
+    with CK.harbor():
+        for i, c in enumerate('abcd'):
+            add(f'nobori_rail_{c}', T, 'track', W, '夾在棧橋欄杆上的直式旗', BK.rail_flag(i, f'nobori_rail_{c}'), center='base')
 
 
 def theme_sakura():
