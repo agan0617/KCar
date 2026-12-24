@@ -678,7 +678,8 @@ test('spec_version_3_2_2', () => {
 
 // AC3：13.11 的 mountainFog 名單就是程式裡真的設了的賽道（天空與霧用 layout 的 look，沒寫就用 theme）；
 // 斷崖海岸只有 Blender 物件共用椰林海灘的主題，天空與霧是自己的 coast 設定。
-// 規格 3.2.6 起名單有斷崖海岸，遊戲 3.3.0 才實作：在那之前 js/themes.js 的 coast 設了沒設都可以，3.3.0 起一定要設
+// 規格 3.2.6 起名單有斷崖海岸，遊戲 3.3.0 才實作：在那之前 js/themes.js 的 coast 設了沒設都可以，3.3.0 起一定要設；
+// 規格 3.2.7 加的楓紅峽谷同一個做法，遊戲 3.4.0 起一定要設
 test('spec_mountain_fog_track_list', () => {
   const m = /<li><strong>天空與霧、遠景<\/strong>([\s\S]*?)<\/li>/.exec(section('13.11'));
   assert.ok(m, '13.11 沒有「天空與霧、遠景」');
@@ -688,7 +689,8 @@ test('spec_mountain_fog_track_list', () => {
   const lookOf = (id) => { const d = readTrackData(root, id); return THEMES[d.look] ? d.look : d.theme; };
   const names = TRACKS.filter((t) => THEMES[lookOf(t.id)].mountainFog !== undefined).map((t) => t.name);
   for (const n of ['櫻花古都', '雪國山道', '椰林海灘']) assert.ok(names.includes(n), `js/themes.js 的${n}沒設 mountainFog`);
-  const pending = cmpVer(VERSION, '3.3.0') < 0 ? ['斷崖海岸'] : [];
+  const since = { 斷崖海岸: '3.3.0', 楓紅峽谷: '3.4.0' };
+  const pending = Object.keys(since).filter((n) => cmpVer(VERSION, since[n]) < 0);
   const settled = (a) => a.filter((n) => !pending.includes(n)).sort();
   assert.deepEqual(settled(list[1].split('、')), settled(names), '13.11 的名單跟 js/themes.js 設了 mountainFog 的賽道不同');
   assert.equal(readTrackData(root, 'coast').theme, 'beach', '斷崖海岸的物件主題不是椰林海灘的 beach');
@@ -1283,4 +1285,50 @@ test('version_3_3_2_matches_spec', () => {
   const s124 = text(section('12.4'));
   assert.ok(s124.includes(`（目前 ${VERSION}）`), `12.4 寫的目前版本號不是 ${VERSION}`);
   assert.ok(s124.includes(`「v${VERSION}」`), `12.4 寫的首頁版本號不是 v${VERSION}`);
+});
+
+// ============================================================ 規格 3.2.7（US-044）：楓紅峽谷換新場景
+
+// AC1：6.9 的第一段、路線、路肩、加速帶、地標
+test('spec_canyon_new_scene', () => {
+  const s = section('6.9');
+  const cell = (name) => {
+    const m = new RegExp(`<tr><th>${name}</th><td>(.*?)</td></tr>`).exec(s);
+    assert.ok(m, `6.9 沒有「${name}」那一列`);
+    return text(m[1]);
+  };
+  has(text(/<p>(.*?)<\/p>/.exec(s)[1]), ['從吊橋上跨過剛剛的溪邊路（高差約 58 公尺），再迎著瀑布下坡、穿過岩洞、飛越溪流'], '6.9 的第一段');
+  const route = cell('路線');
+  has(route, [
+    '140° 右長甩（平的，約 61 公尺高）→ 60 公尺引道 → 山脊上的窄路（半寬 6、兩側低護欄）→ S 彎，彎的後段接上吊橋 → 吊橋跨峽谷（懸空的橋面約 94 公尺，橋下是溪邊路）→ 緩盲坡直線（半寬 5.5，窄路段，前段在吊橋上）→ 瀑布旁 130° 下坡左彎',
+  ], '6.9 的路線');
+  assert.doesNotMatch(text(s), /180 ?公尺/, '6.9 還寫橋長 180 公尺');
+  assert.equal(cell('路肩'), '預設兩側護牆；溪邊開放河灘；三連髮夾左側、崖頂長甩外側、山脊窄路與瀑布彎外側是低護欄；長甩內側、瀑布彎內側與落地坡開放');
+  assert.equal(cell('加速帶'), '4 個：第一個髮夾彎心內側、崖頂長甩出口內側、吊橋前段（S 彎出口，在橋面上）、跳台助跑道');
+  assert.equal(cell('地標'), '抱橡果的大松鼠（起跑正前方的山坡上）、三連髮夾斷崖、吊橋（橋塔與吊索）、下坡彎正前方的瀑布、岩洞、楓林');
+});
+
+// AC2：13.11 設了 mountainFog 的名單有楓紅峽谷（名單跟 js/themes.js 的比對在 spec_mountain_fog_track_list）
+test('spec_canyon_in_mountain_fog_list', () => {
+  const list = /設了 mountainFog 的賽道（目前是([^）]+)）/.exec(text(section('13.11')));
+  assert.ok(list, '13.11 沒列出設了 mountainFog 的賽道');
+  assert.ok(list[1].split('、').includes('楓紅峽谷'), `13.11 的名單沒有楓紅峽谷：${list[1]}`);
+});
+
+// AC3：版本歷史有 3.2.7 一列（2026-12-24、遊戲版本 3.4.0），狀態跟著 js/version.js；頂部、頁尾、最上面一列一致
+test('spec_version_3_2_7', () => {
+  const top = meta('規格版本');
+  assert.ok(cmpVer(top, '3.2.7') >= 0, `頂部規格版本 ${top} 比 3.2.7 舊`);
+  const rows = historyRows();
+  assert.deepEqual(footer(), { spec: top, date: meta('最後更新') }, '頁尾跟頂部不一致');
+  assert.equal(rows[0].spec, top, '版本歷史最上面一列跟頂部不同');
+  const at = rows.findIndex((r) => r.spec === '3.2.7');
+  assert.ok(at >= 0, '版本歷史沒有 3.2.7 那一列');
+  assert.deepEqual(rows[at], { spec: '3.2.7', date: '2026-12-24', game: '3.4.0' });
+  for (const r of rows.slice(at + 1)) assert.ok(cmpVer('3.2.7', r.spec) > 0, `3.2.7 不比 ${r.spec} 新`);
+  const row = historyRowOf('3.2.7');
+  const status = /<span class="tag[^"]*">([^<]+)<\/span>/.exec(row)?.[1];
+  assert.equal(status, cmpVer(VERSION, '3.4.0') < 0 ? '待實作' : '已實作', '3.2.7 的狀態跟 js/version.js 對不上');
+  assert.match(row, /<\/td><td>6\.9、13\.11<\/td><td>/, '3.2.7 那一列的章節不對');
+  has(text(row), ['楓紅峽谷換新場景', 'Ken 2026-12-24 同意', '抱橡果的大松鼠', '瀑布', '路線、碰撞與圈速不變'], '3.2.7 那一列');
 });
