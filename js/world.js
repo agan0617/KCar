@@ -140,6 +140,51 @@ function boostTexture() {
   });
 }
 
+// 加速帶的發光箭頭往前流：模型裡每 1.9 公尺一個箭頭（build_props.py 的 boost_arrow，+Z 是前進方向），整排一起往前移，
+// 移滿一格就跟原樣一樣，所以循環接得起來；超出底板的部分切掉。同一條賽道的加速帶共用一份幾何，只要改一次。
+const ARROW_PITCH = 1.9, ARROW_COUNT = 3, ARROW_END = 2.95; // 底板前後各 3 公尺，留 5 公分的邊
+const ARROW_RATE = 3.2; // 每秒流過幾個箭頭，跟底下路面塗裝一樣（1.6 個循環 × 一個循環 2 個箭頭）
+
+/** 多邊形（[x, y, z, …]）只留 z 在 lim 內側的部分；dir＝1 切前端、-1 切後端 */
+function clipZ(poly, lim, dir) {
+  const out = [];
+  for (let i = 0; i < poly.length; i += 3) {
+    const j = (i + 3) % poly.length;
+    const a = (lim - poly[i + 2]) * dir, b = (lim - poly[j + 2]) * dir; // 正的＝在內側
+    if (a >= 0) out.push(poly[i], poly[i + 1], poly[i + 2]);
+    if ((a > 0 && b < 0) || (a < 0 && b > 0)) for (let k = 0; k < 3; k++) out.push(k === 2 ? lim : poly[i + k] + (poly[j + k] - poly[i + k]) * a / (a - b));
+  }
+  return out;
+}
+
+/** 把箭頭的幾何換成可以流動的，回傳 (t 秒) => 更新 */
+function flowArrows(geo) {
+  const src = geo.toNonIndexed().attributes.position.array.slice();
+  const pos = new THREE.BufferAttribute(new Float32Array(src.length * 6), 3).setUsage(THREE.DynamicDrawUsage); // 兩排，每個三角形切完最多變三個
+  const nor = new Float32Array(pos.array.length);
+  for (let i = 1; i < nor.length; i += 3) nor[i] = 1;
+  geo.setIndex(null);
+  geo.setAttribute('position', pos);
+  geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+  geo.boundingBox = null;
+  geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), Math.hypot(1.5, ARROW_END)); // 流到哪裡都在這個範圍，不用每幀重算
+  return (t) => {
+    const go = ((t * ARROW_RATE) % 1) * ARROW_PITCH;
+    let n = 0;
+    for (const dz of [go, go - ARROW_PITCH * ARROW_COUNT]) { // 後面接一排，前面的流出去時補上
+      for (let i = 0; i < src.length; i += 9) {
+        let poly = Array.from(src.subarray(i, i + 9), (v, k) => (k % 3 === 2 ? v + dz : v));
+        poly = clipZ(clipZ(poly, ARROW_END, 1), -ARROW_END, -1);
+        for (let k = 3; k + 5 < poly.length; k += 3) {
+          for (const o of [0, k, k + 3]) { pos.setXYZ(n++, poly[o], poly[o + 1], poly[o + 2]); }
+        }
+      }
+    }
+    geo.setDrawRange(0, n);
+    pos.needsUpdate = true;
+  };
+}
+
 // 捷徑土路：深淺斑點的泥土
 function dirtTexture() {
   return canvasTex(256, 256, (g, w, h) => {
@@ -447,7 +492,7 @@ export async function createWorld(renderer, onProgress = () => {}) {
 
   // ---------------------------------------------------------- 賽道
   let trackObj = null;
-  const anim = { spinZ: [], spinY: [], bob: [], clouds: null, lava: [] };
+  const anim = { spinZ: [], spinY: [], bob: [], clouds: null, lava: [], arrows: new Map() };
   let theme = THEMES.hills;
 
   function applyTheme(th, skyMap) {
@@ -500,7 +545,7 @@ export async function createWorld(renderer, onProgress = () => {}) {
     for (const m of cache.values()) m.dispose();
     cache = new Map();
     applyTheme(th, skyMap);
-    anim.spinZ = []; anim.spinY = []; anim.bob = []; anim.clouds = null; anim.lava = [];
+    anim.spinZ = []; anim.spinY = []; anim.bob = []; anim.clouds = null; anim.lava = []; anim.arrows.clear();
     g.scene.updateMatrixWorld(true);
     g.scene.traverse((o) => {
       if (o.isMesh) {
@@ -520,6 +565,7 @@ export async function createWorld(renderer, onProgress = () => {}) {
           o.geometry.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
         }
         if (nm === 'Lava') anim.lava.push(o.material);
+        if (/TrackBoostGlow$/.test(nm) && !anim.arrows.has(o.geometry)) anim.arrows.set(o.geometry, flowArrows(o.geometry));
         // 有天空圖時，模型裡的白雲（Cloud）拿掉：天空圖本身就有雲，兩種疊在一起很假（火山的灰雲 AshCloud 留著）
         if (nm === 'Cloud' && skyMap) o.visible = false;
       }
@@ -538,7 +584,8 @@ export async function createWorld(renderer, onProgress = () => {}) {
     for (const o of anim.spinY) o.rotation.y += dt * 0.05;
     for (const b of anim.bob) b.o.position.y = b.y + Math.sin(t * 0.5 + b.ph) * 2.5;
     if (anim.clouds) anim.clouds.rotation.y += dt * 0.004;
-    if (tex.boost) tex.boost.offset.y = -((t * 1.6) % 1); // 加速帶箭頭往前流
+    if (tex.boost) tex.boost.offset.y = -((t * 1.6) % 1); // 加速帶的路面塗裝往前流
+    for (const flow of anim.arrows.values()) flow(t); // 板子上的發光箭頭往前流
     // 熔岩：顏色超過 1，泛光才吃得到（高畫質會發光暈）
     for (const m of anim.lava) m.color.setHSL(0.04 + Math.sin(t * 1.3) * 0.015, 1, 0.5 + Math.sin(t * 2.1) * 0.06).multiplyScalar(1.6);
     // 陰影相機跟著車走，往行進方向挪一些（貼齊格點避免陰影閃爍）
