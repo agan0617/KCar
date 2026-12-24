@@ -2,7 +2,7 @@
  "theme": "beach",
  "glb": "beach.glb",
  "generator": "tools/blender/build_props.py",
- "generated": "2026-12-23",
+ "generated": "2026-12-24",
  "legend": {
   "size": "[寬(x), 深(z), 高(y)]，公尺；原點在底部中心，正面朝 +Z",
   "category": "tree 樹／rock 岩石／building 建築／landmark 地標／deco 點綴／trackside 賽道設施",
@@ -690,6 +690,89 @@
    "materials": [
     "P_JpPaint",
     "P_JpSigns"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "arch_a",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_track": 2
+   },
+   "desc": "跨路拱門（燈塔條紋柱、海浪橫樑、海風衝浪招牌）",
+   "size": [
+    21.98,
+    3.7,
+    12.03
+   ],
+   "tris": 6397,
+   "like": "arch_a",
+   "materials": [
+    "P_JpPaint",
+    "P_JpSigns"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "float_a",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_100m": 2
+   },
+   "desc": "海上的大型充氣玩具（只當佈置，沒有碰撞）",
+   "size": [
+    3.8,
+    4.57,
+    3.06
+   ],
+   "tris": 1248,
+   "materials": [
+    "P_JpPaint"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "float_b",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_100m": 2
+   },
+   "desc": "海上的大型充氣玩具（只當佈置，沒有碰撞）",
+   "size": [
+    3.9,
+    3.9,
+    0.98
+   ],
+   "tris": 648,
+   "materials": [
+    "P_JpPaint"
    ],
    "emissive": [],
    "source": [

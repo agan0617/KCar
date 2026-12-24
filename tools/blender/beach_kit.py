@@ -474,6 +474,75 @@ def start_gate(name='gate_start_a', inner=8.0, outer=10.08, h=11.1):
     return sp.build()
 
 
+def arch(name='arch_a', inner=8.0, outer=10.08, soffit=8.61):
+    """跨路拱門：橘白條紋燈塔柱、藍綠拱形橫樑（海浪、海星、扶桑花、招牌）。開口（inner、soffit）與柱子位置照 common 的 arch_a，碰撞才不會變。
+    擺到路上時左右拉寬約 1.9 倍、上下 1.3 倍，圓的東西先壓窄（Q）才不會變扁。"""
+    sp, b, Q = Soup(name), Builder('a'), 0.68
+    b2 = Builder('deco')  # 貼在橫樑上的花與海星另外烘：一起烘的話，花後面的牆片會被當成埋住的面刪掉，破一個洞
+    cx, rx, D = (inner + outer) / 2, (outer - inner) / 2, 0.95
+    top = lambda x: 10.15 + 1.75 * math.cos(math.pi / 2 * min(1, abs(x) / outer)) ** 1.3  # noqa: E731
+    wave = lambda x: soffit + 0.52 + 0.15 * math.sin(x * math.pi / 1.26)  # noqa: E731
+    for sx in (-1, 1):
+        for k in range(6):                                      # 條紋柱
+            b.add(cylinder(1.0, 1.45, 16), tag(CORAL if k % 2 == 0 else WHITE), M((sx * cx, k * 1.43, 0), scale=(rx * (0.93 if k % 2 else 0.96), 1, 1.12 if k % 2 else 1.16)))
+        for y, h, c in ((0, 0.55, TEAL), (soffit - 0.62, 0.62, NAVY)):
+            b.add(cylinder(1.0, h, 16), tag(c), M((sx * cx, y, 0), scale=(rx, 1, 1.25)))
+        b.add(cylinder(1.0, 0.4, 14, r2=0.62), tag(SAND), M((sx * (cx + 0.5), 0, 0), scale=(1.45, 1, 1.9)))  # 底部貼齊 0：物件以最低點對地，低了整座門會被墊高
+        b.add(sphere(0.72, 14, 9), tag(SUN), M((sx * cx, 10.72, 0), scale=(Q, 1, 1)))
+        b.add(cylinder(0.8, 0.22, 14), tag(NAVY), M((sx * cx, 10.05, 0), scale=(Q, 1, 1)))
+    n = 64
+    xs = [-outer + 2 * outer * i / n for i in range(n + 1)]
+    for x0, x1 in zip(xs, xs[1:]):
+        t0, t1, w0, w1 = top(x0), top(x1), wave(x0), wave(x1)
+        for f in (1, -1):
+            def q(ya, yb, yc, yd, z, c):
+                p = [(x0, ya, z * f), (x1, yb, z * f), (x1, yc, z * f), (x0, yd, z * f)]
+                b.quad(*(p if f > 0 else p[::-1]), tag(c))
+            q(w0, w1, t1, t0, D, TEAL)
+            q(soffit, soffit, w1, w0, D + 0.12, NAVY)
+            q(w0, w1, w1 + 0.16, w0 + 0.16, D + 0.06, '#7fe0e0')
+        b.quad((x0, soffit, -D - 0.12), (x1, soffit, -D - 0.12), (x1, soffit, D + 0.12), (x0, soffit, D + 0.12), tag(NAVY))
+        b.add(box(math.hypot(x1 - x0, t1 - t0) + 0.04, 0.26, 2 * D + 0.36), tag(SUN), M(((x0 + x1) / 2, (t0 + t1) / 2, 0), rot=(0, 0, math.atan2(t1 - t0, x1 - x0))))
+    for sx in (-1, 1):                                          # 橫樑兩頭的側面
+        x, p = sx * outer, None
+        p = [(x, soffit, sx * D), (x, soffit, -sx * D), (x, top(x), -sx * D), (x, top(x), sx * D)]
+        b.quad(*p, tag(TEAL))
+    for f in (1, -1):
+        m = M(rot=(0, 0 if f > 0 else math.pi, 0))
+        b.add(box(4.9, 2.1, 0.3), tag(NAVY), m @ M((0, 10.45, D + 0.12)))
+        board(b, 'board3', (0, 10.45, D + 0.29), 4.6, 1.85, m)
+        for sx in (-1, 1):
+            for k in range(5):                                  # 海星
+                a = 2 * math.pi * k / 5
+                b2.add(sphere(1.0, 8, 5), tag(SUN), m @ M((sx * 3.75, 10.1, D + 0.05), scale=(Q, 1, 1)) @ M((0.42 * math.sin(a), 0.42 * math.cos(a), 0), rot=(0, 0, -a), scale=(0.2, 0.5, 0.14)))
+            for k in range(5):                                  # 扶桑花
+                a = 2 * math.pi * k / 5
+                b2.add(sphere(1.0, 9, 5), tag(PINK), m @ M((sx * 6.3, 10.0, D + 0.08), scale=(Q, 1, 1)) @ M((0.38 * math.sin(a), 0.38 * math.cos(a), 0), scale=(0.33, 0.33, 0.14)))
+            b2.add(sphere(0.2, 8, 6), tag(SUN), m @ M((sx * 6.3, 10.0, D + 0.18), scale=(Q, 1, 1)))
+    finish(b, sp, cell=2.4, rays=16)
+    finish(b2, sp, reach=0.5, rays=10, ground=False)
+    return sp.build()
+
+
+def floats():
+    """浮在海面上的大型充氣玩具：靠海的路段路邊沒有沙灘可以擺東西，放這些。底部就是吃水線下 0.25 公尺。"""
+    S = {}
+    b = Builder('float_a')                                      # 黃色小鴨
+    b.add(torus(1.35, 0.55, 8, 22), tag(SUN), M((0, 0.55, 0), rot=(math.pi / 2, 0, 0)))
+    b.add(sphere(0.62, 12, 8), tag(SUN), M((0, 1.25, 1.2), scale=(0.8, 1.35, 0.8)))
+    b.add(sphere(0.72, 14, 10), tag(SUN), M((0, 2.35, 1.3)))
+    b.add(sphere(1.0, 10, 6), tag(CORAL), M((0, 2.2, 2.05), scale=(0.36, 0.13, 0.36)))
+    b.add(cone(0.42, 0.9, 9), tag(SUN), M((0, 0.8, -1.6), rot=(-0.7, 0, 0)))
+    for sx in (-1, 1):
+        b.add(sphere(0.12, 8, 6), tag('#241a18'), M((sx * 0.34, 2.55, 1.88)))
+        b.add(sphere(1.0, 10, 6), tag('#ffdd6b'), M((sx * 1.62, 0.95, -0.1), rot=(0.25, 0, 0), scale=(0.22, 0.42, 0.75)))
+    S['float_a'] = finish(b, reach=0.8, rays=12, ground=False)
+    b = Builder('float_b')                                      # 大游泳圈
+    swim_ring(b, (0, 0.5, 0), 1.45, 0.5, (CORAL, WHITE), 12)
+    S['float_b'] = finish(b, reach=0.8, rays=12, ground=False)
+    return S
+
+
 # ================================================================ 地標：戴墨鏡的大章魚
 
 def octopus(name='octopus_a'):

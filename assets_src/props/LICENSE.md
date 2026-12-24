@@ -65,6 +65,9 @@ Kenney、Quaternius 的素材都是 **CC0 1.0**（公眾領域），可商用、
 | `tent_a` | Kenney survival-kit | `kenney/survival-kit/Models/GLB format/tent-canvas.glb` | CC0 1.0 | https://kenney.nl/assets/survival-kit |
 | `barrel_a` | Quaternius pirate-kit | `quaternius/pirate-kit/glTF/Prop_Barrel.gltf` | CC0 1.0 | https://quaternius.com/packs/piratekit.html |
 | `gate_start_a` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `arch_a` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `float_a` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `float_b` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
 | `octopus_a` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
 | `shack_a` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
 | `shack_b` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
