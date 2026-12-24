@@ -7,7 +7,7 @@
 // 本文只寫現況，所以〈版本歷史〉那一節（記的是過去改了什麼）不列入本文的字句檢查。
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { TRACKS, aiLevel } from '../js/tracks.js';
@@ -677,7 +677,8 @@ test('spec_version_3_2_2', () => {
 });
 
 // AC3：13.11 的 mountainFog 名單就是程式裡真的設了的賽道（天空與霧用 layout 的 look，沒寫就用 theme）；
-// 斷崖海岸只有 Blender 物件共用椰林海灘的主題，天空與霧是自己的 coast 設定
+// 斷崖海岸只有 Blender 物件共用椰林海灘的主題，天空與霧是自己的 coast 設定。
+// 規格 3.2.6 起名單有斷崖海岸，遊戲 3.3.0 才實作：在那之前 js/themes.js 的 coast 設了沒設都可以，3.3.0 起一定要設
 test('spec_mountain_fog_track_list', () => {
   const m = /<li><strong>天空與霧、遠景<\/strong>([\s\S]*?)<\/li>/.exec(section('13.11'));
   assert.ok(m, '13.11 沒有「天空與霧、遠景」');
@@ -687,12 +688,13 @@ test('spec_mountain_fog_track_list', () => {
   const lookOf = (id) => { const d = readTrackData(root, id); return THEMES[d.look] ? d.look : d.theme; };
   const names = TRACKS.filter((t) => THEMES[lookOf(t.id)].mountainFog !== undefined).map((t) => t.name);
   for (const n of ['櫻花古都', '雪國山道', '椰林海灘']) assert.ok(names.includes(n), `js/themes.js 的${n}沒設 mountainFog`);
-  assert.deepEqual(list[1].split('、').sort(), names.sort(), '13.11 的名單跟 js/themes.js 設了 mountainFog 的賽道不同');
+  const pending = cmpVer(VERSION, '3.3.0') < 0 ? ['斷崖海岸'] : [];
+  const settled = (a) => a.filter((n) => !pending.includes(n)).sort();
+  assert.deepEqual(settled(list[1].split('、')), settled(names), '13.11 的名單跟 js/themes.js 設了 mountainFog 的賽道不同');
   assert.equal(readTrackData(root, 'coast').theme, 'beach', '斷崖海岸的物件主題不是椰林海灘的 beach');
   assert.equal(lookOf('coast'), 'coast', '斷崖海岸的天空與霧不是自己的 coast 設定');
-  const coast = s.slice(s.indexOf('斷崖海岸'));
-  for (const w of ['斷崖海岸的 Blender 物件', '共用椰林海灘的主題', '場景重做時兩條一起量', '自己的 coast 設定', '沒設 mountainFog']) {
-    assert.ok(coast.includes(w), `13.11 的斷崖海岸沒寫「${w}」`);
+  for (const w of ['斷崖海岸的 Blender 物件', '共用椰林海灘的主題', '自己的 coast 設定']) {
+    assert.ok(s.includes(w), `13.11 的斷崖海岸沒寫「${w}」`);
   }
 });
 
@@ -1149,4 +1151,91 @@ test('version_3_2_5_matches_spec', () => {
   const s124 = text(section('12.4'));
   assert.ok(s124.includes(`（目前 ${VERSION}）`), `12.4 寫的目前版本號不是 ${VERSION}`);
   assert.ok(s124.includes(`「v${VERSION}」`), `12.4 寫的首頁版本號不是 v${VERSION}`);
+});
+
+// ============================================================ 規格 3.2.6（US-035）：每條賽道面數與檔案上限固定、斷崖海岸換新場景
+
+// 12.1 寫的上限：{ tris: 總面數, bytes: 檔案大小 }
+function trackBudget() {
+  const s = text(section('12.1'));
+  const m = /每條賽道的模型（assets\/<id>\.glb）總面數不超過 ([\d,]+) 個三角形，檔案不超過 ([\d,]+) bytes/.exec(s);
+  assert.ok(m, '12.1 沒寫每條賽道模型的總面數與檔案大小上限');
+  const [tris, bytes] = m.slice(1).map((v) => Number(v.replaceAll(',', '')));
+  return { tris, bytes };
+}
+
+// AC1：12.1 是固定上限，不再跟著現有賽道最多那條放寬
+test('spec_track_budget_fixed_limit', () => {
+  assert.deepEqual(trackBudget(), { tris: 1_500_000, bytes: 8_000_000 });
+  const s = text(section('12.1'));
+  has(s, ['總面數包含地形、路面與場景物件，重複擺放的物件每一件都算'], '12.1 ');
+  assert.doesNotMatch(s, /1\.3 ?倍/, '12.1 還有 1.3 倍的規定');
+  assert.ok(!text(body).includes('現有賽道最多那條'), '本文還有跟著現有賽道放寬的上限');
+});
+
+/** GLB 的總面數：重複擺放的（EXT_mesh_gpu_instancing）每一件都算。只讀檔頭的 JSON */
+function glbTris(file) {
+  const b = readFileSync(file);
+  const g = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString('utf8'));
+  const tris = (m) => m.primitives.reduce((n, q) => n + g.accessors[q.indices ?? q.attributes.POSITION].count / 3, 0);
+  return g.nodes.filter((n) => n.mesh !== undefined).reduce((sum, n) => {
+    const ins = n.extensions?.EXT_mesh_gpu_instancing?.attributes;
+    return sum + tris(g.meshes[n.mesh]) * (ins ? g.accessors[ins.TRANSLATION].count : 1);
+  }, 0);
+}
+
+// AC2：13.12 要求逐條量；js/tracks.js 每一條賽道的模型都在 12.1 寫的上限內（上限直接讀規格的數字）
+test('spec_every_track_glb_within_budget', async (t) => {
+  const max = trackBudget();
+  has(text(section('13.12')), ['十條賽道的模型逐一量：總面數與檔案大小都在 12.1 的上限內'], '13.12 ');
+  assert.equal(TRACKS.length, 10, '13.12 寫十條，js/tracks.js 不是十條');
+  for (const { id, name } of TRACKS) {
+    await t.test(id, () => {
+      const file = join(root, 'assets', `${id}.glb`);
+      const tris = glbTris(file), bytes = statSync(file).size;
+      assert.ok(tris > 100_000, `${name}只量到 ${tris} 面，量法不對`);
+      assert.ok(tris <= max.tris, `${name}總面數 ${tris}，上限 ${max.tris}`);
+      assert.ok(bytes <= max.bytes, `${name} ${bytes} bytes，上限 ${max.bytes}`);
+    });
+  }
+});
+
+// AC3：6.8 的危險區與地標、13.11 的 mountainFog 名單與斷崖海岸那句（名單跟 js/themes.js 的比對在 spec_mountain_fog_track_list）
+test('spec_coast_new_scene', () => {
+  const cell = (name) => {
+    const m = new RegExp(`<tr><th>${name}</th><td>(.*?)</td></tr>`).exec(section('6.8'));
+    assert.ok(m, `6.8 沒有「${name}」那一列`);
+    return text(m[1]);
+  };
+  assert.equal(cell('危險區'), '海（東岸懸崖下、海灣、漁村外圍）');
+  const marks = cell('地標');
+  assert.ok(marks.startsWith('海上的大鯨魚'), '6.8 的地標最前面不是海上的大鯨魚');
+  has(marks, ['戴船長帽', '會噴水', '水柱是固定造型', '海角燈塔', '海蝕洞', '三連髮夾', '跨過起跑直線的棧橋', '海灣跳台'], '6.8 的地標');
+
+  const m = /<li><strong>天空與霧、遠景<\/strong>([\s\S]*?)<\/li>/.exec(section('13.11'));
+  assert.ok(m, '13.11 沒有「天空與霧、遠景」');
+  const s = text(m[1]);
+  const list = /設了 mountainFog 的賽道（目前是([^）]+)）/.exec(s);
+  assert.ok(list, '13.11 沒列出設了 mountainFog 的賽道');
+  for (const n of ['櫻花古都', '雪國山道', '椰林海灘', '斷崖海岸']) assert.ok(list[1].split('、').includes(n), `13.11 的名單沒有${n}`);
+  has(s, ['斷崖海岸的 Blender 物件（樹、遠山這些模型）共用椰林海灘的主題，天空與霧用 js/themes.js 自己的 coast 設定，所以用 coast 的數字量。'], '13.11 ');
+  assert.ok(!s.includes('沒設 mountainFog'), '13.11 還寫斷崖海岸沒設 mountainFog');
+});
+
+// AC4：版本歷史有 3.2.6 一列（2026-12-24、遊戲版本 3.3.0），狀態跟著 js/version.js；頂部、頁尾、最上面一列一致
+test('spec_version_3_2_6', () => {
+  const top = meta('規格版本');
+  assert.ok(cmpVer(top, '3.2.6') >= 0, `頂部規格版本 ${top} 比 3.2.6 舊`);
+  const rows = historyRows();
+  assert.deepEqual(footer(), { spec: top, date: meta('最後更新') }, '頁尾跟頂部不一致');
+  assert.equal(rows[0].spec, top, '版本歷史最上面一列跟頂部不同');
+  const at = rows.findIndex((r) => r.spec === '3.2.6');
+  assert.ok(at >= 0, '版本歷史沒有 3.2.6 那一列');
+  assert.deepEqual(rows[at], { spec: '3.2.6', date: '2026-12-24', game: '3.3.0' });
+  for (const r of rows.slice(at + 1)) assert.ok(cmpVer('3.2.6', r.spec) > 0, `3.2.6 不比 ${r.spec} 新`);
+  const row = historyRowOf('3.2.6');
+  const status = /<span class="tag[^"]*">([^<]+)<\/span>/.exec(row)?.[1];
+  assert.equal(status, cmpVer(VERSION, '3.3.0') < 0 ? '待實作' : '已實作', '3.2.6 的狀態跟 js/version.js 對不上');
+  assert.match(row, /<\/td><td>6\.8、12\.1、13\.11、13\.12<\/td><td>/, '3.2.6 那一列的章節不對');
+  has(text(row), ['斷崖海岸換新場景', '1,500,000', '8,000,000'], '3.2.6 那一列');
 });
