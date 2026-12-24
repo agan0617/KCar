@@ -785,6 +785,199 @@
    ]
   },
   {
+   "name": "sailboat_a",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_100m": 2
+   },
+   "desc": "帆船（橘白帆）",
+   "size": [
+    2.5,
+    7.64,
+    11.15
+   ],
+   "tris": 368,
+   "materials": [
+    "P_JpPaint"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "sailboat_b",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_100m": 2
+   },
+   "desc": "帆船（黃藍帆）",
+   "size": [
+    2.5,
+    7.64,
+    11.15
+   ],
+   "tris": 368,
+   "materials": [
+    "P_JpPaint"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "slide_a",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_100m": 1
+   },
+   "desc": "海上充氣滑水道",
+   "size": [
+    8.4,
+    10.26,
+    9.45
+   ],
+   "tris": 1408,
+   "materials": [
+    "P_JpPaint"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "railflag_a",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_100m": 5
+   },
+   "desc": "夾在橋欄杆上的直式旗",
+   "size": [
+    1.33,
+    0.41,
+    5.85
+   ],
+   "tris": 176,
+   "materials": [
+    "P_JpPaint",
+    "P_JpSigns"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "railflag_b",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_100m": 5
+   },
+   "desc": "夾在橋欄杆上的直式旗",
+   "size": [
+    1.33,
+    0.41,
+    5.85
+   ],
+   "tris": 176,
+   "materials": [
+    "P_JpPaint",
+    "P_JpSigns"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "railflag_c",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_100m": 5
+   },
+   "desc": "夾在橋欄杆上的直式旗",
+   "size": [
+    1.33,
+    0.41,
+    5.85
+   ],
+   "tris": 176,
+   "materials": [
+    "P_JpPaint",
+    "P_JpSigns"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "railflag_d",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_100m": 5
+   },
+   "desc": "夾在橋欄杆上的直式旗",
+   "size": [
+    1.33,
+    0.41,
+    5.85
+   ],
+   "tris": 176,
+   "materials": [
+    "P_JpPaint",
+    "P_JpSigns"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
    "name": "octopus_a",
    "category": "landmark",
    "use": "landmark",

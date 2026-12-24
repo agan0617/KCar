@@ -543,6 +543,72 @@ def floats():
     return S
 
 
+def sailboat(name, hull, stripes):
+    """帆船：條紋主帆、前帆，高 11 公尺。路堤高、外面就是海的路段，從車上看得到的是帆。"""
+    b = Builder(name)
+    n = 10
+    P = [(math.sin(math.pi * min(1, 0.16 + 0.84 * i / n)) ** 0.6 * 1.25 if i < n else 0.03, -3.1 + 6.6 * i / n) for i in range(n + 1)]
+    up = lambda i: 1.25 + 0.55 * (i / n) ** 2  # noqa: E731
+    for i in range(n):
+        (w0, z0), (w1, z1) = P[i], P[i + 1]
+        for sx in (-1, 1):
+            for (r0, y0, r1, y1, c) in ((0.35, 0.0, 0.9, 0.62, hull), (0.9, 0.62, 1.0, None, WHITE)):
+                ya, yb = (up(i), up(i + 1)) if y1 is None else (y1, y1)
+                q = [(sx * w0 * r0, y0, z0), (sx * w1 * r0, y0, z1), (sx * w1 * r1, yb, z1), (sx * w0 * r1, ya, z0)]
+                b.quad(*(q[::-1] if sx > 0 else q), tag(c))
+        b.quad((-w1, up(i + 1) - 0.12, z1), (w1, up(i + 1) - 0.12, z1), (w0, up(i) - 0.12, z0), (-w0, up(i) - 0.12, z0), tag(WOOD))
+    w, z = P[0]
+    b.quad((w * 0.35, 0, z), (-w * 0.35, 0, z), (-w, up(0), z), (w, up(0), z), tag(WHITE))
+    b.add(cylinder(0.11, 9.9, 8, r2=0.07), tag(LOG), M((0, 1.0, 0.5)))
+    b.add(sphere(0.2, 8, 6), tag(SUN), M((0, 10.95, 0.5)))
+    b.add(box(0.12, 0.12, 4.7), tag(LOG), M((0, 2.1, -1.7)))
+    for f in (1, -1):                                           # 主帆：一條一色，微微鼓起
+        for k in range(8):
+            def e(t):
+                y = 2.3 + 8.2 * t
+                return [(0.42 * math.sin(math.pi * u) * (1 - t) + 0.02 * f, y, 0.36 - 4.5 * (1 - 0.96 * t) ** 0.8 * u) for u in (0, 0.33, 0.67, 1)]
+            lo, hi = e(k / 8), e((k + 1) / 8)
+            for j in range(3):
+                q = [lo[j], lo[j + 1], hi[j + 1], hi[j]]
+                b.quad(*(q if f > 0 else q[::-1]), tag(stripes[k % len(stripes)]))
+        q = [(0.03 * f, 1.9, 3.5), (0.30 + 0.03 * f, 2.3, 0.75), (0.03 * f, 9.6, 0.7)]
+        b.add((q if f > 0 else q[::-1], [(0, 1, 2)], False), tag(stripes[1]))
+    return finish(b, reach=0.8, rays=8, ground=False)
+
+
+def slide(name='slide_a'):
+    """海上充氣滑水道：條紋高塔、波浪滑道、塔頂旗，高約 9.5 公尺。"""
+    b = Builder(name)
+    b.add(torus(3.6, 0.6, 8, 24), tag(TEAL), M((0, 0.5, 0), rot=(math.pi / 2, 0, 0)))
+    b.add(cylinder(3.5, 0.45, 20), tag(WHITE), M((0, 0.2, 0)))
+    for k in range(6):
+        b.add(cylinder(1.55 if k % 2 else 1.68, 1.12, 14), tag(WHITE if k % 2 else CORAL), M((0, 0.6 + k * 1.1, -1.4)))
+    b.add(cone(2.1, 1.7, 14), tag(SUN), M((0, 7.25, -1.4)))
+    b.add(sphere(0.3, 9, 6), tag(CORAL), M((0, 9.05, -1.4)))
+    n, f = 14, lambda t: 6.1 * (1 - t) ** 1.25 + 0.55 + 0.32 * math.sin(t * 9)
+    for i in range(n):                                          # 滑道與兩側的邊
+        t0, t1 = i / n, (i + 1) / n
+        z0, z1, y0, y1 = 0.1 + 5.6 * t0, 0.1 + 5.6 * t1, f(t0), f(t1)
+        m = M((0, (y0 + y1) / 2, (z0 + z1) / 2), rot=(-math.atan2(y1 - y0, z1 - z0), 0, 0))
+        L = math.hypot(y1 - y0, z1 - z0) + 0.12
+        b.add(box(1.7, 0.22, L), tag(SUN if i % 2 else '#ffe08a'), m)
+        for sx in (-1, 1):
+            b.add(box(0.36, 0.62, L), tag(PINK), m @ M((sx * 0.98, 0.16, 0)))
+    return finish(b, reach=1.0, rays=10, ground=False)
+
+
+def rail_flag(i, name):
+    """夾在橋欄杆外側的直式旗：沒有底座，旗桿往下穿過橋面邊緣，用一個夾套扣住橫桿。
+    原點＝桿底（擺的時候 lift 給 -0.8），欄杆在 +Z 那一側 0.06～0.18 公尺、離橋面 0.42～0.82 公尺。"""
+    b, Y = Builder(name), 1.1
+    b.add(cylinder(0.055, Y + 4.6, 6), tag('#e9dfc0'))
+    b.add(box(0.24, 0.46, 0.30), tag(NAVY), M((0, 0.8 + 0.62, 0.065)))
+    b.add(sphere(0.1, 6, 4), tag(SUN), M((0, Y + 4.65, 0)))
+    b.add(box(1.25, 0.05, 0.05), tag('#e9dfc0'), M((0.58, Y + 4.4, 0)))
+    cloth(b, f'nobori{i}', 0.08, 1.2, Y + 0.95, Y + 4.35, lambda u, v: 0.16 * math.sin(u * 4.2 + v * 3.0) * u * (1.15 - 0.4 * v), 4, 6)
+    return finish(b, reach=0.5, rays=10, ground=False)
+
+
 # ================================================================ 地標：戴墨鏡的大章魚
 
 def octopus(name='octopus_a'):

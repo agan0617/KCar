@@ -793,11 +793,15 @@
    {"side": 1, "from": 346, "to": 1706, "step": 16, "off": 4.6, "kind": ["toys_d", "toys_b", "toys_a", "toys_c"], "on": "open"},
    {"side": -1, "from": 334, "to": 1690, "step": 26, "off": 0, "kind": ["lounge_a", "nobori_b", "shack_b", "surf_b", "nobori_d", "lounge_b", "shack_d", "surf_a"], "on": "fence"},
    {"side": 1, "from": 340, "to": 1690, "step": 26, "off": 0, "kind": ["surf_a", "nobori_a", "shack_c", "lounge_a", "nobori_c", "surf_b", "shack_a", "lounge_b"], "on": "fence"},
-   {"side": -1, "from": 440, "to": 1180, "step": 26, "off": 7, "kind": ["float_a", "boat_a", "float_b", "buoy_a"], "on": "sea"},
-   {"side": -1, "from": 455, "to": 760, "step": 42, "off": 24, "kind": ["float_a", "float_b"], "on": "sea", "scale": 2.4},
+   {"side": -1, "from": 446, "to": 762, "step": 8, "off": -1.4, "kind": ["bloom_low_a", "toys_a", "bloom_low_b", "toys_b", "bloom_low_a", "toys_d"], "on": "edge"},
+   {"side": -1, "from": 470, "to": 640, "step": 24, "off": 30, "kind": ["sailboat_a", "slide_a", "sailboat_b"], "on": "sea", "scale": 1.4},
+   {"side": -1, "from": 640, "to": 1180, "step": 26, "off": 7, "kind": ["float_a", "boat_a", "float_b", "buoy_a"], "on": "sea"},
+   {"side": -1, "from": 665, "to": 760, "step": 42, "off": 24, "kind": ["float_a", "float_b"], "on": "sea", "scale": 2.4},
+   {"side": -1, "from": 800, "to": 1120, "step": 80, "off": 40, "kind": ["sailboat_b", "sailboat_a"], "on": "sea"},
+   {"side": -1, "from": 1480, "to": 1700, "step": 45, "off": 45, "kind": ["sailboat_a", "sailboat_b"], "on": "sea", "scale": 1.2},
    {"side": 1, "from": 806, "to": 1180, "step": 26, "off": 7, "kind": ["float_b", "buoy_a", "float_a", "boat_a"], "on": "sea"},
-   {"side": -1, "from": 772, "to": 1100, "step": 20, "off": -0.4, "kind": ["nobori_a", "nobori_b", "nobori_c", "nobori_d"], "on": "wall", "lift": 0.3},
-   {"side": 1, "from": 822, "to": 990, "step": 20, "off": -0.4, "kind": ["nobori_c", "nobori_d", "nobori_a", "nobori_b"], "on": "wall", "lift": 0.3}
+   {"side": -1, "from": 772, "to": 1100, "step": 20, "off": -0.52, "kind": ["railflag_a", "railflag_b", "railflag_c", "railflag_d"], "on": "wall", "lift": -0.8},
+   {"side": 1, "from": 822, "to": 990, "step": 20, "off": -0.52, "kind": ["railflag_c", "railflag_d", "railflag_a", "railflag_b"], "on": "wall", "lift": -0.8}
   ]
  }
 }

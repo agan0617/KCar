@@ -3100,6 +3100,7 @@ def dressing_rows():
     {side, from, to, step, off, kind: [輪流放], yaw, scale, on}。on＝"wall" 站在護牆頂（橋上用）、
     "open" 擺在開放路肩上（車開得到、沒有碰撞，只准 0.9 公尺以下的矮東西）、
     "fence" 放到開放路肩外面、車開不到的地方、"sea" 浮在離路 off～off＋14 公尺的水面上（lift＝物件底部離水面多高）。
+    "edge" 擺在路肩最外緣（外面是陡坡、"open" 放不下的路段；off 給負的，車開得到、沒有碰撞，一樣只准矮東西）。
     "wall" 的 lift＝底部離路面多高（預設 1.0，欄杆上用小一點）。位置被占了就前後挪，挪不出來就空著。"""
     n_, miss = 0, []
     for row in DRESS.get('rows', []):
@@ -3119,6 +3120,13 @@ def dressing_rows():
                     yaw = yaw_face(-side * rr[0], -side * rr[2]) + math.radians(row.get('yaw', 0))
                     if row.get('on') == 'wall':
                         put(e, p[0], MAIN.plane_y(a, side * eo) + row.get('lift', 1.0), p[2], yaw, sc)
+                    elif row.get('on') == 'edge':
+                        if h > 0.9:
+                            raise SystemExit(f'dressing.rows：{e["name"]} 高 {h:.2f}，放在車開得到的地方要 0.9 公尺以下')
+                        r = 0.5 * max(w, d)
+                        if any((o[1] - p[0]) ** 2 + (o[3] - p[2]) ** 2 < (r + 0.5 * (0.9 if o[0]['cat'] == 'tree' else max(o[0]['size'][:2]))) ** 2 for o in PLACED):
+                            continue
+                        put(e, p[0], drive_y(p[0], p[2]) - 0.03, p[2], yaw, sc)
                     elif row.get('on') == 'sea':
                         r = 0.5 * math.hypot(w, d)
                         if any(gh(p[0] + r * qx, p[2] + r * qz) > WATER_Y - 0.4 for qx, qz in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1))) \

@@ -68,6 +68,13 @@ Kenney、Quaternius 的素材都是 **CC0 1.0**（公眾領域），可商用、
 | `arch_a` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
 | `float_a` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
 | `float_b` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `sailboat_a` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `sailboat_b` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `slide_a` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `railflag_a` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `railflag_b` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `railflag_c` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `railflag_d` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
 | `octopus_a` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
 | `shack_a` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
 | `shack_b` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
