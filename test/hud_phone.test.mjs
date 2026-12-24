@@ -112,3 +112,69 @@ test('bug009_small_phone_speed_text_clear_of_right_button', async () => {
   game.resize(1280, 720);
   assert.deepEqual([at(hud.tSpeed), at(hud.tKmh)], [[489.03, 657.29], [540.13, 648]], '1280x720 的時速位置變了');
 });
+
+// 時速數字與 km/h 看得到的上緣（含描邊）在文字下緣往上幾個單位（再乘縮放）：瀏覽器實際畫出來量的，四種尺寸 65.2～65.7、21.9～22.6
+const INK_TOP = { speed: 66, kmh: 23 };
+/** 時速文字看得到的部分；假字寬不含描邊，左右各加 4 單位 */
+function speedInk(t, top, s) {
+  const b = textBox(t);
+  return { x0: b.x0 - 4 * s, x1: b.x1 + 4 * s, y0: t.y - top * s, y1: t.y };
+}
+/** 記下甩尾量表這一幀畫的東西佔的框（底框、分條、指針；指針描邊多 1 像素） */
+function watchMeter(m) {
+  let box = null;
+  const own = { clear: m.clear, rect: m.rect, roundRect: m.roundRect };
+  const add = (x, y, w, h, pad) => {
+    const b = { x0: x - pad, x1: x + w + pad, y0: y - pad, y1: y + h + pad };
+    box = box ? { x0: Math.min(box.x0, b.x0), x1: Math.max(box.x1, b.x1), y0: Math.min(box.y0, b.y0), y1: Math.max(box.y1, b.y1) } : b;
+  };
+  m.clear = function () { box = null; return own.clear.call(this); };
+  m.rect = function (x, y, w, h) { add(x, y, w, h, 0); return own.rect.call(this, x, y, w, h); };
+  m.roundRect = function (x, y, w, h, r) { add(x, y, w, h, w < 10 ? 1 : 0); return own.roundRect.call(this, x, y, w, h, r); };
+  return { box: () => box, stop: () => Object.assign(m, own) };
+}
+
+test('bug012_speed_text_clear_of_drift_meter', async () => {
+  const game = await sharedGame();
+  const { hud } = game, sizes = [[1280, 720], [844, 390], [667, 375], [640, 360]];
+  const seen = sizes.map(() => ({ drift: 0, end: 0, tier: 0 })), problems = new Set();
+  const meter = watchMeter(hud.meter);
+  try {
+    game.start('time');
+    // 自動駕駛真的甩尾；四種尺寸輪流，每幀換一種
+    for (let i = 0; i < 60 * 40; i++) {
+      const [w, h] = sizes[i % 4], n = seen[i % 4], at = `${w}x${h}`;
+      game.resize(w, h);
+      game.frames(1);
+      const k = game.G.race.player.kart, m = meter.box(), s = hud.scale;
+      if (!k.drift && k.driftEndT >= 0.6) { assert.equal(m, null, `${at}：沒在甩尾卻還有量表`); continue; }
+      n[k.drift ? 'drift' : 'end']++;
+      const speed = speedInk(hud.tSpeed, INK_TOP.speed, s), kmh = speedInk(hud.tKmh, INK_TOP.kmh, s);
+      for (const [name, b] of [['時速數字', speed], ['km/h', kmh]]) {
+        if (overlap(b, m)) problems.add(`${at} ${name}壓到甩尾量表 ${(m.y1 - b.y0).toFixed(1)} 像素`);
+      }
+      // 還是緊貼在車速上方（規格 8.1），不會為了讓開跑到畫面中間擋住車
+      assert.ok(speed.y0 - m.y1 < 8, `${at}：量表離時速數字 ${(speed.y0 - m.y1).toFixed(1)} 像素，太高`);
+      // 上面的段數文字也跟著移，不碰到量表
+      if (hud.tMeter.text) {
+        const t = textBox(hud.tMeter);
+        n.tier++;
+        n.top = t.y0;
+        assert.ok(t.y1 <= m.y0 + 5, `${at}：段數文字壓到量表`);
+      }
+    }
+  } finally { meter.stop(); }
+  seen.forEach((n, i) => assert.ok(n.drift > 20 && n.end > 5 && n.tier > 3, `${sizes[i].join('x')}：甩尾中 ${n.drift} 幀、結束後 ${n.end} 幀、有段數 ${n.tier} 幀，樣本不夠`));
+  assert.deepEqual([...problems], [], '時速文字壓到甩尾量表');
+
+  // 彈出文字全部同時出現（小噴、擦牆、集氣完成、切換畫質）也不碰到量表與段數文字
+  sizes.forEach(([w, h], i) => {
+    game.start('time');
+    game.resize(w, h);
+    for (const p of hud.popups.splice(0)) p.o.destroy();
+    for (const [size, dy] of [[54, 0], [28, 50], [28, 100], [22, 140]]) hud.popup('字', '#ffffff', size, 1, dy);
+    const low = Math.max(...hud.popups.map((p) => p.y + p.size * 0.55 * hud.scale));
+    for (const p of hud.popups.splice(0)) p.o.destroy();
+    assert.ok(low < seen[i].top, `${w}x${h}：彈出文字（下緣 y ${low.toFixed(0)}）壓到段數文字（上緣 y ${seen[i].top.toFixed(0)}）`);
+  });
+});
