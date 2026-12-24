@@ -367,7 +367,7 @@ test('coast_within_budget_with_light_far_palms', () => {
   const far = glb.placed.filter((o) => /(^|_)palm_/.test(o.mesh.name)).map((o) => ({ o, d: Math.min(...roads.map(([x, z]) => Math.hypot(o.pos[0] - x, o.pos[2] - z))) })).filter(({ d }) => d > 62);
   assert.ok(far.length >= 10, `離路 62 公尺以外只有 ${far.length} 棵椰子樹`);
   for (const { o } of far) assert.ok(glb.tris(o.mesh) <= 300, `遠處的 ${o.mesh.name} 有 ${glb.tris(o.mesh)} 面，要用省面版`);
-  assert.ok(glb.total <= 1_420_000, `總面數 ${glb.total}，上限 1,420,000`); // 第 2 項放寬（US-037 工作單）
+  assert.ok(glb.total <= 1_500_000, `總面數 ${glb.total}，上限 1,500,000`); // 全部做完後的上限（規格 12.1，US-038 工作單）
   assert.ok(glb.bytes <= 8_000_000, `coast.glb ${glb.bytes} bytes，上限 8,000,000`);
 });
 
@@ -595,6 +595,150 @@ test('coast2_start_boat_hull_seen', () => {
 
 test('coast2_section_within_budget', () => {
   assert.ok(rowKinds(290, 2160).size >= 10, `281～2,160 公尺的佈置至少 10 種，現在 ${rowKinds(290, 2160).size}`);
-  assert.ok(glb.total <= 1_420_000, `總面數 ${glb.total}，上限 1,420,000`);
+  assert.ok(glb.total <= 1_500_000, `總面數 ${glb.total}，上限 1,500,000`);
+  assert.ok(glb.bytes <= 8_000_000, `coast.glb ${glb.bytes} bytes，上限 8,000,000`);
+});
+
+// ---- 第 3 項（US-038）：棧橋、海灣沙灘、漁村（沿線 2,160～3,094 公尺，接回起點）
+const V0 = 2594, LAP = path.length, OLD = /^(palm|rock|plant|parasol|lounger|lifeguard|tent|bungalow|barrel|arch_flags)_/; // 原本就在的（或只換造型的）不算新佈置；跨路串旗掛在路上，也不算路邊
+const newKinds = (from, to) => new Set(layout.dressing.rows.filter((r) => (r.from < 0 ? r.from + LAP : r.from) < to && (r.to <= 0 ? r.to + LAP : r.to) > from).flatMap((r) => r.kind).filter((k) => !OLD.test(k)));
+/** 棧橋到落地坡放不了的位置（公尺、左右）與原因；2,471 公尺以後一處都不准跳過 */
+const NO_ROOM = [
+  { from: 2400, to: 2420, why: '跳台起跳端：護欄外斜收、兩側是垂直的崖壁' },
+  { from: 2420, to: 2440, why: '跳台缺口：底下是海灣，沒有地面' },
+];
+
+test('coast3_dressing_every_20m', () => {
+  const kinds = newKinds(2160, LAP), cells = new Set();
+  assert.ok(kinds.size >= 14, `棧橋到漁村的新佈置至少 14 種，現在 ${kinds.size}`);
+  for (const o of glb.placed) {
+    if (!kinds.has(kindOf(o.mesh))) continue;
+    const l = locateIn(o.pos[0], o.pos[2], 2150, LAP - 1);
+    if (l.d - l.hw <= 25 && l.s >= 2160 && Math.abs(o.pos[1] - P(Math.round(l.s / path.step))[1]) < 6) cells.add(`${l.side}:${l.s < 2471 ? Math.floor((l.s - 2160) / 20) - 100 : Math.floor((l.s - 2471) / 20)}`); // 橋底下起跑直線的東西不算橋上的
+  }
+  const empty = [];
+  for (const side of [-1, 1]) {
+    for (let k = 0; 2471 + k * 20 < LAP; k++) if (!cells.has(`${side}:${k}`)) empty.push(`${sideName(side)}側 ${2471 + k * 20}～${2491 + k * 20}`);
+    for (let k = 0; 2160 + k * 20 < 2460; k++) if (!cells.has(`${side}:${k - 100}`) && !NO_ROOM.some((q) => q.from <= 2160 + k * 20 && q.to >= 2180 + k * 20)) empty.push(`${sideName(side)}側 ${2160 + k * 20}～${2180 + k * 20}`);
+  }
+  assert.equal(empty.length, 0, `路邊 25 公尺內沒有新佈置：${empty.join('、')} 公尺`);
+  for (const q of NO_ROOM) assert.ok(q.why && q.from >= 2160 && q.to <= 2471, '放不了的只准列棧橋、跳台、落地坡');
+});
+
+/** 沒有護牆的地方：捷徑（漁村巷弄）的進出口，左側 */
+const OPENING = [[2884, 2930], [2970, 3012]];
+test('coast3_village_wall_text', () => {
+  const A = V0, CUTS = [0, 0.0065, 0.3628, 0.6558, 1], has = { '-1': new Set(), 1: new Set() }, spans = {};
+  let n = 0;
+  for (const o of glb.placed) for (const q of o.mesh.primitives) {
+    const m = glb.mat(q);
+    if (!/^WallBanner/.test(m.name) || /Cap/.test(m.name)) continue;
+    assert.match(glb.g.images[glb.g.textures[m.pbrMetallicRoughness.baseColorTexture.index].source].name, /coast_wall/, '字樣要用斷崖海岸自己的');
+    const V = glb.read(q.attributes.POSITION), U = glb.read(q.attributes.TEXCOORD_0), I = glb.read(q.indices).map((v) => v[0]);
+    for (let k = 0; k < I.length; k += 3) {
+      const t = [I[k], I[k + 1], I[k + 2]], c = [0, 1, 2].map((a) => (V[t[0]][a] + V[t[1]][a] + V[t[2]][a]) / 3), l = locateIn(c[0], c[2], A - 8, LAP - 1);
+      if (l.d > 20 || Math.abs(c[1] - P(Math.round(l.s / path.step))[1]) > 3) continue;
+      const { f, c: mid } = frameAt(l.s), nn = cross(sub(V[t[1]], V[t[0]]), sub(V[t[2]], V[t[0]]));
+      if (nn[0] * (mid[0] - c[0]) + nn[2] * (mid[2] - c[2]) <= 0) continue; // 只看朝路的那一面
+      if (l.s > LAP - 4 && (c[0] - mid[0]) * f[0] + (c[2] - mid[2]) * f[1] > 1.5) continue; // 過了起點線的是第 1 項那一段
+      // 上下：GLB 的貼圖座標 v 由上往下算，牆面高的那一頭 v 一定要比較小；整張圖倒過來會紅
+      const hi = t.reduce((a, b) => (V[b][1] > V[a][1] ? b : a)), lo = t.reduce((a, b) => (V[b][1] < V[a][1] ? b : a));
+      assert.ok(V[hi][1] - V[lo][1] > 0.5, `${l.s.toFixed(0)} 公尺：字樣沒有高度`);
+      assert.ok(U[hi][1] < 0.05 && U[lo][1] > 0.95, `${sideName(l.side)}側 ${l.s.toFixed(0)} 公尺：字上下顛倒（上緣 v＝${U[hi][1].toFixed(2)}、下緣 ${U[lo][1].toFixed(2)}）`);
+      n++;
+      has[l.side].add(Math.round(l.s / path.step));
+      // 左右：站在路上看，右側的牆往前進方向是往左，u 變小；左側相反。先照牆面實際的走向排
+      const e = [nn[2], -nn[0]], w = Math.hypot(...e), at = (j) => (V[j][0] * e[0] + V[j][2] * e[1]) / w, s = [...t].sort((a, b) => at(a) - at(b)), du = U[s[2]][0] - U[s[0]][0];
+      if (Math.abs(du) < 1e-4) continue; // 末端素面收邊
+      assert.ok(du > 0, `${sideName(l.side)}側 ${l.s.toFixed(0)} 公尺：字左右相反`);
+      const per = (at(s[2]) - at(s[0])) / du;
+      assert.ok(per > 12.5 && per < 20, `${sideName(l.side)}側 ${l.s.toFixed(0)} 公尺：一輪字 ${per.toFixed(1)} 公尺，被擠扁或拉長`);
+      (spans[`${l.side}:${(l.s < 2990 ? 0 : 1)}`] ||= []).push([Math.min(...t.map((j) => U[j][0])), Math.max(...t.map((j) => U[j][0]))]);
+    }
+  }
+  assert.ok(n > 500, `只有 ${n} 個字樣三角形`);
+  for (const side of [-1, 1]) {
+    const bare = [];
+    for (let i = Math.ceil(A / path.step) + 1; i * path.step < LAP - 2; i++) {
+      const s = i * path.step;
+      if (side < 0 && OPENING.some(([a, b]) => s > a && s < b)) continue;
+      if (![-1, 0, 1].some((k) => has[side].has(i + k))) bare.push(Math.round(s));
+    }
+    assert.equal(bare.length, 0, `${sideName(side)}側護牆沒有字樣：${bare.join('、')} 公尺`);
+  }
+  for (const [key, list] of Object.entries(spans)) { // 接成一段一段連續的字，每一段的頭尾都要在字與字的分隔上
+    list.sort((a, b) => a[0] - b[0]);
+    const run = [[...list[0]]];
+    for (const q of list) q[0] <= run.at(-1)[1] + 0.003 ? (run.at(-1)[1] = Math.max(run.at(-1)[1], q[1])) : run.push([...q]);
+    for (const u of run.flat()) { const v = u - Math.floor(u); assert.ok(CUTS.some((c) => Math.abs(v - c) < 0.012), `${key} 的字切到一半（第 ${u.toFixed(3)} 輪）`); }
+  }
+  assert.ok(!(layout.dressing.walls_blank || []).some((w) => w.to > A), '這一段不能留素面');
+});
+
+const cottages = () => worldObjects((m) => /^cottage_/.test(kindOf(m))).map((o) => ({ o, l: locateIn(o.pos[0], o.pos[2], V0 - 10, 3000) }));
+test('coast3_cottages_varied', () => {
+  const all = cottages(), shapes = new Map();
+  assert.ok(all.length >= 24, `漁村只有 ${all.length} 間小屋`);
+  for (const { o } of all) if (!shapes.has(o.name)) {
+    const m = glb.placed.find((q) => kindOf(q.mesh) === o.name).mesh, box = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
+    for (const q of m.primitives) for (const p of glb.read(q.attributes.POSITION)) p.forEach((v, k) => { box[k] = Math.min(box[k], v); box[k + 3] = Math.max(box[k + 3], v); });
+    shapes.set(o.name, [box[3] - box[0], box[4] - box[1], box[5] - box[2]]);
+  }
+  assert.ok(shapes.size >= 4, `小屋只有 ${shapes.size} 種造型`);
+  const list = [...shapes];
+  list.forEach(([a, p], i) => list.slice(i + 1).forEach(([b, q]) => assert.ok(Math.max(...p.map((v, k) => Math.abs(v - q[k]))) > 0.5, `${a} 跟 ${b} 大小一樣，要是不同造型，不能只換顏色`)));
+  for (const side of [-1, 1]) {
+    const row = all.filter((q) => q.l.side === side).sort((a, b) => a.l.s - b.l.s);
+    assert.ok(row.length >= 10, `${sideName(side)}側只有 ${row.length} 間`);
+    row.slice(1).forEach((q, i) => assert.notEqual(q.o.name, row[i].o.name, `${sideName(side)}側 ${row[i].l.s.toFixed(0)} 與 ${q.l.s.toFixed(0)} 公尺相鄰兩間同款`));
+  }
+  for (const { o, l } of all) { // 不浮空、不半埋：屋子四個角的地面
+    const V = o.tris.flat(), low = Math.min(...V.map((p) => p[1])), foot = V.filter((p) => p[1] < low + 0.2), g = [0, 1, 2, 3].map((k) => foot.reduce((a, b) => ((k & 1 ? 1 : -1) * (b[0] - a[0]) + (k & 2 ? 1 : -1) * (b[2] - a[2]) > 0 ? b : a))).map((p) => low - groundAt(p[0], p[2]));
+    assert.ok(Math.max(...g) <= 0.1 && Math.min(...g) >= -0.9, `${o.name}（${l.s.toFixed(0)} 公尺）四角離地 ${g.map((v) => v.toFixed(2))}`);
+  }
+});
+
+test('coast3_new_things_seen_to_the_bottom', () => {
+  const want = [...'abcde'].map((c) => `cottage_${c}`).concat('fishrack_a', 'boat_fish_a', 'boat_fish_b', 'shade_low_a', 'shade_low_b', 'nobori_rail_a'), poor = [];
+  const solid = worldObjects((m) => !/^(Sea|Water|PitWater|Mountain|ContactShade|CoastFoam)/.test(m.name));
+  for (const kind of want) {
+    let best = 0;
+    for (const o of solid.filter((q) => q.name === kind)) {
+      const V = o.tris.flat(), low = kind.startsWith('boat') ? SEA : Math.min(...V.map((p) => p[1])), l = locateIn(o.pos[0], o.pos[2], 2160, LAP - 1);
+      for (const back of kind.startsWith('boat') ? [40, 90, 140, 200] : [15, 30, 50]) { // 漁船停得遠，從更前面就看得到
+        const s = l.s - back, { eye, f } = frameAt(s), pts = o.tris.filter((t) => dot(cross(sub(t[1], t[0]), sub(t[2], t[0])), sub(t[0], eye)) < 0).flat().filter((p, k) => p[1] >= low - 0.01 && p[1] < low + 0.6).filter((_, k, a) => k % Math.ceil(a.length / 30) === 0); // 朝鏡頭那一面最底下 60 公分
+        if (pts.length < 4 || (o.pos[0] - eye[0]) * f[0] + (o.pos[2] - eye[2]) * f[1] < 5) continue;
+        const D = Math.hypot(o.pos[0] - eye[0], o.pos[2] - eye[2]);
+        const near = byBearing(solid.filter((q) => q !== o && (q.r > 60 || Math.hypot(q.pos[0] - eye[0], q.pos[2] - eye[2]) < D + q.r)).flatMap((q) => q.tris), eye);
+        best = Math.max(best, pts.filter((p) => !near(p).some((t) => hit(eye, sub(p, eye), t) < 0.985)).length / pts.length);
+        if (best >= 0.6) break;
+      }
+      if (best >= 0.6) break;
+    }
+    if (best < 0.6) poor.push(`${kind} 底部最多只看到 ${(best * 100).toFixed(0)}%`);
+  }
+  assert.equal(poor.length, 0, poor.join('、'));
+});
+
+test('coast3_beach_low_dressing', () => {
+  const open = layout.dressing.rows.filter((r) => r.on === 'open' && r.from >= 2420), kinds = new Set(open.flatMap((r) => r.kind)), wb = Buffer.from(json('assets/coast_col.json').walls, 'base64'), bad = [];
+  assert.ok(kinds.size >= 6, `沙灘上的佈置至少 6 種，現在 ${kinds.size}`);
+  let n = 0;
+  for (const o of worldObjects((m) => kinds.has(kindOf(m)))) {
+    const l = locateIn(o.pos[0], o.pos[2], 2300, LAP - 1);
+    if (l.s < 2430 || l.s > V0 || l.d > 40) continue;
+    n++;
+    const g = o.tris.flat().map((p) => p[1] - groundAt(p[0], p[2])), at = `${o.name}（${l.s.toFixed(0)} 公尺、離路 ${(l.d - l.hw).toFixed(0)}）`, here = o.pos[1] - groundAt(o.pos[0], o.pos[2]);
+    if (Math.max(...g) > 1.05) bad.push(`${at}高出地面 ${Math.max(...g).toFixed(2)}`);
+    if (Math.abs(here) > 0.15 || Math.abs(Math.min(...g)) > 0.15) bad.push(`${at}離地 ${here.toFixed(2)}、最低 ${Math.min(...g).toFixed(2)}`);
+    for (let k = 0; k + 24 <= wb.length; k += 24) if (Math.hypot(wb.readFloatLE(k) - o.pos[0], wb.readFloatLE(k + 4) - o.pos[2]) < 0.6) { bad.push(`${at}有碰撞`); break; }
+  }
+  assert.ok(n >= 40, `沙灘上只有 ${n} 件`);
+  assert.equal(bad.length, 0, bad.join('、'));
+});
+
+test('coast3_whole_track_budget', () => {
+  for (const k of ['cottage_a', 'fishrack_a', 'boat_fish_a', 'arch_flags_a']) assert.ok(glb.placed.some((o) => kindOf(o.mesh) === k), `少了 ${k}`);
+  assert.ok(glb.total <= 1_500_000, `總面數 ${glb.total}，上限 1,500,000`);
   assert.ok(glb.bytes <= 8_000_000, `coast.glb ${glb.bytes} bytes，上限 8,000,000`);
 });
