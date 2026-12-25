@@ -1015,3 +1015,64 @@ test('coast_hairpin_plain_wall_seen_from_shots', () => {
     assert.ok(n.tyre > 20 && n.seen > 20, `從 ${s} 公尺看，${a}～${b} 公尺的素面露出 ${n.seen} 點、被輪胎牆擋 ${n.tyre} 點`);
   }
 });
+
+// ---- 畫面小修（BUG-018）：轉彎箭頭牌要有支柱與底座、矮望遠鏡要認得出來、矮石跟崖壁一樣有稜角與分層
+test('coast_arrow_signs_on_post_and_base', () => {
+  const bad = [], signs = worldObjects((m) => /arrow_sign_a/.test(m.name));
+  assert.equal(signs.length, 44, '斷崖海岸的轉彎箭頭牌要剛好 44 塊');
+  for (const o of signs) {
+    const V = o.tris.flat(), [x, , z] = o.pos, ground = groundAt(x, z), l = locate(x, z), name = `${l.s.toFixed(0)} 公尺${sideName(l.side)}側`;
+    const out = (p) => Math.hypot(p[0] - x, p[2] - z), panel = V.filter((p) => out(p) > 0.5), low = Math.min(...panel.map((p) => p[1])), high = Math.max(...V.map((p) => p[1]));
+    if (low - ground < 0.8) { bad.push(`${name}牌面離地 ${(low - ground).toFixed(2)}`); continue; }
+    // 牌面：3.3 × 2.2 公尺，箭頭尖端在半高、朝著路（彎的方向）
+    const tip = panel.reduce((a, b) => (Math.abs(b[1] - low - 1.1) < 0.03 && out(b) > out(a) ? b : a), [x, 0, z]), far = Math.max(...panel.map(out)), [rx, , rz] = P(Math.round(l.s / path.step));
+    if (Math.abs(high - low - 2.2) > 0.03 || Math.abs(far - Math.hypot(1.65, 0.33)) > 0.03 || Math.abs(out(tip) - far) > 0.03) bad.push(`${name}牌面大小變了：高 ${(high - low).toFixed(2)}、半寬 ${far.toFixed(2)}`);
+    if (((tip[0] - x) * (rx - x) + (tip[2] - z) * (rz - z)) / out(tip) / Math.hypot(rx - x, rz - z) < 0.7) bad.push(`${name}箭頭方向反了`);
+    // 底座：看得到、每一點都插進地裡；支柱從地面一路接到牌面
+    const stand = o.tris.filter((t) => t.every((p) => out(p) < 0.5 && p[1] < low + 0.02)), base = stand.flat().filter((p) => out(p) > 0.3);
+    if (!base.length || Math.max(...base.map((p) => p[1] - groundAt(p[0], p[2]))) < 0.1) bad.push(`${name}底座沒露出地面`);
+    const foot = base.filter((p) => p[1] < ground);
+    if (foot.length < 6 || foot.some((p) => p[1] > groundAt(p[0], p[2]))) bad.push(`${name}底座懸空`);
+    let top = ground;
+    for (const [a, b] of stand.map((t) => [Math.min(...t.map((p) => p[1])), Math.max(...t.map((p) => p[1]))]).sort((a, b) => a[0] - b[0])) if (a <= top + 0.02) top = Math.max(top, b);
+    if (low - top > 0.02) bad.push(`${name}支柱只到 ${(top - ground).toFixed(2)}，沒接到牌面`);
+  }
+  assert.equal(bad.length, 0, `arrow sign has no post：${bad.join('、')}`);
+});
+
+test('coast_low_scope_tripod_and_eyepiece', () => {
+  const tris = colored('coast_scope_low_a'), V = tris.flat(), H = Math.max(...V.map((p) => p[1])) - Math.min(...V.map((p) => p[1]));
+  assert.ok(H <= 0.9, `總高 ${H.toFixed(2)}，上限 0.9`);
+  // 離地 14 公分切一刀：剛好三隻腳，彼此隔開
+  const cut = tris.flatMap((t) => [0, 1, 2].flatMap((i) => { const a = t[i], b = t[(i + 1) % 3], k = (0.14 - a[1]) / (b[1] - a[1]); return k >= 0 && k <= 1 ? [Math.atan2(a[2] + (b[2] - a[2]) * k, a[0] + (b[0] - a[0]) * k)] : []; })).sort((a, b) => a - b);
+  const legs = cut.filter((a, i) => (i ? a - cut[i - 1] : a + 2 * Math.PI - cut[cut.length - 1]) > 0.8).length;
+  assert.equal(legs, 3, `scope has no tripod：離地 14 公分處有 ${legs} 隻腳`);
+  // 鏡筒沿 X：鏡口高、目鏡低，而且目鏡明顯比較細
+  const L = Math.min(...V.map((p) => p[0])), R = Math.max(...V.map((p) => p[0])), up = V.filter((p) => p[1] > 0.2); // 0.2 以上才是鏡筒，不算腳
+  const ends = [up.filter((p) => p[0] < Math.min(...up.map((q) => q[0])) + 0.1), up.filter((p) => p[0] > Math.max(...up.map((q) => q[0])) - 0.1)].map((e) => ({ y: avg(e)[1], r: Math.max(...e.map((p) => Math.abs(p[2]))) })).sort((a, b) => a.y - b.y);
+  assert.ok(R - L > 1.2 && ends[1].y - ends[0].y > 0.3, `鏡筒要斜斜朝天，兩端只差 ${(ends[1].y - ends[0].y).toFixed(2)}`);
+  assert.ok(ends[1].r > ends[0].r * 1.4, `目鏡（半徑 ${ends[0].r.toFixed(2)}）要比鏡口（${ends[1].r.toFixed(2)}）細`);
+});
+
+test('coast_low_rocks_angular_strata', () => {
+  const strata = readFileSync(at('tools/blender/island_kit.py'), 'utf8').match(/^STRATA = \((.*)\)/m)[1].match(/#[0-9a-f]{6}/g).map(hexLin), hue = (c) => c.map((v) => v / Math.max(...c)); // 崖壁的顏色；只比色相，明暗是烘上去的
+  for (const name of ['coast_rocks_low_a', 'coast_rocks_low_b']) {
+    const m = glb.g.meshes.find((q) => q.name === name), [q] = m.primitives, k = glb.g.nodes.find((n) => n.mesh === glb.g.meshes.indexOf(m)).scale || [1, 1, 1];
+    const V = glb.read(q.attributes.POSITION).map((p) => p.map((v, i) => v * k[i])), NV = glb.read(q.attributes.NORMAL), C = glb.read(q.attributes.COLOR_0), I = glb.read(q.indices).map((i) => i[0]);
+    const ys = V.map((p) => p[1]), H = Math.max(...ys) - Math.min(...ys), ledges = [];
+    let area = 0, sharp = 0, match = 0;
+    for (let i = 0; i < I.length; i += 3) {
+      const t = [I[i], I[i + 1], I[i + 2]], n = cross(sub(V[t[1]], V[t[0]]), sub(V[t[2]], V[t[0]])), a = Math.hypot(...n), c = avg(t.map((j) => C[j]));
+      if (c[1] > c[0] || a < 1e-6) continue; // 石縫裡的草
+      area += a;
+      if (t.every((j) => dot(NV[j], n) / a / Math.hypot(...NV[j]) > Math.cos(8 * Math.PI / 180))) sharp += a; // 每個面是平的，邊才有稜角
+      if (strata.some((s) => Math.max(...hue(s).map((v, j) => Math.abs(v - hue(c)[j]))) < 0.05)) match += a;
+      if (n[1] / a > 0.85) ledges.push(avg(t.map((j) => V[j]))[1]);
+    }
+    assert.ok(H <= 0.9, `${name} 高 ${H.toFixed(2)}，上限 0.9`);
+    assert.ok(sharp > area * 0.9, `rocks too smooth：${name} 只有 ${(sharp / area * 100).toFixed(0)}% 的面有稜角`);
+    assert.ok(match > area * 0.95, `${name} 只有 ${(match / area * 100).toFixed(0)}% 是崖壁的顏色`);
+    const steps = ledges.sort((a, b) => a - b).filter((y, i, l) => !i || y - l[i - 1] > 0.04).length;
+    assert.ok(steps >= 3, `${name} 只有 ${steps} 層平台`);
+  }
+});
