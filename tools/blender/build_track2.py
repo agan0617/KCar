@@ -3547,6 +3547,7 @@ def white_cliff():
 def rock_faces(faces):
     """dressing.rock：{"from": 度, "full": 度}。坡度在 from 以上的陡坡換成砂岩（canyon_rock.py），full 以上完全是岩壁。
     車開得到的範圍附近只換材質、不往外站。回傳 (草地的頂點, 三角形, 顏色)，岩石另外做成 CanyonCliff。"""
+    import bmesh
     import canyon_rock as CR
     import numpy as np
     cfg = DRESS['rock']
@@ -3589,7 +3590,24 @@ def rock_faces(faces):
         a, b = ((G[iz][ix][k] * (1 - tx) + G[iz][ix + 1][k] * tx) * (1 - tz) + (G[iz + 1][ix][k] * (1 - tx) + G[iz + 1][ix + 1][k] * tx) * tz for k in (0, 1))
         q = math.hypot(a, b)
         return (a / q, b / q) if q > 1.0 else (a, b)
-    v, f, c, rock = CR.carve(faces, lambda i: (*terrain.v[i], F[i // gnx][i % gnx], free[i // gnx][i % gnx], *CG[i // gnx][i % gnx]), down, lambda *q: noise.noise(Vector(q)))
+    nt, bank = len(terrain.v), []
+
+    def point(i):
+        return (*terrain.v[i], F[i // gnx][i % gnx], free[i // gnx][i % gnx], *CG[i // gnx][i % gnx]) if i < nt else (*bank[i - nt], 1.0, 0.0, 0.0, 0.0, 0.0)
+    vob = bpy.data.objects['Verge']  # 路肩網格往上翹成陡坡的那幾塊也換，不往外站
+    bm = bmesh.new()
+    bm.from_mesh(vob.data)
+    steep = [q for q in bm.faces if vob.data.materials[q.material_index].name == 'Ground' and abs(q.normal.z) < math.cos(math.radians(cfg['full']))]
+    for q in steep:
+        k = nt + len(bank)
+        bank += [(p.co.x, p.co.z, -p.co.y) for p in q.verts]
+        faces = [*faces, *((k, k + a, k + a + 1) for a in range(1, len(q.verts) - 1))]
+    log(f'rock: {len(steep)} verge faces, {sum(q.calc_area() for q in steep):.0f} m2')
+    bmesh.ops.delete(bm, geom=steep, context='FACES')
+    bm.to_mesh(vob.data)
+    bm.free()
+    v, f, c, rock = CR.carve(faces, point, down, lambda *q: noise.noise(Vector(q)))
+    clear_cliff(F)
     white_cliff()
     me = bpy.data.meshes.new('CanyonCliff')
     me.materials.append(m_cliff)
@@ -3597,6 +3615,20 @@ def rock_faces(faces):
     bpy.context.scene.collection.objects.link(bpy.data.objects.new('CanyonCliff', me))
     log(f'rock: {len(rock.f)} tris, {len(rock.v)} verts')
     return v, f, c
+
+
+def clear_cliff(F):
+    """長在岩壁面上的樹、石頭與小東西會有半截埋在石頭裡：拿掉。只拿車到不了、沒有碰撞的主題自動撒的東西，_col.json 不變。"""
+    n_ = 0
+    for k in range(len(PLACED) - 1, -1, -1):
+        e, x, y, z, yaw, sc = PLACED[k]
+        if e['name'] in CUT_KEEP or not e['key'].startswith(THEME + ':') or rv_at(x, z) < 1 or grid_at(F, x, z) < 0.35:
+            continue
+        bpy.data.objects.remove(PLACED_OB[k], do_unlink=True)
+        PSTAT[e['key']] -= 1
+        del PLACED[k], PLACED_OB[k]
+        n_ += 1
+    log(f'cliff cleared: {n_} items')
 
 
 def ground_shape():
@@ -3716,8 +3748,8 @@ def tree_skins():
         new = LIB[f'{SKIN}:{nm}']
         s = max(0.72, min(1.7, h / new['size'][2]))
         wide = s
-        if nm.startswith('maple_trunk'):  # 碰撞的半徑照 add_inside_col()；樹幹 0.72 公尺，多邊形最窄處與往上收細共留一成多
-            wide = max(s, min(0.8, max(0.35, 0.08 * max(w, d))) / (0.72 * 0.86))
+        if nm.startswith('maple_trunk'):  # 碰撞的半徑照 add_inside_col()；樹幹 0.72 公尺，多邊形最窄處與往上收細共留兩成半
+            wide = max(s, min(0.8, max(0.35, 0.08 * max(w, d))) / (0.72 * 0.74))
         bpy.data.objects.remove(PLACED_OB[k], do_unlink=True)
         PLACED_OB[k] = inst(new).put(new['me'], (x, y, z), yaw=yaw, scale=(wide, s, wide))
         PLACED[k] = (new, x, y, z, yaw, (wide, s, wide))
