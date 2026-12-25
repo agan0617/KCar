@@ -2,7 +2,7 @@
  "theme": "coast",
  "glb": "coast.glb",
  "generator": "tools/blender/build_props.py",
- "generated": "2026-12-24",
+ "generated": "2026-12-25",
  "legend": {
   "size": "[寬(x), 深(z), 高(y)]，公尺；原點在底部中心，正面朝 +Z",
   "category": "tree 樹／rock 岩石／building 建築／landmark 地標／deco 點綴／trackside 賽道設施",
@@ -681,13 +681,14 @@
    "density": {
     "per_100m": 2
    },
-   "desc": "草坡上的矮石堆（沒有碰撞，0.9 公尺以下）",
+   "desc": "草坡上的矮石堆（有稜角、分層的砂岩；沒有碰撞，0.9 公尺以下）",
    "size": [
     3.14,
     2.37,
     0.81
    ],
    "tris": 395,
+   "tris_real": 212,
    "materials": [
     "P_JpPaint"
    ],
@@ -708,13 +709,14 @@
    "density": {
     "per_100m": 2
    },
-   "desc": "草坡上的矮石堆（沒有碰撞，0.9 公尺以下）",
+   "desc": "草坡上的矮石堆（有稜角、分層的砂岩；沒有碰撞，0.9 公尺以下）",
    "size": [
     2.99,
     2.53,
     0.81
    ],
    "tris": 395,
+   "tris_real": 212,
    "materials": [
     "P_JpPaint"
    ],
@@ -735,13 +737,68 @@
    "density": {
     "per_100m": 2
    },
-   "desc": "矮望遠鏡（沒有碰撞，0.9 公尺以下）",
+   "desc": "矮望遠鏡（三腳架、目鏡；沒有碰撞，0.9 公尺以下）",
    "size": [
     2.7,
     1.7,
     0.86
    ],
    "tris": 415,
+   "tris_real": 641,
+   "materials": [
+    "P_JpPaint"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "arrow_sign_a_skin",
+   "category": "trackside",
+   "use": "roadside",
+   "density": {
+    "per_100m": 1
+   },
+   "desc": "轉彎箭頭牌（箭頭往右；支柱與底座，擺放與碰撞照 common 的 arrow_sign_a）",
+   "size": [
+    3.3,
+    0.8,
+    3.8
+   ],
+   "tris": 268,
+   "materials": [
+    "P_JpPaint"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "arrow_sign_a_L_skin",
+   "category": "trackside",
+   "use": "roadside",
+   "density": {
+    "per_100m": 1
+   },
+   "desc": "轉彎箭頭牌（箭頭往左；支柱與底座，擺放與碰撞照 common 的 arrow_sign_a）",
+   "size": [
+    3.3,
+    0.8,
+    3.8
+   ],
+   "tris": 268,
    "materials": [
     "P_JpPaint"
    ],

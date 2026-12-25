@@ -19,7 +19,7 @@ def row(side, a, b, step, off, *kind, **k):
 def verge(a, b, n=40):
     """開放草坡 a～b 公尺（右側，車開得到）：0.9 公尺以下、沒有碰撞、順著坡擺。花叢帶每 40 公尺留一個空檔，望遠鏡站在空檔裡。"""
     k = dict(on='open', slope=True)
-    return [row(1, a + 54, b, 2 * n, 2.6, 'scope_low_a', yaw=35, **k),
+    return [row(1, a + 54, b, 2 * n, 2.6, 'scope_low_a', yaw=17, **k),
             row(1, a + 32, b, n, 6.8, 'rocks_low_a', 'rocks_low_b', wide=1.9, **k),
             row(1, a + 38, b, n, 7.2, 'rocks_low_b', 'rocks_low_a', wide=1.4, **k),
             *(row(1, a + (20 + 6.1 * q) % n, b, n, 1.9, *kinds, wide=1.45, **k) for q, kinds in enumerate((('bloom_low_a', 'bloom_low_b'), ('bloom_low_b', 'bloom_low_a'), ('bloom_low_a',), ('bloom_low_b',), ('bloom_low_a', 'bloom_low_b')))),
@@ -105,6 +105,7 @@ DRESSING = {
                         {'side': -1, 's': 1050, 'off': 26, 'r': 21, 'up': 9, 'ease': 9}],  # 燈塔右邊那塊：放小攤與樹群當中景
               'stacks': [{'x': 302, 'z': 170, 'r': 7, 'h': 25, 'seed': 3, 'small': [15, -5]}]},
     'far_palm': {'kind': 'palm_far_a', 'off': 40},
+    'skin_ground': ['arrow_sign_a'],  # 轉彎箭頭牌的底座要露在草地上
     # 0～282 公尺、三連髮夾右側與最後接回起點的直線是新字樣；282～1460 與 2164～2592 公尺沒有護牆，漁村從 2592 公尺起兩側都有字
     # arc：髮夾內圈的牆比路中間短很多，字照牆面實際長度排才不會被擠扁
     'walls': [{'to': 282, 'tex': 'wall', 'cap': '#123a6b', 'cuts': WALL_CUTS, 'plain': 0.0165}, {'to': 1460, 'tex': None},
