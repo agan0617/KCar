@@ -2137,7 +2137,7 @@
   ]
  },
  "dressing": {
-  "note": "整條的遠山、岩壁與楓樹，起點直線的佈置與大松鼠（US-045）；溪谷、三連髮夾到崖頂的護牆與花草帶（US-046）",
+  "note": "整條的遠山、岩壁與楓樹，起點直線的佈置與大松鼠（US-045）；溪谷、三連髮夾到崖頂的護牆、花草帶與中景（US-046）",
   "lib": "canyon",
   "ground_far": 100,
   "rock": {
@@ -2148,6 +2148,57 @@
      "side": -1,
      "from": 1030,
      "to": 1190
+    }
+   ],
+   "tors": [
+    {
+     "x": 200,
+     "z": 64,
+     "r": 6.0,
+     "h": 8.5,
+     "seed": 2
+    },
+    {
+     "x": 333,
+     "z": -5,
+     "r": 4.2,
+     "h": 6.5,
+     "seed": 4
+    },
+    {
+     "x": 589,
+     "z": -69,
+     "r": 6.5,
+     "h": 9,
+     "seed": 8
+    },
+    {
+     "x": 790,
+     "z": 66,
+     "r": 6,
+     "h": 9,
+     "seed": 13
+    },
+    {
+     "x": 693,
+     "z": 300,
+     "r": 7,
+     "h": 10,
+     "seed": 22
+    },
+    {
+     "x": 801,
+     "z": 387,
+     "r": 5,
+     "h": 7,
+     "seed": 27
+    },
+    {
+     "x": 700,
+     "z": 466,
+     "r": 5.5,
+     "h": 8,
+     "seed": 31
     }
    ]
   },
@@ -2437,6 +2488,577 @@
     "z": 288,
     "yaw": 90,
     "scale": 1.6
+   },
+   {
+    "kind": "pier_base_a",
+    "x": 520.3,
+    "z": -53.0,
+    "y": 2.2,
+    "yaw": 0,
+    "scale": 1.3
+   },
+   {
+    "kind": "pier_base_a",
+    "x": 526.3,
+    "z": -53.0,
+    "y": -0.6,
+    "yaw": 0,
+    "scale": 1.3
+   },
+   {
+    "kind": "cabin_b",
+    "x": 166,
+    "z": -62,
+    "yaw": -16,
+    "clear": 6.5,
+    "mid": true
+   },
+   {
+    "kind": "maple_orange_far",
+    "x": 222,
+    "z": 60,
+    "yaw": 94,
+    "scale": 1.15,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_red_far",
+    "x": 216.8,
+    "z": 57.6,
+    "yaw": 204,
+    "scale": 1.0,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_gold_far",
+    "x": 225.6,
+    "z": 55.4,
+    "yaw": 314,
+    "scale": 1.05,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_gold_far",
+    "x": 373,
+    "z": -2,
+    "yaw": 188,
+    "scale": 1.15,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_orange_far",
+    "x": 378.2,
+    "z": 0.3999999999999999,
+    "yaw": 298,
+    "scale": 1.0,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_red_far",
+    "x": 369.4,
+    "z": 2.5999999999999996,
+    "yaw": 48,
+    "scale": 1.05,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_orange_far",
+    "x": 405,
+    "z": 8,
+    "yaw": 235,
+    "scale": 1.15,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_red_far",
+    "x": 402.6,
+    "z": 13.2,
+    "yaw": 345,
+    "scale": 1.0,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_gold_far",
+    "x": 400.4,
+    "z": 4.4,
+    "yaw": 95,
+    "scale": 1.05,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "lookout_a",
+    "x": 455,
+    "z": 42,
+    "yaw": -178,
+    "clear": 6.5,
+    "mid": true
+   },
+   {
+    "kind": "cabin_a",
+    "x": 708,
+    "z": -32,
+    "yaw": -45,
+    "clear": 6.5,
+    "mid": true
+   },
+   {
+    "kind": "maple_red_far",
+    "x": 690,
+    "z": -38,
+    "yaw": 63,
+    "scale": 1.15,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_gold_far",
+    "x": 687.6,
+    "z": -32.8,
+    "yaw": 173,
+    "scale": 1.0,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_orange_far",
+    "x": 685.4,
+    "z": -41.6,
+    "yaw": 283,
+    "scale": 1.05,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_gold_far",
+    "x": 727,
+    "z": -24,
+    "yaw": 110,
+    "scale": 1.15,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_orange_far",
+    "x": 721.8,
+    "z": -26.4,
+    "yaw": 220,
+    "scale": 1.0,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_red_far",
+    "x": 730.6,
+    "z": -28.6,
+    "yaw": 330,
+    "scale": 1.05,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "cabin_b",
+    "x": 784,
+    "z": 28,
+    "yaw": -88,
+    "clear": 6.5,
+    "mid": true
+   },
+   {
+    "kind": "cabin_c",
+    "x": 747,
+    "z": 190,
+    "yaw": -177,
+    "clear": 6.5,
+    "mid": true
+   },
+   {
+    "kind": "maple_orange_far",
+    "x": 729,
+    "z": 187,
+    "yaw": 298,
+    "scale": 1.15,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_red_far",
+    "x": 723.8,
+    "z": 184.6,
+    "yaw": 48,
+    "scale": 1.0,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_gold_far",
+    "x": 732.6,
+    "z": 182.4,
+    "yaw": 158,
+    "scale": 1.05,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "cabin_b",
+    "x": 889,
+    "z": 101,
+    "yaw": -34,
+    "clear": 6.5,
+    "mid": true
+   },
+   {
+    "kind": "maple_gold_b",
+    "x": 912,
+    "z": 110,
+    "yaw": 32,
+    "scale": 1.15,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_orange_t",
+    "x": 917.2,
+    "z": 112.4,
+    "yaw": 142,
+    "scale": 1.0,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_red_a",
+    "x": 908.4,
+    "z": 114.6,
+    "yaw": 252,
+    "scale": 1.05,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "lookout_a",
+    "x": 960,
+    "z": 136,
+    "yaw": -77,
+    "clear": 6.5,
+    "mid": true
+   },
+   {
+    "kind": "maple_red_far",
+    "x": 944,
+    "z": 116,
+    "yaw": 126,
+    "scale": 1.15,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_gold_far",
+    "x": 938.8,
+    "z": 113.6,
+    "yaw": 236,
+    "scale": 1.0,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_orange_far",
+    "x": 947.6,
+    "z": 111.4,
+    "yaw": 346,
+    "scale": 1.05,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "cabin_a",
+    "x": 675,
+    "z": 237,
+    "yaw": 102,
+    "clear": 6.5,
+    "mid": true
+   },
+   {
+    "kind": "maple_orange_far",
+    "x": 693,
+    "z": 232,
+    "yaw": 220,
+    "scale": 1.15,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_red_far",
+    "x": 698.2,
+    "z": 234.4,
+    "yaw": 330,
+    "scale": 1.0,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_gold_far",
+    "x": 689.4,
+    "z": 236.6,
+    "yaw": 80,
+    "scale": 1.05,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_gold_far",
+    "x": 709,
+    "z": 291,
+    "yaw": 314,
+    "scale": 1.15,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_orange_far",
+    "x": 703.8,
+    "z": 288.6,
+    "yaw": 64,
+    "scale": 1.0,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_red_far",
+    "x": 712.6,
+    "z": 286.4,
+    "yaw": 174,
+    "scale": 1.05,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "cabin_c",
+    "x": 945,
+    "z": 363,
+    "yaw": -148,
+    "clear": 6.5,
+    "mid": true
+   },
+   {
+    "kind": "maple_red_far",
+    "x": 922,
+    "z": 384,
+    "yaw": 48,
+    "scale": 1.15,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_gold_far",
+    "x": 927.2,
+    "z": 386.4,
+    "yaw": 158,
+    "scale": 1.0,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_orange_far",
+    "x": 918.4,
+    "z": 388.6,
+    "yaw": 268,
+    "scale": 1.05,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_gold_b",
+    "x": 852,
+    "z": 376,
+    "yaw": 95,
+    "scale": 1.15,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_orange_t",
+    "x": 849.6,
+    "z": 381.2,
+    "yaw": 205,
+    "scale": 1.0,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_red_t",
+    "x": 847.4,
+    "z": 372.4,
+    "yaw": 315,
+    "scale": 1.05,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_red_far",
+    "x": 834,
+    "z": 386,
+    "yaw": 189,
+    "scale": 1.15,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_gold_far",
+    "x": 836.4,
+    "z": 380.8,
+    "yaw": 299,
+    "scale": 1.0,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_orange_far",
+    "x": 838.6,
+    "z": 389.6,
+    "yaw": 49,
+    "scale": 1.05,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "cabin_b",
+    "x": 709,
+    "z": 309,
+    "yaw": 51,
+    "clear": 6.5,
+    "mid": true
+   },
+   {
+    "kind": "maple_orange_b",
+    "x": 750,
+    "z": 391,
+    "yaw": 283,
+    "scale": 1.15,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_red_t",
+    "x": 747.6,
+    "z": 396.2,
+    "yaw": 33,
+    "scale": 1.0,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_gold_t",
+    "x": 745.4,
+    "z": 387.4,
+    "yaw": 143,
+    "scale": 1.05,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "lookout_a",
+    "x": 586,
+    "z": 473,
+    "yaw": 140,
+    "clear": 6.5,
+    "mid": true
+   },
+   {
+    "kind": "maple_orange_far",
+    "x": 618,
+    "z": 474,
+    "yaw": 64,
+    "scale": 1.15,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_red_far",
+    "x": 623.2,
+    "z": 476.4,
+    "yaw": 174,
+    "scale": 1.0,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_gold_far",
+    "x": 614.4,
+    "z": 478.6,
+    "yaw": 284,
+    "scale": 1.05,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_red_far",
+    "x": 564,
+    "z": 466,
+    "yaw": 111,
+    "scale": 1.15,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_gold_far",
+    "x": 561.6,
+    "z": 471.2,
+    "yaw": 221,
+    "scale": 1.0,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_orange_far",
+    "x": 559.4,
+    "z": 462.4,
+    "yaw": 331,
+    "scale": 1.05,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "cabin_a",
+    "x": 530,
+    "z": 426,
+    "yaw": 109,
+    "clear": 6.5,
+    "mid": true
+   },
+   {
+    "kind": "maple_orange_far",
+    "x": 512,
+    "z": 386,
+    "yaw": 205,
+    "scale": 1.15,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_red_far",
+    "x": 514.4,
+    "z": 380.8,
+    "yaw": 315,
+    "scale": 1.0,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_gold_far",
+    "x": 516.6,
+    "z": 389.6,
+    "yaw": 65,
+    "scale": 1.05,
+    "clear": 3.2,
+    "mid": true
    }
   ],
   "rows": [
