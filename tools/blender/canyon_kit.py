@@ -58,9 +58,10 @@ def trees():
 LEAF = [(0, 1.0), (.17, .62), (.36, .72), (.30, .30), (.52, .52), (.60, .38), (.92, .42), (.80, .18), (.92, .06), (.50, -.28), (.56, -.46), (.07, -.40), (.07, -.95)]
 
 
-def leaf(b, m, r, color, puff=0.16):
-    """立體楓葉：中間鼓起、兩面都有，中心在 m 的原點、半高 r，正面朝 +Z。"""
-    P = [(x * r, y * r) for x, y in LEAF] + [(-x * r, y * r) for x, y in LEAF[:0:-1]]
+def leaf(b, m, r, color, puff=0.16, stem=0.95):
+    """立體楓葉：中間鼓起、兩面都有，中心在 m 的原點、半高 r，正面朝 +Z。stem＝葉柄伸到中心下面幾倍半高。"""
+    L = [*LEAF[:-1], (LEAF[-1][0], -stem)]
+    P = [(x * r, y * r) for x, y in L] + [(-x * r, y * r) for x, y in L[:0:-1]]
     n = len(P)
     for s in (1, -1):
         V = [(0, -0.05 * r, s * puff * r)] + [(x, y, 0) for x, y in P]
@@ -139,9 +140,9 @@ def start_gate(kit, name='arch_start_a', inner=8.0, outer=10.08):
         for y, z in ((10.0, 1.32), (10.42, 0.78)):
             b.add(box(2 * cx + 3.3, 0.09, 0.12), tag('#8f3d22'), M((0, y, sz * z), rot=(sz * 0.6, 0, 0)))
     b.add(cylinder(0.2, 2 * cx + 3.7, 8), tag(DARK), M((-cx - 1.85, 10.95, 0), rot=(0, 0, -math.pi / 2)))
-    for sz in (1, -1):
-        leaf(b, M((0, 11.45, sz * 0.5), rot=(0, 0 if sz > 0 else math.pi, 0), scale=(Q * 1.05, 1, 1)), 1.75, RED, 0.12)
-        leaf(b, M((0, 11.45, sz * 0.38), rot=(0, 0 if sz > 0 else math.pi, 0), scale=(Q * 1.05, 1, 1)), 2.0, GOLD, 0.06)
+    for sz in (1, -1):                                                  # 葉柄剪短、藏在屋頂裡：照原長會穿過屋頂，從屋簷下露出來
+        leaf(b, M((0, 11.45, sz * 0.5), rot=(0, 0 if sz > 0 else math.pi, 0), scale=(Q * 1.05, 1, 1)), 1.75, RED, 0.12, 0.5)
+        leaf(b, M((0, 11.45, sz * 0.38), rot=(0, 0 if sz > 0 else math.pi, 0), scale=(Q * 1.05, 1, 1)), 2.0, GOLD, 0.06, 0.48)
     return finish(b, cell=3.6, strict=True)
 
 
@@ -287,6 +288,19 @@ def firewood(name='firewood_a'):
     b.add(box(0.08, 0.9, 0.08), tag(WOOD), M((1.12, 0.92, 1.35), rot=(0, 0, -0.5)))
     b.add(box(0.34, 0.24, 0.07), tag('#7d8790'), M((0.98, 0.58, 1.35), rot=(0, 0, -0.5)))
     return finish(b, cell=1.4, rays=14)
+
+
+def scree(name, seed):
+    """岩腳的碎石堆：三四顆跟岩壁同色的矮石頭，擋住岩壁與草坡的交界。"""
+    rnd = np.random.default_rng(seed)
+    sp = Soup(name)
+    R = [((0, 0), (1.15, 0.85, 0.85))] + [((1.3 * math.cos(a), 0.7 * math.sin(a)), (0.45 + 0.3 * rnd.random(), 0.35 + 0.25 * rnd.random(), 0.42 + 0.2 * rnd.random())) for a in (0.2 + seed, 2.6 + seed, 4.3 + seed)]
+    for i, ((x, z), (w, h, d)) in enumerate(R):
+        f = lambda p, c=(x, 0.0, z), r=(w, h, d), i=i: np.maximum(SC.ellipsoid(p, c, r) + 0.06 * np.sin(p[:, 0] * 4 + i) * np.sin(p[:, 2] * 5 + p[:, 1] * 3), -0.5 - p[:, 1])  # noqa: E731
+        v, n, t, _ = SC.sculpt(f, (x - w - 0.2, -0.6, z - d - 0.2), (x + w + 0.2, h + 0.2, z + d + 0.2), max(w, h) / 6, 150 if i == 0 else 70, None, 0.5, sym=False)
+        c = np.where((np.floor(v[:, 1:2] / 0.3 + 0.4 * np.sin(v[:, :1] * 2 + i)).astype(int) % 2) == 0, lin(('#b9502f', '#cf6a3c')[i % 2]), lin('#e2a06a'))
+        sp.add(v, t, n[t], (c * (0.6 + 0.4 * np.clip(v[:, 1:2] / 0.4, 0, 1)))[t], SK.paint())
+    return sp.build()
 
 
 def leaf_pile(name, seed):

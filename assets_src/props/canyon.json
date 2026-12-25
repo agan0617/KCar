@@ -2,7 +2,7 @@
  "theme": "canyon",
  "glb": "canyon.glb",
  "generator": "tools/blender/build_props.py",
- "generated": "2026-12-24",
+ "generated": "2026-12-25",
  "legend": {
   "size": "[寬(x), 深(z), 高(y)]，公尺；原點在底部中心，正面朝 +Z",
   "category": "tree 樹／rock 岩石／building 建築／landmark 地標／deco 點綴／trackside 賽道設施",
@@ -530,7 +530,7 @@
     3.63,
     13.45
    ],
-   "tris": 3800,
+   "tris": 3798,
    "like": "arch_start_a",
    "materials": [
     "P_JpPaint",
@@ -1185,6 +1185,33 @@
    ]
   },
   {
+   "name": "scree_a",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_100m": 2
+   },
+   "desc": "岩腳的碎石堆",
+   "size": [
+    3.11,
+    2.38,
+    1.37
+   ],
+   "tris": 360,
+   "materials": [
+    "P_JpPaint"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
    "name": "leaves_b",
    "category": "trackside",
    "use": "track",
@@ -1200,6 +1227,33 @@
    "tris": 1027,
    "materials": [
     "P_JpFoliage",
+    "P_JpPaint"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "scree_b",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_100m": 2
+   },
+   "desc": "岩腳的碎石堆",
+   "size": [
+    3.42,
+    2.1,
+    1.37
+   ],
+   "tris": 360,
+   "materials": [
     "P_JpPaint"
    ],
    "emissive": [],

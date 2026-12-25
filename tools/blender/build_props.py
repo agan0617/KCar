@@ -1895,6 +1895,7 @@ def theme_canyon():
     add('firewood_a', T, 'track', W, '柴堆與砍柴墩', YK.firewood())
     for i, c in enumerate('ab'):
         add(f'leaves_{c}', T, 'track', W, '落葉堆', YK.leaf_pile(f'leaves_{c}', 4 + i))
+        add(f'scree_{c}', T, 'track', W, '岩腳的碎石堆', YK.scree(f'scree_{c}', 2 + i), center='keep')
 
 
 def theme_sakura():

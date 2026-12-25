@@ -39,18 +39,22 @@ def market():
 # 大松鼠：起跑正前方偏右的山坡上，五個零件擺在同一點，臉朝起跑格
 SQUIRREL = [{'kind': f'squirrel_{p}', 'x': 330, 'z': 35, 'y': 27.0, 'yaw': -96, 'scale': 2.0} for p in ('base', 'body', 'face', 'acorn', 'tail')]
 
+# 從崖頂平台會看到大松鼠的背面露出半截：在平台外側補幾棵樹擋住（起跑時看不到這裡）
+SCREEN = [{'kind': k, 'x': x, 'z': z, 'yaw': w, 'scale': s} for k, x, z, w, s in (
+    ('maple_orange_b', 522.6, 299.2, 0, 1.6), ('pine_a', 526.3, 294.8, 40, 1.5), ('maple_gold_b', 533, 288, 90, 1.6))]
+
 # 精細佈置（格式見 tools/blender/TRACK_V2.md 的 dressing）。只換畫面，路線與碰撞不變
 DRESSING = {
     'note': '整條的遠山、岩壁與楓樹，起點直線的佈置與大松鼠（US-045）',
     'lib': 'canyon',      # 自己的物件庫與護牆字樣。不能寫 look：會寫進 canyon_path.json，天空也會換掉
     'ground_far': 100,    # 離路 100 公尺以外的地形切粗
-    'rock': {'from': 44, 'full': 52},  # 這麼陡（度）的坡換成一層一層的紅色砂岩
-    'trees': {'near': 40, 'pine': 0.08},
+    'rock': {'from': 44, 'full': 52, 'foot': [{'side': -1, 'from': 1030, 'to': 1190}]},  # 這麼陡（度）的坡換成一層一層的紅色砂岩；foot＝沿岩腳擺碎石與落葉
+    'trees': {'near': 40, 'pine': 0.08, 'mix': [[550, -306, 32]]},  # mix：長甩彎外側那一團紅樹打散顏色
     'walls': [{'to': 182, **LETTERS}, {'to': 3429, 'tex': None}, LETTERS],
     'wall_plain': ['#9c1c20', '#fbf1d9', '#4a2a1c'],  # 還沒印字的護牆：深紅、米白相間
     'fence': {'rail': '#9c1c20', 'plank': '#fbf1d9', 'post': '#7a4a2c'},
     'cut': [{'side': s, 'from': -106, 'to': 170, 'off': 13} for s in (-1, 1)],  # 讓位給市集（只清沒有碰撞的）
-    'late': SQUIRREL,
+    'late': SQUIRREL + SCREEN,
     'rows': market(),
 }
 

@@ -3185,11 +3185,11 @@ def dressing_cut():
 
 
 def dressing_late():
-    """dressing.late：[{kind, x, z, y, yaw, scale}]，最後才擺、不登記占位也沒有碰撞（車到不了的大地標），yaw＝正面朝 +Z 起轉幾度。"""
+    """dressing.late：[{kind, x, z, y, yaw, scale}]，最後才擺、不登記占位也沒有碰撞（車到不了的大地標），沒寫 y 就貼地，yaw＝正面朝 +Z 起轉幾度。"""
     for it in DRESS.get('late', []):
         if rv_at(it['x'], it['z']) < 0 and gh(it['x'], it['z']) > WATER_Y - 0.4:  # 水面上可以：車一碰水就被送回路上
             raise SystemExit(f'dressing.late 的 {it["kind"]} 在車開得到的地方')
-        put(L(it['kind']), it['x'], it['y'], it['z'], math.radians(it.get('yaw', 0)), it.get('scale', 1.0))
+        put(L(it['kind']), it['x'], it.get('y', gh(it['x'], it['z'])), it['z'], math.radians(it.get('yaw', 0)), it.get('scale', 1.0))
 
 
 LOW_GREEN = ('azalea_a', 'azalea_b', 'hedge_a', 'planter_a', 'bloom_a', 'bloom_b')
@@ -3608,6 +3608,7 @@ def rock_faces(faces):
     bm.free()
     v, f, c, rock = CR.carve(faces, point, down, lambda *q: noise.noise(Vector(q)))
     clear_cliff(F)
+    cliff_foot(F, down)
     white_cliff()
     me = bpy.data.meshes.new('CanyonCliff')
     me.materials.append(m_cliff)
@@ -3629,6 +3630,32 @@ def clear_cliff(F):
         del PLACED[k], PLACED_OB[k]
         n_ += 1
     log(f'cliff cleared: {n_} items')
+
+
+def cliff_foot(F, down):
+    """dressing.rock 的 foot：[{side, from, to}]，沿岩壁跟草坡的交界擺碎石堆與落葉堆，把生硬的邊收掉。只擺車到不了的地方，沒有碰撞。"""
+    n_ = 0
+    for q in DRESS['rock'].get('foot', []):
+        rnd, s = random.Random(int(q['from'])), q['from']
+        while s < q['to']:
+            j = int(round(s / MAIN.step)) % N
+            c, r = MAIN.S[j], MAIN.R[j]
+            for k in range(200):  # 從路邊往外找第一個變成岩壁的地方
+                lat = q['side'] * (MAIN.hw[j] + 2 + 0.25 * k)
+                x, z = c[0] + r[0] * lat, c[2] + r[2] * lat
+                if grid_at(F, x, z) > 0:
+                    break
+            else:
+                s += 2
+                continue
+            kind, sc = ('scree_a', 'scree_b', 'leaves_a', 'scree_b', 'scree_a', 'leaves_b')[n_ % 6], rnd.uniform(1.3, 2.2)
+            x, z = x + r[0] * q['side'] * 0.35 * sc, z + r[2] * q['side'] * 0.35 * sc  # 往岩壁那邊靠，蓋住交界
+            dx, dz = down(x, z)
+            if rv_at(x, z) > 1 and track_margin(x, z, 60) > 2.5 * sc:
+                put(L(kind), x, gh(x + 0.7 * sc * dx, z + 0.7 * sc * dz) - 0.05, z, yaw_face(dx, dz) + rnd.uniform(-0.3, 0.3), sc)
+                n_ += 1
+            s += rnd.uniform(1.0, 1.6) * sc
+    log(f'cliff foot: {n_} items')
 
 
 def ground_shape():
@@ -3724,9 +3751,9 @@ def settle(meshes, where):
 
 
 def tree_skins():
-    """dressing.trees：{"near": 40, "pine": 0.12}。主題原本的樹全部換成這條賽道自己的楓樹與松樹（canyon_kit.py）：
+    """dressing.trees：{"near": 40, "pine": 0.12, "mix": [[x, z, 半徑]]}。mix 範圍裡三種顏色打散、只用露得出樹幹的寬樹冠。主題原本的樹全部換成這條賽道自己的楓樹與松樹（canyon_kit.py）：
     位置、碰撞不動，高度照原本的。離路 near 公尺以外用省面版；車撞得到的用樹幹粗的那一款，樹幹一定不比碰撞細。"""
-    cfg, n_ = DRESS.get('trees'), {}
+    cfg, n_, mixed = DRESS.get('trees'), {}, 0
     if not cfg:
         return
 
@@ -3745,6 +3772,9 @@ def tree_skins():
         else:
             v = 1.3 * noise.noise(Vector((x * 0.011, z * 0.011, 17.0))) + q.uniform(-0.42, 0.42)
             nm = f'maple_{"red" if v < -0.14 else "gold" if v > 0.16 else "orange"}_' + (q.choice('ab') if near else 'far')
+            if near and any(math.hypot(x - a, z - b) < r for a, b, r in cfg.get('mix', [])):
+                nm = f'maple_{("gold", "red", "orange")[mixed % 3]}_a'
+                mixed += 1
         new = LIB[f'{SKIN}:{nm}']
         s = max(0.72, min(1.7, h / new['size'][2]))
         wide = s

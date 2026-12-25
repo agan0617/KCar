@@ -2142,11 +2142,25 @@
   "ground_far": 100,
   "rock": {
    "from": 44,
-   "full": 52
+   "full": 52,
+   "foot": [
+    {
+     "side": -1,
+     "from": 1030,
+     "to": 1190
+    }
+   ]
   },
   "trees": {
    "near": 40,
-   "pine": 0.08
+   "pine": 0.08,
+   "mix": [
+    [
+     550,
+     -306,
+     32
+    ]
+   ]
   },
   "walls": [
    {
@@ -2239,6 +2253,27 @@
     "y": 27.0,
     "yaw": -96,
     "scale": 2.0
+   },
+   {
+    "kind": "maple_orange_b",
+    "x": 522.6,
+    "z": 299.2,
+    "yaw": 0,
+    "scale": 1.6
+   },
+   {
+    "kind": "pine_a",
+    "x": 526.3,
+    "z": 294.8,
+    "yaw": 40,
+    "scale": 1.5
+   },
+   {
+    "kind": "maple_gold_b",
+    "x": 533,
+    "z": 288,
+    "yaw": 90,
+    "scale": 1.6
    }
   ],
   "rows": [

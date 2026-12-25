@@ -383,4 +383,6 @@ Kenney、Quaternius 的素材都是 **CC0 1.0**（公眾領域），可商用、
 | `crates_a` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
 | `firewood_a` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
 | `leaves_a` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `scree_a` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
 | `leaves_b` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `scree_b` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
