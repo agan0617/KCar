@@ -115,6 +115,15 @@ def bands3(band, D):
     return out
 
 
+def village():
+    """楓林小村的街景（護牆外第一排）：燈籠柱、柴堆、栗子攤、旗。"""
+    out = []
+    for side, k in ((-1, 0), (1, 1)):
+        out += [row(side, 3030 + 17 * k, 3420, 34, 2.5, 'lantern_post_a'), row(side, 3041 + 21 * k, 3420, 68, 1.0, *FLAGS[2 * k:], *FLAGS[:2 * k]),
+                row(side, 3052 + 24 * k, 3400, 96, 5.2, *(('stall_c', 'firewood_a', 'hay_b') if k else ('firewood_a', 'stall_b', 'hay_b')))]
+    return out
+
+
 # 大松鼠：起跑正前方偏右的山坡上，五個零件擺在同一點，臉朝起跑格
 SQUIRREL = [{'kind': f'squirrel_{p}', 'x': 330, 'z': 35, 'y': 27.0, 'yaw': -96, 'scale': 2.0} for p in ('base', 'body', 'face', 'acorn', 'tail')]
 
@@ -166,8 +175,32 @@ TORS = [
     {'x': 200, 'z': 64, 'r': 6.0, 'h': 8.5, 'seed': 2}, {'x': 333, 'z': -5, 'r': 4.2, 'h': 6.5, 'seed': 4}, {'x': 589, 'z': -69, 'r': 6.5, 'h': 9, 'seed': 8},
     {'x': 790, 'z': 66, 'r': 6, 'h': 9, 'seed': 13}, {'x': 693, 'z': 300, 'r': 7, 'h': 10, 'seed': 22}, {'x': 801, 'z': 387, 'r': 5, 'h': 7, 'seed': 27},
     {'x': 700, 'z': 466, 'r': 5.5, 'h': 8, 'seed': 31},
-    {'x': 499, 'z': -367, 'r': 10, 'h': 24, 'seed': 46}, {'x': 549, 'z': -371, 'r': 9.5, 'h': 17, 'seed': 47}]  # 瀑布兩旁一階一階矮下去的岩壁
+    # 吊橋、瀑布到楓林小村（US-047）
+    {'x': 611, 'z': 154, 'r': 6, 'h': 11, 'seed': 41}, {'x': 581, 'z': -119, 'r': 6, 'h': 11, 'seed': 42}, {'x': 452, 'z': -167, 'r': 6, 'h': 12, 'seed': 43},
+    {'x': 499, 'z': -367, 'r': 10, 'h': 24, 'seed': 46}, {'x': 549, 'z': -371, 'r': 9.5, 'h': 17, 'seed': 47},  # 瀑布兩旁一階一階矮下去的岩壁
+    {'x': 394, 'z': -384, 'r': 5.5, 'h': 10, 'seed': 44}, {'x': 131, 'z': -293, 'r': 5.5, 'h': 9, 'seed': 45}]
 
+# 稜線、吊橋、瀑布彎、跳台到楓林小村的中景（1,862～3,429 公尺，US-047）。村子的木屋相鄰兩棟樣式不同
+MID3 = (
+    ('grove_far', 497, 348, 40), ('grove', 588, 283, 41), ('grove_far', 505, 270, 42),
+    ('cabin_b', 503, 234, 90), ('grove_far', 503, 206, 43), ('cabin_c', 603, 224, -90), ('grove_far', 615, 194, 44), ('grove_far', 603, 176, 45),
+    ('grove_far', 487, 133, 46), ('lookout_a', 498, 106, 90), ('grove_far', 499, 85, 47),
+    ('grove_far', 579, -97, 48), ('grove_far', 591, -147, 49), ('grove_far', 458, -127, 50),
+    ('grove_far', 577, -217, 51), ('cabin_a', 577, -247, -80), ('grove_far', 586, -262, 52), ('grove_far', 568, -273, 53),
+    ('cabin_c', 456, -385, -5), ('grove_far', 441, -394, 55), ('grove_far', 411, -383, 56), ('grove_far', 376, -384, 57),
+    ('cabin_a', 353, -344, 35), ('grove_far', 324, -332, 58), ('grove', 361, -257, 59),
+    ('grove_far', 161, -193, 60), ('grove_far', 161, -291, 61),
+    # 村子左側（車子的左手邊，由遠到近）
+    ('cabin_a', 45, -207, 175), ('grove_far', 66, -190, 64), ('grove_far', 12, -176, 65), ('cabin_c', -15, -165, -155), ('grove_far', -28, -141, 66),
+    ('cabin_a', -40, -157, -168), ('grove_far', -62, -121, 67), ('cabin_c', -95, -154.7, 180), ('grove_far', -97, -124, 68),
+    ('grove_far', -112, -127, 69), ('cabin_b', -131, -117, -92), ('grove_far', -118, -100, 70), ('cabin_c', -131, -94, -90),
+    ('grove_far', -124, -76, 71), ('grove_far', -120, -50, 72), ('grove_far', -110, -62, 73),
+    # 村子右側
+    ('grove_far', 72, -291, 74), ('cabin_b', 32.5, -264, 15), ('grove_far', 9, -283, 75), ('cabin_c', -8, -241.5, 40), ('grove_far', -41, -244, 76),
+    ('grove_far', -72, -228, 77), ('cabin_b', -95, -209, 0), ('grove_far', -122, -225, 78), ('cabin_c', -126, -204, 18), ('grove_far', -156, -212, 79),
+    ('grove_far', -191, -174, 80), ('cabin_b', -180, -151, 70), ('grove_far', -203, -139, 81), ('cabin_c', -185, -119.5, 88), ('grove_far', -205, -105, 82), ('cabin_a', -185, -84, 90),
+    ('grove_far', -205, -66, 83), ('cabin_b', -184.5, -50, 95), ('grove_far', -201, -30, 84), ('cabin_c', -174, -17, 118), ('grove_far', -180, 22, 85), ('cabin_a', -144, 15, 145), ('grove_far', -146, 41, 86),
+)
 # 吊橋橋柱的石砌基座（溪對岸岩壁前的兩根共用一座）：平台往路這邊伸出來站在溪床上，蓋住橋柱插進岩壁的斜切口，只有造型。靠路這邊的兩根車開得到，不加
 PIER_BASES = [{'kind': 'pier_base_a', 'x': 523.3, 'z': -53.0, 'y': -1.5, 'yaw': 0, 'scale': 1.0},
               *({'kind': 'boulder_a', 'x': x, 'z': z, 'y': y, 'yaw': w, 'scale': k} for x, z, y, w, k in (
@@ -181,7 +214,7 @@ FALL_TOP = [{'kind': k, 'x': x, 'z': z, 'y': y, 'yaw': w, 'scale': s} for k, x, 
 
 def middle():
     out, C = [], ('red', 'gold', 'orange')
-    for kind, x, z, q, *sc in MID:
+    for kind, x, z, q, *sc in MID + MID3:
         if not kind.startswith('grove'):
             out.append({'kind': kind, 'x': x, 'z': z, 'yaw': q, 'scale': sc[0] if sc else 1.0, 'clear': 3.2 if kind.startswith(('maple', 'pine')) else 6.5, 'mid': True})
             if len(sc) > 1:
@@ -210,7 +243,7 @@ DRESSING = {
     'fence': {'rail': '#9c1c20', 'plank': '#fbf1d9', 'post': '#7a4a2c'},
     'cut': [{'side': s, 'from': -106, 'to': 170, 'off': 13} for s in (-1, 1)],  # 讓位給市集（只清沒有碰撞的）
     'late': SQUIRREL + SCREEN + PIER_BASES + FALL_TOP + middle(),
-    'rows': market(),
+    'rows': market() + village(),
     'bands': bands(),
     'ground_plain': [42, '#b39b4c'],  # 遠處的草坡不疊草葉細紋：遠看會擠成一排排條紋
     'shade_near': {'scree_': 12, 'leaves_': 12, 'maple_': 26, 'pine_': 26},  # 省檔案（約 30 KB）：離路這麼遠以外的碎石、落葉、樹不畫貼地陰影（遊戲的影子照舊），車上看不出差別

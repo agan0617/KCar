@@ -2201,6 +2201,27 @@
      "seed": 31
     },
     {
+     "x": 611,
+     "z": 154,
+     "r": 6,
+     "h": 11,
+     "seed": 41
+    },
+    {
+     "x": 581,
+     "z": -119,
+     "r": 6,
+     "h": 11,
+     "seed": 42
+    },
+    {
+     "x": 452,
+     "z": -167,
+     "r": 6,
+     "h": 12,
+     "seed": 43
+    },
+    {
      "x": 499,
      "z": -367,
      "r": 10,
@@ -2213,6 +2234,20 @@
      "r": 9.5,
      "h": 17,
      "seed": 47
+    },
+    {
+     "x": 394,
+     "z": -384,
+     "r": 5.5,
+     "h": 10,
+     "seed": 44
+    },
+    {
+     "x": 131,
+     "z": -293,
+     "r": 5.5,
+     "h": 9,
+     "seed": 45
     }
    ]
   },
@@ -3279,6 +3314,1392 @@
     "scale": 1.05,
     "clear": 3.2,
     "mid": true
+   },
+   {
+    "kind": "maple_gold_far",
+    "x": 497,
+    "z": 348,
+    "yaw": 80,
+    "scale": 1.15,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_orange_far",
+    "x": 502.2,
+    "z": 350.4,
+    "yaw": 190,
+    "scale": 1.0,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_red_far",
+    "x": 493.4,
+    "z": 352.6,
+    "yaw": 300,
+    "scale": 1.05,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_orange_b",
+    "x": 588,
+    "z": 283,
+    "yaw": 127,
+    "scale": 1.15,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_red_t",
+    "x": 585.6,
+    "z": 288.2,
+    "yaw": 237,
+    "scale": 1.0,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_gold_t",
+    "x": 583.4,
+    "z": 279.4,
+    "yaw": 347,
+    "scale": 1.05,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_red_far",
+    "x": 505,
+    "z": 270,
+    "yaw": 174,
+    "scale": 1.15,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_gold_far",
+    "x": 499.8,
+    "z": 267.6,
+    "yaw": 284,
+    "scale": 1.0,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_orange_far",
+    "x": 508.6,
+    "z": 265.4,
+    "yaw": 34,
+    "scale": 1.05,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "cabin_b",
+    "x": 503,
+    "z": 234,
+    "yaw": 90,
+    "scale": 1.0,
+    "clear": 6.5,
+    "mid": true
+   },
+   {
+    "kind": "maple_gold_far",
+    "x": 503,
+    "z": 206,
+    "yaw": 221,
+    "scale": 1.15,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_orange_far",
+    "x": 505.4,
+    "z": 200.8,
+    "yaw": 331,
+    "scale": 1.0,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_red_far",
+    "x": 507.6,
+    "z": 209.6,
+    "yaw": 81,
+    "scale": 1.05,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "cabin_c",
+    "x": 603,
+    "z": 224,
+    "yaw": -90,
+    "scale": 1.0,
+    "clear": 6.5,
+    "mid": true
+   },
+   {
+    "kind": "maple_orange_far",
+    "x": 615,
+    "z": 194,
+    "yaw": 268,
+    "scale": 1.15,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_red_far",
+    "x": 620.2,
+    "z": 196.4,
+    "yaw": 18,
+    "scale": 1.0,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_gold_far",
+    "x": 611.4,
+    "z": 198.6,
+    "yaw": 128,
+    "scale": 1.05,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_red_far",
+    "x": 603,
+    "z": 176,
+    "yaw": 315,
+    "scale": 1.15,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_gold_far",
+    "x": 600.6,
+    "z": 181.2,
+    "yaw": 65,
+    "scale": 1.0,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_orange_far",
+    "x": 598.4,
+    "z": 172.4,
+    "yaw": 175,
+    "scale": 1.05,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_gold_far",
+    "x": 487,
+    "z": 133,
+    "yaw": 2,
+    "scale": 1.15,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_orange_far",
+    "x": 481.8,
+    "z": 130.6,
+    "yaw": 112,
+    "scale": 1.0,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_red_far",
+    "x": 490.6,
+    "z": 128.4,
+    "yaw": 222,
+    "scale": 1.05,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "lookout_a",
+    "x": 498,
+    "z": 106,
+    "yaw": 90,
+    "scale": 1.0,
+    "clear": 6.5,
+    "mid": true
+   },
+   {
+    "kind": "maple_orange_far",
+    "x": 499,
+    "z": 85,
+    "yaw": 49,
+    "scale": 1.15,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_red_far",
+    "x": 501.4,
+    "z": 79.8,
+    "yaw": 159,
+    "scale": 1.0,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_gold_far",
+    "x": 503.6,
+    "z": 88.6,
+    "yaw": 269,
+    "scale": 1.05,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_red_far",
+    "x": 579,
+    "z": -97,
+    "yaw": 96,
+    "scale": 1.15,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_gold_far",
+    "x": 584.2,
+    "z": -94.6,
+    "yaw": 206,
+    "scale": 1.0,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_orange_far",
+    "x": 575.4,
+    "z": -92.4,
+    "yaw": 316,
+    "scale": 1.05,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_gold_far",
+    "x": 591,
+    "z": -147,
+    "yaw": 143,
+    "scale": 1.15,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_orange_far",
+    "x": 588.6,
+    "z": -141.8,
+    "yaw": 253,
+    "scale": 1.0,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_red_far",
+    "x": 586.4,
+    "z": -150.6,
+    "yaw": 3,
+    "scale": 1.05,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_orange_far",
+    "x": 458,
+    "z": -127,
+    "yaw": 190,
+    "scale": 1.15,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_red_far",
+    "x": 452.8,
+    "z": -129.4,
+    "yaw": 300,
+    "scale": 1.0,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_gold_far",
+    "x": 461.6,
+    "z": -131.6,
+    "yaw": 50,
+    "scale": 1.05,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_red_far",
+    "x": 577,
+    "z": -217,
+    "yaw": 237,
+    "scale": 1.15,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_gold_far",
+    "x": 579.4,
+    "z": -222.2,
+    "yaw": 347,
+    "scale": 1.0,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_orange_far",
+    "x": 581.6,
+    "z": -213.4,
+    "yaw": 97,
+    "scale": 1.05,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "cabin_a",
+    "x": 577,
+    "z": -247,
+    "yaw": -80,
+    "scale": 1.0,
+    "clear": 6.5,
+    "mid": true
+   },
+   {
+    "kind": "maple_gold_far",
+    "x": 586,
+    "z": -262,
+    "yaw": 284,
+    "scale": 1.15,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_orange_far",
+    "x": 591.2,
+    "z": -259.6,
+    "yaw": 34,
+    "scale": 1.0,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_red_far",
+    "x": 582.4,
+    "z": -257.4,
+    "yaw": 144,
+    "scale": 1.05,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_orange_far",
+    "x": 568,
+    "z": -273,
+    "yaw": 331,
+    "scale": 1.15,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_red_far",
+    "x": 565.6,
+    "z": -267.8,
+    "yaw": 81,
+    "scale": 1.0,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_gold_far",
+    "x": 563.4,
+    "z": -276.6,
+    "yaw": 191,
+    "scale": 1.05,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "cabin_c",
+    "x": 456,
+    "z": -385,
+    "yaw": -5,
+    "scale": 1.0,
+    "clear": 6.5,
+    "mid": true
+   },
+   {
+    "kind": "maple_gold_far",
+    "x": 441,
+    "z": -394,
+    "yaw": 65,
+    "scale": 1.15,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_orange_far",
+    "x": 443.4,
+    "z": -399.2,
+    "yaw": 175,
+    "scale": 1.0,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_red_far",
+    "x": 445.6,
+    "z": -390.4,
+    "yaw": 285,
+    "scale": 1.05,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_orange_far",
+    "x": 411,
+    "z": -383,
+    "yaw": 112,
+    "scale": 1.15,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_red_far",
+    "x": 416.2,
+    "z": -380.6,
+    "yaw": 222,
+    "scale": 1.0,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_gold_far",
+    "x": 407.4,
+    "z": -378.4,
+    "yaw": 332,
+    "scale": 1.05,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_red_far",
+    "x": 376,
+    "z": -384,
+    "yaw": 159,
+    "scale": 1.15,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_gold_far",
+    "x": 373.6,
+    "z": -378.8,
+    "yaw": 269,
+    "scale": 1.0,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_orange_far",
+    "x": 371.4,
+    "z": -387.6,
+    "yaw": 19,
+    "scale": 1.05,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "cabin_a",
+    "x": 353,
+    "z": -344,
+    "yaw": 35,
+    "scale": 1.0,
+    "clear": 6.5,
+    "mid": true
+   },
+   {
+    "kind": "maple_gold_far",
+    "x": 324,
+    "z": -332,
+    "yaw": 206,
+    "scale": 1.15,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_orange_far",
+    "x": 318.8,
+    "z": -334.4,
+    "yaw": 316,
+    "scale": 1.0,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_red_far",
+    "x": 327.6,
+    "z": -336.6,
+    "yaw": 66,
+    "scale": 1.05,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_orange_b",
+    "x": 361,
+    "z": -257,
+    "yaw": 253,
+    "scale": 1.15,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_red_t",
+    "x": 363.4,
+    "z": -262.2,
+    "yaw": 3,
+    "scale": 1.0,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_gold_t",
+    "x": 365.6,
+    "z": -253.4,
+    "yaw": 113,
+    "scale": 1.05,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_red_far",
+    "x": 161,
+    "z": -193,
+    "yaw": 300,
+    "scale": 1.15,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_gold_far",
+    "x": 166.2,
+    "z": -190.6,
+    "yaw": 50,
+    "scale": 1.0,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_orange_far",
+    "x": 157.4,
+    "z": -188.4,
+    "yaw": 160,
+    "scale": 1.05,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_gold_far",
+    "x": 161,
+    "z": -291,
+    "yaw": 347,
+    "scale": 1.15,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_orange_far",
+    "x": 158.6,
+    "z": -285.8,
+    "yaw": 97,
+    "scale": 1.0,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_red_far",
+    "x": 156.4,
+    "z": -294.6,
+    "yaw": 207,
+    "scale": 1.05,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "cabin_a",
+    "x": 45,
+    "z": -207,
+    "yaw": 175,
+    "scale": 1.0,
+    "clear": 6.5,
+    "mid": true
+   },
+   {
+    "kind": "maple_gold_far",
+    "x": 66,
+    "z": -190,
+    "yaw": 128,
+    "scale": 1.15,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_orange_far",
+    "x": 71.2,
+    "z": -187.6,
+    "yaw": 238,
+    "scale": 1.0,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_red_far",
+    "x": 62.4,
+    "z": -185.4,
+    "yaw": 348,
+    "scale": 1.05,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_orange_far",
+    "x": 12,
+    "z": -176,
+    "yaw": 175,
+    "scale": 1.15,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_red_far",
+    "x": 9.6,
+    "z": -170.8,
+    "yaw": 285,
+    "scale": 1.0,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_gold_far",
+    "x": 7.4,
+    "z": -179.6,
+    "yaw": 35,
+    "scale": 1.05,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "cabin_c",
+    "x": -15,
+    "z": -165,
+    "yaw": -155,
+    "scale": 1.0,
+    "clear": 6.5,
+    "mid": true
+   },
+   {
+    "kind": "maple_red_far",
+    "x": -28,
+    "z": -141,
+    "yaw": 222,
+    "scale": 1.15,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_gold_far",
+    "x": -33.2,
+    "z": -143.4,
+    "yaw": 332,
+    "scale": 1.0,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_orange_far",
+    "x": -24.4,
+    "z": -145.6,
+    "yaw": 82,
+    "scale": 1.05,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "cabin_a",
+    "x": -40,
+    "z": -157,
+    "yaw": -168,
+    "scale": 1.0,
+    "clear": 6.5,
+    "mid": true
+   },
+   {
+    "kind": "maple_gold_far",
+    "x": -62,
+    "z": -121,
+    "yaw": 269,
+    "scale": 1.15,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_orange_far",
+    "x": -59.6,
+    "z": -126.2,
+    "yaw": 19,
+    "scale": 1.0,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_red_far",
+    "x": -57.4,
+    "z": -117.4,
+    "yaw": 129,
+    "scale": 1.05,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "cabin_c",
+    "x": -95,
+    "z": -154.7,
+    "yaw": 180,
+    "scale": 1.0,
+    "clear": 6.5,
+    "mid": true
+   },
+   {
+    "kind": "maple_orange_far",
+    "x": -97,
+    "z": -124,
+    "yaw": 316,
+    "scale": 1.15,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_red_far",
+    "x": -91.8,
+    "z": -121.6,
+    "yaw": 66,
+    "scale": 1.0,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_gold_far",
+    "x": -100.6,
+    "z": -119.4,
+    "yaw": 176,
+    "scale": 1.05,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_red_far",
+    "x": -112,
+    "z": -127,
+    "yaw": 3,
+    "scale": 1.15,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_gold_far",
+    "x": -114.4,
+    "z": -121.8,
+    "yaw": 113,
+    "scale": 1.0,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_orange_far",
+    "x": -116.6,
+    "z": -130.6,
+    "yaw": 223,
+    "scale": 1.05,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "cabin_b",
+    "x": -131,
+    "z": -117,
+    "yaw": -92,
+    "scale": 1.0,
+    "clear": 6.5,
+    "mid": true
+   },
+   {
+    "kind": "maple_gold_far",
+    "x": -118,
+    "z": -100,
+    "yaw": 50,
+    "scale": 1.15,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_orange_far",
+    "x": -123.2,
+    "z": -102.4,
+    "yaw": 160,
+    "scale": 1.0,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_red_far",
+    "x": -114.4,
+    "z": -104.6,
+    "yaw": 270,
+    "scale": 1.05,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "cabin_c",
+    "x": -131,
+    "z": -94,
+    "yaw": -90,
+    "scale": 1.0,
+    "clear": 6.5,
+    "mid": true
+   },
+   {
+    "kind": "maple_orange_far",
+    "x": -124,
+    "z": -76,
+    "yaw": 97,
+    "scale": 1.15,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_red_far",
+    "x": -121.6,
+    "z": -81.2,
+    "yaw": 207,
+    "scale": 1.0,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_gold_far",
+    "x": -119.4,
+    "z": -72.4,
+    "yaw": 317,
+    "scale": 1.05,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_red_far",
+    "x": -120,
+    "z": -50,
+    "yaw": 144,
+    "scale": 1.15,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_gold_far",
+    "x": -114.8,
+    "z": -47.6,
+    "yaw": 254,
+    "scale": 1.0,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_orange_far",
+    "x": -123.6,
+    "z": -45.4,
+    "yaw": 4,
+    "scale": 1.05,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_gold_far",
+    "x": -110,
+    "z": -62,
+    "yaw": 191,
+    "scale": 1.15,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_orange_far",
+    "x": -112.4,
+    "z": -56.8,
+    "yaw": 301,
+    "scale": 1.0,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_red_far",
+    "x": -114.6,
+    "z": -65.6,
+    "yaw": 51,
+    "scale": 1.05,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_orange_far",
+    "x": 72,
+    "z": -291,
+    "yaw": 238,
+    "scale": 1.15,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_red_far",
+    "x": 66.8,
+    "z": -293.4,
+    "yaw": 348,
+    "scale": 1.0,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_gold_far",
+    "x": 75.6,
+    "z": -295.6,
+    "yaw": 98,
+    "scale": 1.05,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "cabin_b",
+    "x": 32.5,
+    "z": -264,
+    "yaw": 15,
+    "scale": 1.0,
+    "clear": 6.5,
+    "mid": true
+   },
+   {
+    "kind": "maple_red_far",
+    "x": 9,
+    "z": -283,
+    "yaw": 285,
+    "scale": 1.15,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_gold_far",
+    "x": 11.4,
+    "z": -288.2,
+    "yaw": 35,
+    "scale": 1.0,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_orange_far",
+    "x": 13.6,
+    "z": -279.4,
+    "yaw": 145,
+    "scale": 1.05,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "cabin_c",
+    "x": -8,
+    "z": -241.5,
+    "yaw": 40,
+    "scale": 1.0,
+    "clear": 6.5,
+    "mid": true
+   },
+   {
+    "kind": "maple_gold_far",
+    "x": -41,
+    "z": -244,
+    "yaw": 332,
+    "scale": 1.15,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_orange_far",
+    "x": -35.8,
+    "z": -241.6,
+    "yaw": 82,
+    "scale": 1.0,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_red_far",
+    "x": -44.6,
+    "z": -239.4,
+    "yaw": 192,
+    "scale": 1.05,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_orange_far",
+    "x": -72,
+    "z": -228,
+    "yaw": 19,
+    "scale": 1.15,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_red_far",
+    "x": -74.4,
+    "z": -222.8,
+    "yaw": 129,
+    "scale": 1.0,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_gold_far",
+    "x": -76.6,
+    "z": -231.6,
+    "yaw": 239,
+    "scale": 1.05,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "cabin_b",
+    "x": -95,
+    "z": -209,
+    "yaw": 0,
+    "scale": 1.0,
+    "clear": 6.5,
+    "mid": true
+   },
+   {
+    "kind": "maple_red_far",
+    "x": -122,
+    "z": -225,
+    "yaw": 66,
+    "scale": 1.15,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_gold_far",
+    "x": -127.2,
+    "z": -227.4,
+    "yaw": 176,
+    "scale": 1.0,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_orange_far",
+    "x": -118.4,
+    "z": -229.6,
+    "yaw": 286,
+    "scale": 1.05,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "cabin_c",
+    "x": -126,
+    "z": -204,
+    "yaw": 18,
+    "scale": 1.0,
+    "clear": 6.5,
+    "mid": true
+   },
+   {
+    "kind": "maple_gold_far",
+    "x": -156,
+    "z": -212,
+    "yaw": 113,
+    "scale": 1.15,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_orange_far",
+    "x": -153.6,
+    "z": -217.2,
+    "yaw": 223,
+    "scale": 1.0,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_red_far",
+    "x": -151.4,
+    "z": -208.4,
+    "yaw": 333,
+    "scale": 1.05,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_orange_far",
+    "x": -191,
+    "z": -174,
+    "yaw": 160,
+    "scale": 1.15,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_red_far",
+    "x": -185.8,
+    "z": -171.6,
+    "yaw": 270,
+    "scale": 1.0,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_gold_far",
+    "x": -194.6,
+    "z": -169.4,
+    "yaw": 20,
+    "scale": 1.05,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "cabin_b",
+    "x": -180,
+    "z": -151,
+    "yaw": 70,
+    "scale": 1.0,
+    "clear": 6.5,
+    "mid": true
+   },
+   {
+    "kind": "maple_red_far",
+    "x": -203,
+    "z": -139,
+    "yaw": 207,
+    "scale": 1.15,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_gold_far",
+    "x": -205.4,
+    "z": -133.8,
+    "yaw": 317,
+    "scale": 1.0,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_orange_far",
+    "x": -207.6,
+    "z": -142.6,
+    "yaw": 67,
+    "scale": 1.05,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "cabin_c",
+    "x": -185,
+    "z": -119.5,
+    "yaw": 88,
+    "scale": 1.0,
+    "clear": 6.5,
+    "mid": true
+   },
+   {
+    "kind": "maple_gold_far",
+    "x": -205,
+    "z": -105,
+    "yaw": 254,
+    "scale": 1.15,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_orange_far",
+    "x": -210.2,
+    "z": -107.4,
+    "yaw": 4,
+    "scale": 1.0,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_red_far",
+    "x": -201.4,
+    "z": -109.6,
+    "yaw": 114,
+    "scale": 1.05,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "cabin_a",
+    "x": -185,
+    "z": -84,
+    "yaw": 90,
+    "scale": 1.0,
+    "clear": 6.5,
+    "mid": true
+   },
+   {
+    "kind": "maple_orange_far",
+    "x": -205,
+    "z": -66,
+    "yaw": 301,
+    "scale": 1.15,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_red_far",
+    "x": -202.6,
+    "z": -71.2,
+    "yaw": 51,
+    "scale": 1.0,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_gold_far",
+    "x": -200.4,
+    "z": -62.4,
+    "yaw": 161,
+    "scale": 1.05,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "cabin_b",
+    "x": -184.5,
+    "z": -50,
+    "yaw": 95,
+    "scale": 1.0,
+    "clear": 6.5,
+    "mid": true
+   },
+   {
+    "kind": "maple_red_far",
+    "x": -201,
+    "z": -30,
+    "yaw": 348,
+    "scale": 1.15,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_gold_far",
+    "x": -195.8,
+    "z": -27.6,
+    "yaw": 98,
+    "scale": 1.0,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_orange_far",
+    "x": -204.6,
+    "z": -25.4,
+    "yaw": 208,
+    "scale": 1.05,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "cabin_c",
+    "x": -174,
+    "z": -17,
+    "yaw": 118,
+    "scale": 1.0,
+    "clear": 6.5,
+    "mid": true
+   },
+   {
+    "kind": "maple_gold_far",
+    "x": -180,
+    "z": 22,
+    "yaw": 35,
+    "scale": 1.15,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_orange_far",
+    "x": -182.4,
+    "z": 27.2,
+    "yaw": 145,
+    "scale": 1.0,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_red_far",
+    "x": -184.6,
+    "z": 18.4,
+    "yaw": 255,
+    "scale": 1.05,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "cabin_a",
+    "x": -144,
+    "z": 15,
+    "yaw": 145,
+    "scale": 1.0,
+    "clear": 6.5,
+    "mid": true
+   },
+   {
+    "kind": "maple_orange_far",
+    "x": -146,
+    "z": 41,
+    "yaw": 82,
+    "scale": 1.15,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_red_far",
+    "x": -151.2,
+    "z": 38.6,
+    "yaw": 192,
+    "scale": 1.0,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_gold_far",
+    "x": -142.4,
+    "z": 36.4,
+    "yaw": 302,
+    "scale": 1.05,
+    "clear": 3.2,
+    "mid": true
    }
   ],
   "rows": [
@@ -3603,6 +5024,76 @@
      "pumpkins_a",
      "firewood_a",
      "hay_a",
+     "hay_b"
+    ]
+   },
+   {
+    "side": -1,
+    "from": 3030,
+    "to": 3420,
+    "step": 34,
+    "off": 2.5,
+    "kind": [
+     "lantern_post_a"
+    ]
+   },
+   {
+    "side": -1,
+    "from": 3041,
+    "to": 3420,
+    "step": 68,
+    "off": 1.0,
+    "kind": [
+     "nobori_a",
+     "nobori_b",
+     "nobori_c",
+     "nobori_d"
+    ]
+   },
+   {
+    "side": -1,
+    "from": 3052,
+    "to": 3400,
+    "step": 96,
+    "off": 5.2,
+    "kind": [
+     "firewood_a",
+     "stall_b",
+     "hay_b"
+    ]
+   },
+   {
+    "side": 1,
+    "from": 3047,
+    "to": 3420,
+    "step": 34,
+    "off": 2.5,
+    "kind": [
+     "lantern_post_a"
+    ]
+   },
+   {
+    "side": 1,
+    "from": 3062,
+    "to": 3420,
+    "step": 68,
+    "off": 1.0,
+    "kind": [
+     "nobori_c",
+     "nobori_d",
+     "nobori_a",
+     "nobori_b"
+    ]
+   },
+   {
+    "side": 1,
+    "from": 3076,
+    "to": 3400,
+    "step": 96,
+    "off": 5.2,
+    "kind": [
+     "stall_c",
+     "firewood_a",
      "hay_b"
     ]
    }
