@@ -18,6 +18,7 @@ from sakura_kit import Soup, board, finish, lin, tag
 
 NAVY, WHITE, ORANGE, SKY, DEEP, ROPE = '#1b4f8f', '#f6f1e4', '#f2572b', '#7cc6ea', '#123a6b', '#e8b95a'
 WOOD, LOG, STEEL = '#c08a55', '#7d5434', '#5d6b7c'
+BRASS = '#ffc23a'
 
 
 @contextlib.contextmanager
@@ -413,25 +414,24 @@ def rocks_low(name, seed):
 
 
 def scope_low(name='scope_low_a'):
-    """草坡上的矮望遠鏡：圓石座上的木頭三腳架，鏡筒朝天斜著，往眼睛那頭一節一節變細、最後是目鏡；側面朝路才認得出來；總高不到 0.9 公尺（沒有碰撞）。"""
+    """草坡上的矮望遠鏡：淺木色三腳架張得很開，短胖的白鏡筒朝天斜著，前面是黃銅大喇叭口與淺藍鏡片，後面一節一節變細到目鏡。
+    追車距離只有四五十個像素：靠「短胖、亮色、大鏡片」認得出來，細長、深色會像架著的槍；總高不到 0.9 公尺（沒有碰撞）。"""
     b = Builder(name)
-    b.add(cylinder(0.90, 0.045, 16, r2=0.86), tag('#e9e2d2'))           # 石座
-    top = Vector((0, 0.57, 0))
+    top = Vector((0.02, 0.42, 0))
     for k in range(3):                                                  # 三腳架
         a = 2 * math.pi * k / 3 + math.pi / 2
-        foot = Vector((0.66 * math.cos(a), 0.035, 0.66 * math.sin(a)))
+        foot = Vector((0.60 * math.cos(a), 0.04, 0.60 * math.sin(a)))
         v = top - foot
         m = M(tuple(foot)) @ Vector((0, 1, 0)).rotation_difference(v).to_matrix().to_4x4()
-        b.add(cylinder(0.05, v.length, 7), tag(LOG), m)
-        b.add(cylinder(0.07, 0.10, 7), tag(DEEP), m)
-    b.add(cylinder(0.10, 0.12, 10), tag(DEEP), M((0, 0.45, 0)))
-    m = M((0, 0.59, 0), rot=(0, 0, -math.pi / 2 + 0.29))               # 鏡筒：+Y 是鏡口，朝上 17 度
-    for y, L, r0, r1, c in ((-1.16, 0.08, 0.10, 0.08, DEEP), (-1.09, 0.32, 0.06, 0.06, WHITE), (-0.78, 0.36, 0.09, 0.09, WHITE), (-0.44, 0.06, 0.145, 0.145, ROPE),
-                            (-0.39, 0.70, 0.12, 0.125, NAVY), (-0.06, 0.08, 0.14, 0.14, ROPE), (0.29, 0.22, 0.135, 0.15, ORANGE)):  # 深藍、白、橘紅：後面是米色的矮石與綠草，遠看才分得開
-        b.add(cylinder(r0, L, 12, r2=r1), tag(c), m @ M((0, y, 0)))
-    b.add(cylinder(0.12, 0.02, 12), tag(SKY), m @ M((0, 0.50, 0)))      # 鏡片
-    b.add(cylinder(0.045, 0.36, 8), tag(ROPE), m @ M((0, -0.24, -0.18), rot=(math.pi / 2, 0, 0)))  # 兩側的調焦鈕
-    return finish(b, reach=0.4, rays=10, cell=1.2)
+        b.add(cylinder(0.05, v.length, 7), tag('#e0aa6a'), m)
+        b.add(cylinder(0.075, 0.05, 8), tag(NAVY), M((foot.x, 0, foot.z)))
+    b.add(cylinder(0.11, 0.12, 10), tag(NAVY), M((0.02, 0.34, 0)))
+    m = M((0, 0.49, 0), rot=(0, 0, -math.pi / 2 + 0.43))               # 鏡筒：+Y 是鏡口，朝上 25 度
+    for y, L, r0, r1, c in ((-0.74, 0.09, 0.10, 0.085, NAVY), (-0.66, 0.20, 0.06, 0.06, BRASS), (-0.47, 0.05, 0.125, 0.125, NAVY), (-0.43, 0.22, 0.11, 0.11, WHITE),
+                            (-0.22, 0.06, 0.185, 0.185, NAVY), (-0.17, 0.42, 0.165, 0.165, WHITE), (0.24, 0.06, 0.185, 0.185, NAVY), (0.29, 0.17, 0.17, 0.23, BRASS)):
+        b.add(cylinder(r0, L, 14, r2=r1), tag(c), m @ M((0, y, 0)))
+    b.add(cylinder(0.195, 0.02, 14, r2=0.17), tag('#a8e4ff'), m @ M((0, 0.455, 0)))  # 鏡片
+    return finish(b, reach=0.25, rays=10, floor=0.75)
 
 
 SIGN_LIFT = 1.25                                                        # 箭頭離地多高：開放草坡上車開得到，牌面要在車頂以上
@@ -443,11 +443,14 @@ def arrow_sign(name='arrow_sign_a_skin', left=False):
     b, s, Z = Builder(name), -1 if left else 1, 0.33
     out = [(0, 0), (0.55, 0), (1.65, 1.1), (0.55, 2.2), (0, 2.2), (0, 1.65), (-1.54, 1.65), (-1.65, 1.54), (-1.65, 0.66), (-1.54, 0.55), (0, 0.55)]
     at = lambda q, z: (s * out[q][0], SIGN_LIFT + out[q][1], z)  # noqa: E731
-    face, edge = tag('#ffc63c'), tag(WHITE)
+    face, edge, g = tag('#ffc63c'), tag(WHITE), 0.12                    # g＝深藍描邊的寬度：後面是米黃色的小屋與沙灘，要分得開
+    inner = ([(g, g), (0.55 - 0.02, g), (1.65 - 1.42 * g, 1.1), (0.55 - 0.02, 2.2 - g), (g, 2.2 - g)],
+             [(g, 1.65 - g), (-1.54, 1.65 - g), (-1.65 + g, 1.54), (-1.65 + g, 0.66), (-1.54, 0.55 + g), (g, 0.55 + g)])
     for part in ((0, 1, 2, 3, 4), (5, 6, 7, 8, 9, 10)):                 # 箭頭的頭、尾巴
         for sz in (1, -1):
             idx = list(range(len(part)))
-            b.add(([at(q, sz * Z) for q in part], [tuple(idx if sz * s > 0 else idx[::-1])], False), face, M())
+            b.add(([at(q, sz * Z) for q in part], [tuple(idx if sz * s > 0 else idx[::-1])], False), tag(NAVY), M())
+            b.add(([(s * x, SIGN_LIFT + y, sz * (Z + 0.012)) for x, y in inner[part[0] // 5]], [tuple(range(len(part)) if sz * s > 0 else reversed(range(len(part))))], False), face, M())
     for q in range(len(out)):
         r = (q + 1) % len(out)
         b.quad(*[at(q, -Z), at(r, -Z), at(r, Z), at(q, Z)][::s], edge)
