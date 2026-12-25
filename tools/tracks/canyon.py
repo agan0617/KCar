@@ -9,6 +9,55 @@ import sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 from layout_lib import Course  # noqa: E402
 
+WALL_CUTS = [0.0065, 0.3628, 0.6558]  # 護牆字樣貼圖上，字與字之間的分隔條
+LETTERS = {'tex': 'wall', 'cap': '#4a2a1c', 'cuts': WALL_CUTS, 'plain': 0.0165}
+FLAGS = [f'nobori_{c}' for c in 'abcd']
+
+
+def row(side, a, b, step, off, *kind, **k):
+    return {'side': side, 'from': a, 'to': b, 'step': step, 'off': off, 'kind': list(kind), **k}
+
+
+def market():
+    """起跑直線的秋收市集（3,429 公尺過起點線到 170 公尺，兩側護牆外）。
+    第一排：貼著護牆的旗、三角旗、菊花與落葉；第二排：看台、栗子攤、柿子攤、乾草堆、南瓜車、水果箱、柴堆。"""
+    A = ('hay_b', 'crates_a', 'pumpkins_a', 'firewood_a', 'hay_a')
+    out = []
+    for side, k in ((-1, 0), (1, 1)):
+        for a, b in ((-104, -4), (8, 168)):
+            out += [row(side, a + 4 + 6 * k, b, 24, 1.0, *FLAGS[2 * k:], *FLAGS[:2 * k]),
+                    row(side, a + 15 + 8 * k, b, 32, 1.2, 'bunting_a')]
+        out += [row(side, 16 + 5 * k, 48, 13, 5.4, 'stand_a'),
+                row(side, 56 + 9 * k, 168, 34, 5.4, *(f'stall_{c}' for c in ('acb' if k else 'bac'))),
+                row(side, -98 + 12 * k, -60, 34, 5.4, *(f'stall_{c}' for c in ('cab' if k else 'abc'))),
+                *(row(side, a + 5 * k, b, 11, 4.4, *A[2 * k:], *A[:2 * k]) for a, b in ((-103, -4), (6, 168))),
+                *(row(side, a + 3 * k, b, 7, 1.4, 'bloom_a', 'leaves_a', 'bloom_b', 'leaves_b') for a, b in ((-104, -3), (7, 168))),
+                *(row(side, a + 4 * k, b, 15, 9.5, *A[k:], *A[:k]) for a, b in ((-102, -4), (8, 168)))]
+    return out
+
+
+# 大松鼠：起跑正前方偏右的山坡上，五個零件擺在同一點，臉朝起跑格
+SQUIRREL = [{'kind': f'squirrel_{p}', 'x': 330, 'z': 35, 'y': 27.0, 'yaw': -96, 'scale': 2.0} for p in ('base', 'body', 'face', 'acorn', 'tail')]
+
+# 從崖頂平台會看到大松鼠的背面露出半截：在平台外側補幾棵樹擋住（起跑時看不到這裡）
+SCREEN = [{'kind': k, 'x': x, 'z': z, 'yaw': w, 'scale': s} for k, x, z, w, s in (
+    ('maple_orange_b', 522.6, 299.2, 0, 1.6), ('pine_a', 526.3, 294.8, 40, 1.5), ('maple_gold_b', 533, 288, 90, 1.6))]
+
+# 精細佈置（格式見 tools/blender/TRACK_V2.md 的 dressing）。只換畫面，路線與碰撞不變
+DRESSING = {
+    'note': '整條的遠山、岩壁與楓樹，起點直線的佈置與大松鼠（US-045）',
+    'lib': 'canyon',      # 自己的物件庫與護牆字樣。不能寫 look：會寫進 canyon_path.json，天空也會換掉
+    'ground_far': 100,    # 離路 100 公尺以外的地形切粗
+    'rock': {'from': 44, 'full': 52, 'foot': [{'side': -1, 'from': 1030, 'to': 1190}]},  # 這麼陡（度）的坡換成一層一層的紅色砂岩；foot＝沿岩腳擺碎石與落葉
+    'trees': {'near': 40, 'pine': 0.08, 'mix': [[550, -306, 32]]},  # mix：長甩彎外側那一團紅樹打散顏色
+    'walls': [{'to': 182, **LETTERS}, {'to': 3429, 'tex': None}, LETTERS],
+    'wall_plain': ['#9c1c20', '#fbf1d9', '#4a2a1c'],  # 還沒印字的護牆：深紅、米白相間
+    'fence': {'rail': '#9c1c20', 'plank': '#fbf1d9', 'post': '#7a4a2c'},
+    'cut': [{'side': s, 'from': -106, 'to': 170, 'off': 13} for s in (-1, 1)],  # 讓位給市集（只清沒有碰撞的）
+    'late': SQUIRREL + SCREEN,
+    'rows': market(),
+}
+
 c = Course('canyon', name='楓紅峽谷', theme='autumn', difficulty=3, laps=2,
            defaults=dict(w=7.5, bank=0, curb=1.0, wallL='wall', wallR='wall', run=3.0, edge='grass'),
            note='秋天溪谷（規格 6.9）。由 tools/tracks/canyon.py 產生，不要手改這個檔。')
@@ -82,6 +131,7 @@ segs = [('start', f / 4) for f in range(2, 5)] + [(tg, f / 4) for tg in ('creek1
 inner = [c.pos(tg, f, d=-18) for tg, f in segs]
 outer = [c.pos(tg, f, d=-46) for tg, f in segs]
 c.hazard('water', [(p[0], p[1]) for p in inner] + [(p[0], p[1]) for p in reversed(outer)], y=-1.5)
+c.extra['dressing'] = DRESSING
 c.write()
 print(c.sketch())
 c.report_tags()

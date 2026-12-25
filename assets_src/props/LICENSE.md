@@ -336,3 +336,53 @@ Kenney、Quaternius 的素材都是 **CC0 1.0**（公眾領域），可商用、
 | `nobori_rail_b` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
 | `nobori_rail_c` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
 | `nobori_rail_d` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+
+## canyon（`canyon.glb`）
+
+| 物件 | 素材包 | 原檔 | 授權 | 來源網址 |
+|---|---|---|---|---|
+| `maple_red_a` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `maple_red_b` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `maple_red_far` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `maple_orange_a` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `maple_orange_b` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `maple_orange_far` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `maple_gold_a` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `maple_gold_b` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `maple_gold_far` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `maple_trunk_a` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `maple_trunk_far` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `pine_a` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `pine_far` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `squirrel_body` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `squirrel_face` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `squirrel_acorn` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `squirrel_tail` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `squirrel_base` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `arch_start_a` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `wallpost_a` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `arrow_sign_a_skin` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `arrow_sign_a_L_skin` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `grandstand_a_skin` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `pits_garage_a_skin` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `billboard_a_skin` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `bunting_a` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `stall_a` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `stall_b` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `stall_c` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `bloom_a` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `bloom_b` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `stand_a` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `nobori_a` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `nobori_b` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `nobori_c` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `nobori_d` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `hay_a` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `hay_b` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `pumpkins_a` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `crates_a` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `firewood_a` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `leaves_a` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `scree_a` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `leaves_b` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `scree_b` | 自製（build_props.py 程式產生） | — | 同本 repo | — |

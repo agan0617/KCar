@@ -69,7 +69,7 @@ export const THEMES = {
   // 天空：秋天的藍天，地平線偏暖白
   autumn: {
     env: 0.6, exposure: 1.08, bloom: [0.3, 0.4, 1.0],
-    skyTop: '#84c8ee', horizon: '#fbf0d8', fog: [340, 1400],
+    skyTop: '#84c8ee', horizon: '#fbf0d8', fog: [340, 1400], mountainFog: 0.35,
     hemi: ['#fff2e0', '#a8854a', 1.5], sun: ['#ffe6bc', 3.1], sunDir: [-0.65, 0.62, 0.45],
     // 乾草地上的紅、橘落葉
     ground: { base: '#b39b4c', dots: ['rgba(205,85,40,0.6)', 'rgba(235,150,40,0.6)', 'rgba(140,110,50,0.5)'], tex: 'leaves' },

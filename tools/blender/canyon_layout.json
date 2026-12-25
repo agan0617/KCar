@@ -2135,5 +2135,472 @@
    3429,
    3529
   ]
+ },
+ "dressing": {
+  "note": "整條的遠山、岩壁與楓樹，起點直線的佈置與大松鼠（US-045）",
+  "lib": "canyon",
+  "ground_far": 100,
+  "rock": {
+   "from": 44,
+   "full": 52,
+   "foot": [
+    {
+     "side": -1,
+     "from": 1030,
+     "to": 1190
+    }
+   ]
+  },
+  "trees": {
+   "near": 40,
+   "pine": 0.08,
+   "mix": [
+    [
+     550,
+     -306,
+     32
+    ]
+   ]
+  },
+  "walls": [
+   {
+    "to": 182,
+    "tex": "wall",
+    "cap": "#4a2a1c",
+    "cuts": [
+     0.0065,
+     0.3628,
+     0.6558
+    ],
+    "plain": 0.0165
+   },
+   {
+    "to": 3429,
+    "tex": null
+   },
+   {
+    "tex": "wall",
+    "cap": "#4a2a1c",
+    "cuts": [
+     0.0065,
+     0.3628,
+     0.6558
+    ],
+    "plain": 0.0165
+   }
+  ],
+  "wall_plain": [
+   "#9c1c20",
+   "#fbf1d9",
+   "#4a2a1c"
+  ],
+  "fence": {
+   "rail": "#9c1c20",
+   "plank": "#fbf1d9",
+   "post": "#7a4a2c"
+  },
+  "cut": [
+   {
+    "side": -1,
+    "from": -106,
+    "to": 170,
+    "off": 13
+   },
+   {
+    "side": 1,
+    "from": -106,
+    "to": 170,
+    "off": 13
+   }
+  ],
+  "late": [
+   {
+    "kind": "squirrel_base",
+    "x": 330,
+    "z": 35,
+    "y": 27.0,
+    "yaw": -96,
+    "scale": 2.0
+   },
+   {
+    "kind": "squirrel_body",
+    "x": 330,
+    "z": 35,
+    "y": 27.0,
+    "yaw": -96,
+    "scale": 2.0
+   },
+   {
+    "kind": "squirrel_face",
+    "x": 330,
+    "z": 35,
+    "y": 27.0,
+    "yaw": -96,
+    "scale": 2.0
+   },
+   {
+    "kind": "squirrel_acorn",
+    "x": 330,
+    "z": 35,
+    "y": 27.0,
+    "yaw": -96,
+    "scale": 2.0
+   },
+   {
+    "kind": "squirrel_tail",
+    "x": 330,
+    "z": 35,
+    "y": 27.0,
+    "yaw": -96,
+    "scale": 2.0
+   },
+   {
+    "kind": "maple_orange_b",
+    "x": 522.6,
+    "z": 299.2,
+    "yaw": 0,
+    "scale": 1.6
+   },
+   {
+    "kind": "pine_a",
+    "x": 526.3,
+    "z": 294.8,
+    "yaw": 40,
+    "scale": 1.5
+   },
+   {
+    "kind": "maple_gold_b",
+    "x": 533,
+    "z": 288,
+    "yaw": 90,
+    "scale": 1.6
+   }
+  ],
+  "rows": [
+   {
+    "side": -1,
+    "from": -100,
+    "to": -4,
+    "step": 24,
+    "off": 1.0,
+    "kind": [
+     "nobori_a",
+     "nobori_b",
+     "nobori_c",
+     "nobori_d"
+    ]
+   },
+   {
+    "side": -1,
+    "from": -89,
+    "to": -4,
+    "step": 32,
+    "off": 1.2,
+    "kind": [
+     "bunting_a"
+    ]
+   },
+   {
+    "side": -1,
+    "from": 12,
+    "to": 168,
+    "step": 24,
+    "off": 1.0,
+    "kind": [
+     "nobori_a",
+     "nobori_b",
+     "nobori_c",
+     "nobori_d"
+    ]
+   },
+   {
+    "side": -1,
+    "from": 23,
+    "to": 168,
+    "step": 32,
+    "off": 1.2,
+    "kind": [
+     "bunting_a"
+    ]
+   },
+   {
+    "side": -1,
+    "from": 16,
+    "to": 48,
+    "step": 13,
+    "off": 5.4,
+    "kind": [
+     "stand_a"
+    ]
+   },
+   {
+    "side": -1,
+    "from": 56,
+    "to": 168,
+    "step": 34,
+    "off": 5.4,
+    "kind": [
+     "stall_b",
+     "stall_a",
+     "stall_c"
+    ]
+   },
+   {
+    "side": -1,
+    "from": -98,
+    "to": -60,
+    "step": 34,
+    "off": 5.4,
+    "kind": [
+     "stall_a",
+     "stall_b",
+     "stall_c"
+    ]
+   },
+   {
+    "side": -1,
+    "from": -103,
+    "to": -4,
+    "step": 11,
+    "off": 4.4,
+    "kind": [
+     "hay_b",
+     "crates_a",
+     "pumpkins_a",
+     "firewood_a",
+     "hay_a"
+    ]
+   },
+   {
+    "side": -1,
+    "from": 6,
+    "to": 168,
+    "step": 11,
+    "off": 4.4,
+    "kind": [
+     "hay_b",
+     "crates_a",
+     "pumpkins_a",
+     "firewood_a",
+     "hay_a"
+    ]
+   },
+   {
+    "side": -1,
+    "from": -104,
+    "to": -3,
+    "step": 7,
+    "off": 1.4,
+    "kind": [
+     "bloom_a",
+     "leaves_a",
+     "bloom_b",
+     "leaves_b"
+    ]
+   },
+   {
+    "side": -1,
+    "from": 7,
+    "to": 168,
+    "step": 7,
+    "off": 1.4,
+    "kind": [
+     "bloom_a",
+     "leaves_a",
+     "bloom_b",
+     "leaves_b"
+    ]
+   },
+   {
+    "side": -1,
+    "from": -102,
+    "to": -4,
+    "step": 15,
+    "off": 9.5,
+    "kind": [
+     "hay_b",
+     "crates_a",
+     "pumpkins_a",
+     "firewood_a",
+     "hay_a"
+    ]
+   },
+   {
+    "side": -1,
+    "from": 8,
+    "to": 168,
+    "step": 15,
+    "off": 9.5,
+    "kind": [
+     "hay_b",
+     "crates_a",
+     "pumpkins_a",
+     "firewood_a",
+     "hay_a"
+    ]
+   },
+   {
+    "side": 1,
+    "from": -94,
+    "to": -4,
+    "step": 24,
+    "off": 1.0,
+    "kind": [
+     "nobori_c",
+     "nobori_d",
+     "nobori_a",
+     "nobori_b"
+    ]
+   },
+   {
+    "side": 1,
+    "from": -81,
+    "to": -4,
+    "step": 32,
+    "off": 1.2,
+    "kind": [
+     "bunting_a"
+    ]
+   },
+   {
+    "side": 1,
+    "from": 18,
+    "to": 168,
+    "step": 24,
+    "off": 1.0,
+    "kind": [
+     "nobori_c",
+     "nobori_d",
+     "nobori_a",
+     "nobori_b"
+    ]
+   },
+   {
+    "side": 1,
+    "from": 31,
+    "to": 168,
+    "step": 32,
+    "off": 1.2,
+    "kind": [
+     "bunting_a"
+    ]
+   },
+   {
+    "side": 1,
+    "from": 21,
+    "to": 48,
+    "step": 13,
+    "off": 5.4,
+    "kind": [
+     "stand_a"
+    ]
+   },
+   {
+    "side": 1,
+    "from": 65,
+    "to": 168,
+    "step": 34,
+    "off": 5.4,
+    "kind": [
+     "stall_a",
+     "stall_c",
+     "stall_b"
+    ]
+   },
+   {
+    "side": 1,
+    "from": -86,
+    "to": -60,
+    "step": 34,
+    "off": 5.4,
+    "kind": [
+     "stall_c",
+     "stall_a",
+     "stall_b"
+    ]
+   },
+   {
+    "side": 1,
+    "from": -98,
+    "to": -4,
+    "step": 11,
+    "off": 4.4,
+    "kind": [
+     "pumpkins_a",
+     "firewood_a",
+     "hay_a",
+     "hay_b",
+     "crates_a"
+    ]
+   },
+   {
+    "side": 1,
+    "from": 11,
+    "to": 168,
+    "step": 11,
+    "off": 4.4,
+    "kind": [
+     "pumpkins_a",
+     "firewood_a",
+     "hay_a",
+     "hay_b",
+     "crates_a"
+    ]
+   },
+   {
+    "side": 1,
+    "from": -101,
+    "to": -3,
+    "step": 7,
+    "off": 1.4,
+    "kind": [
+     "bloom_a",
+     "leaves_a",
+     "bloom_b",
+     "leaves_b"
+    ]
+   },
+   {
+    "side": 1,
+    "from": 10,
+    "to": 168,
+    "step": 7,
+    "off": 1.4,
+    "kind": [
+     "bloom_a",
+     "leaves_a",
+     "bloom_b",
+     "leaves_b"
+    ]
+   },
+   {
+    "side": 1,
+    "from": -98,
+    "to": -4,
+    "step": 15,
+    "off": 9.5,
+    "kind": [
+     "crates_a",
+     "pumpkins_a",
+     "firewood_a",
+     "hay_a",
+     "hay_b"
+    ]
+   },
+   {
+    "side": 1,
+    "from": 12,
+    "to": 168,
+    "step": 15,
+    "off": 9.5,
+    "kind": [
+     "crates_a",
+     "pumpkins_a",
+     "firewood_a",
+     "hay_a",
+     "hay_b"
+    ]
+   }
+  ]
  }
 }

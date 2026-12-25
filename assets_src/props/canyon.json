@@ -1,0 +1,1270 @@
+{
+ "theme": "canyon",
+ "glb": "canyon.glb",
+ "generator": "tools/blender/build_props.py",
+ "generated": "2026-12-25",
+ "legend": {
+  "size": "[寬(x), 深(z), 高(y)]，公尺；原點在底部中心，正面朝 +Z",
+  "category": "tree 樹／rock 岩石／building 建築／landmark 地標／deco 點綴／trackside 賽道設施",
+  "use": "far 遠景撒／roadside 路邊（護牆外）／landmark 地標（一條賽道放一兩個）／track 跨在或貼在路面上",
+  "density": "per_ha＝撒的區域裡每公頃幾個；per_100m＝沿賽道每 100 公尺幾個（兩側合計）；per_track＝一條賽道放幾個",
+  "emissive": "發光材質（three.js 端用 bloom 發光；名稱以 P_ 開頭）"
+ },
+ "objects": [
+  {
+   "name": "maple_red_a",
+   "category": "tree",
+   "use": "roadside",
+   "density": {
+    "per_ha": 0
+   },
+   "desc": "楓樹",
+   "size": [
+    8.66,
+    7.14,
+    7.82
+   ],
+   "tris": 690,
+   "materials": [
+    "P_JpPaint",
+    "P_JpFoliage",
+    "P_JpFoliageCard"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "maple_red_b",
+   "category": "tree",
+   "use": "roadside",
+   "density": {
+    "per_ha": 0
+   },
+   "desc": "楓樹",
+   "size": [
+    6.83,
+    5.54,
+    9.27
+   ],
+   "tris": 690,
+   "materials": [
+    "P_JpPaint",
+    "P_JpFoliage",
+    "P_JpFoliageCard"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "maple_red_far",
+   "category": "tree",
+   "use": "far",
+   "density": {
+    "per_ha": 0
+   },
+   "desc": "楓樹",
+   "size": [
+    6.43,
+    4.9,
+    6.96
+   ],
+   "tris": 224,
+   "materials": [
+    "P_JpPaint",
+    "P_JpFoliage"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "maple_orange_a",
+   "category": "tree",
+   "use": "roadside",
+   "density": {
+    "per_ha": 0
+   },
+   "desc": "楓樹",
+   "size": [
+    8.25,
+    7.56,
+    8.27
+   ],
+   "tris": 690,
+   "materials": [
+    "P_JpPaint",
+    "P_JpFoliage",
+    "P_JpFoliageCard"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "maple_orange_b",
+   "category": "tree",
+   "use": "roadside",
+   "density": {
+    "per_ha": 0
+   },
+   "desc": "楓樹",
+   "size": [
+    7.31,
+    5.39,
+    9.49
+   ],
+   "tris": 690,
+   "materials": [
+    "P_JpPaint",
+    "P_JpFoliage",
+    "P_JpFoliageCard"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "maple_orange_far",
+   "category": "tree",
+   "use": "far",
+   "density": {
+    "per_ha": 0
+   },
+   "desc": "楓樹",
+   "size": [
+    6.35,
+    4.43,
+    6.99
+   ],
+   "tris": 224,
+   "materials": [
+    "P_JpPaint",
+    "P_JpFoliage"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "maple_gold_a",
+   "category": "tree",
+   "use": "roadside",
+   "density": {
+    "per_ha": 0
+   },
+   "desc": "楓樹",
+   "size": [
+    8.75,
+    6.59,
+    7.8
+   ],
+   "tris": 690,
+   "materials": [
+    "P_JpPaint",
+    "P_JpFoliage",
+    "P_JpFoliageCard"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "maple_gold_b",
+   "category": "tree",
+   "use": "roadside",
+   "density": {
+    "per_ha": 0
+   },
+   "desc": "楓樹",
+   "size": [
+    7.57,
+    5.54,
+    9.35
+   ],
+   "tris": 688,
+   "materials": [
+    "P_JpPaint",
+    "P_JpFoliage",
+    "P_JpFoliageCard"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "maple_gold_far",
+   "category": "tree",
+   "use": "far",
+   "density": {
+    "per_ha": 0
+   },
+   "desc": "楓樹",
+   "size": [
+    6.76,
+    4.55,
+    6.88
+   ],
+   "tris": 224,
+   "materials": [
+    "P_JpPaint",
+    "P_JpFoliage"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "maple_trunk_a",
+   "category": "tree",
+   "use": "roadside",
+   "density": {
+    "per_ha": 0
+   },
+   "desc": "楓樹",
+   "size": [
+    10.05,
+    7.8,
+    9.45
+   ],
+   "tris": 926,
+   "materials": [
+    "P_JpPaint",
+    "P_JpFoliage",
+    "P_JpFoliageCard"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "maple_trunk_far",
+   "category": "tree",
+   "use": "far",
+   "density": {
+    "per_ha": 0
+   },
+   "desc": "楓樹",
+   "size": [
+    9.25,
+    6.13,
+    8.31
+   ],
+   "tris": 240,
+   "materials": [
+    "P_JpPaint",
+    "P_JpFoliage"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "pine_a",
+   "category": "tree",
+   "use": "roadside",
+   "density": {
+    "per_ha": 0
+   },
+   "desc": "松樹",
+   "size": [
+    5.32,
+    5.27,
+    10.29
+   ],
+   "tris": 556,
+   "materials": [
+    "P_JpPaint",
+    "P_JpFoliage"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "pine_far",
+   "category": "tree",
+   "use": "far",
+   "density": {
+    "per_ha": 0
+   },
+   "desc": "松樹",
+   "size": [
+    5.07,
+    4.64,
+    8.37
+   ],
+   "tris": 190,
+   "materials": [
+    "P_JpPaint",
+    "P_JpFoliage"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "squirrel_body",
+   "category": "landmark",
+   "use": "landmark",
+   "density": {
+    "per_track": 1
+   },
+   "desc": "抱橡果的大松鼠（地標，原創造型；五個零件擺在同一點，放大 2 倍）",
+   "size": [
+    24.12,
+    20.05,
+    29.73
+   ],
+   "tris": 10684,
+   "materials": [
+    "P_JpPaint"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "squirrel_face",
+   "category": "landmark",
+   "use": "landmark",
+   "density": {
+    "per_track": 1
+   },
+   "desc": "抱橡果的大松鼠（地標，原創造型；五個零件擺在同一點，放大 2 倍）",
+   "size": [
+    12.09,
+    4.61,
+    9.36
+   ],
+   "tris": 4121,
+   "materials": [
+    "P_JpPaint"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "squirrel_acorn",
+   "category": "landmark",
+   "use": "landmark",
+   "density": {
+    "per_track": 1
+   },
+   "desc": "抱橡果的大松鼠（地標，原創造型；五個零件擺在同一點，放大 2 倍）",
+   "size": [
+    7.31,
+    7.14,
+    7.86
+   ],
+   "tris": 3812,
+   "materials": [
+    "P_JpPaint"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "squirrel_tail",
+   "category": "landmark",
+   "use": "landmark",
+   "density": {
+    "per_track": 1
+   },
+   "desc": "抱橡果的大松鼠（地標，原創造型；五個零件擺在同一點，放大 2 倍）",
+   "size": [
+    16.95,
+    11.61,
+    19.93
+   ],
+   "tris": 3352,
+   "materials": [
+    "P_JpPaint"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "squirrel_base",
+   "category": "landmark",
+   "use": "landmark",
+   "density": {
+    "per_track": 1
+   },
+   "desc": "抱橡果的大松鼠（地標，原創造型；五個零件擺在同一點，放大 2 倍）",
+   "size": [
+    27.58,
+    23.62,
+    9.6
+   ],
+   "tris": 1500,
+   "materials": [
+    "P_JpPaint"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "arch_start_a",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_track": 1
+   },
+   "desc": "起點門（原木柱、木瓦屋頂、賽事橫幅、大楓葉）",
+   "size": [
+    21.78,
+    3.63,
+    13.45
+   ],
+   "tris": 3798,
+   "like": "arch_start_a",
+   "materials": [
+    "P_JpPaint",
+    "P_JpSigns"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "wallpost_a",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_100m": 6
+   },
+   "desc": "護牆柱（原木、橡果頂）",
+   "size": [
+    0.84,
+    0.8,
+    2.28
+   ],
+   "tris": 324,
+   "materials": [
+    "P_JpPaint"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "arrow_sign_a_skin",
+   "category": "trackside",
+   "use": "roadside",
+   "density": {
+    "per_100m": 1
+   },
+   "desc": "轉彎箭頭牌（深紅底金箭頭、兩根木柱；擺放照 common 的 arrow_sign_a）",
+   "size": [
+    2.3,
+    0.6,
+    2.45
+   ],
+   "tris": 283,
+   "materials": [
+    "P_JpPaint"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "arrow_sign_a_L_skin",
+   "category": "trackside",
+   "use": "roadside",
+   "density": {
+    "per_100m": 1
+   },
+   "desc": "轉彎箭頭牌（箭頭往左）",
+   "size": [
+    2.3,
+    0.6,
+    2.45
+   ],
+   "tris": 284,
+   "materials": [
+    "P_JpPaint"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "grandstand_a_skin",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_track": 4
+   },
+   "desc": "大看台（木架、紅白座位、木瓦頂、動物觀眾）；擺放照 common 的同名物件",
+   "size": [
+    10.0,
+    11.04,
+    9.52
+   ],
+   "tris": 3908,
+   "materials": [
+    "P_JpPaint",
+    "P_JpSigns"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "pits_garage_a_skin",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_track": 4
+   },
+   "desc": "維修站（深紅穀倉）；擺放照 common 的同名物件",
+   "size": [
+    9.98,
+    12.05,
+    7.26
+   ],
+   "tris": 1736,
+   "materials": [
+    "P_JpPaint",
+    "P_JpSigns"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "billboard_a_skin",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_track": 4
+   },
+   "desc": "路邊看板（賽事橫幅）；擺放照 common 的同名物件",
+   "size": [
+    8.4,
+    2.68,
+    8.08
+   ],
+   "tris": 272,
+   "materials": [
+    "P_JpPaint",
+    "P_JpSigns"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "bunting_a",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_100m": 2
+   },
+   "desc": "一排三角旗（兩柱一繩）",
+   "size": [
+    9.38,
+    0.38,
+    4.27
+   ],
+   "tris": 516,
+   "materials": [
+    "P_JpPaint"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "stall_a",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_100m": 2
+   },
+   "desc": "糖炒栗子攤",
+   "size": [
+    6.3,
+    5.07,
+    5.0
+   ],
+   "tris": 2224,
+   "materials": [
+    "P_JpPaint",
+    "P_JpSigns"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "stall_b",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_100m": 2
+   },
+   "desc": "柿子攤",
+   "size": [
+    6.3,
+    5.07,
+    5.0
+   ],
+   "tris": 2224,
+   "materials": [
+    "P_JpPaint",
+    "P_JpSigns"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "stall_c",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_100m": 2
+   },
+   "desc": "峽谷茶屋",
+   "size": [
+    6.3,
+    5.07,
+    5.0
+   ],
+   "tris": 2224,
+   "materials": [
+    "P_JpPaint",
+    "P_JpSigns"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "bloom_a",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_100m": 2
+   },
+   "desc": "菊花叢",
+   "size": [
+    3.37,
+    1.58,
+    1.18
+   ],
+   "tris": 450,
+   "materials": [
+    "P_JpFoliage",
+    "P_JpPaint"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "bloom_b",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_100m": 2
+   },
+   "desc": "菊花叢",
+   "size": [
+    3.36,
+    1.63,
+    1.15
+   ],
+   "tris": 448,
+   "materials": [
+    "P_JpFoliage",
+    "P_JpPaint"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "stand_a",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_100m": 2
+   },
+   "desc": "看台（紅白布幕、楓葉燈、動物觀眾）",
+   "size": [
+    12.0,
+    5.48,
+    5.7
+   ],
+   "tris": 6158,
+   "materials": [
+    "P_JpPaint",
+    "P_JpSigns",
+    "P_JpLanternPrint"
+   ],
+   "emissive": [
+    "P_JpLanternPrint"
+   ],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "nobori_a",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_100m": 2
+   },
+   "desc": "直式旗",
+   "size": [
+    1.42,
+    0.44,
+    4.75
+   ],
+   "tris": 182,
+   "materials": [
+    "P_JpPaint",
+    "P_JpSigns"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "nobori_b",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_100m": 2
+   },
+   "desc": "直式旗",
+   "size": [
+    1.42,
+    0.44,
+    4.75
+   ],
+   "tris": 182,
+   "materials": [
+    "P_JpPaint",
+    "P_JpSigns"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "nobori_c",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_100m": 2
+   },
+   "desc": "直式旗",
+   "size": [
+    1.42,
+    0.44,
+    4.75
+   ],
+   "tris": 182,
+   "materials": [
+    "P_JpPaint",
+    "P_JpSigns"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "nobori_d",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_100m": 2
+   },
+   "desc": "直式旗",
+   "size": [
+    1.42,
+    0.44,
+    4.75
+   ],
+   "tris": 182,
+   "materials": [
+    "P_JpPaint",
+    "P_JpSigns"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "hay_a",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_100m": 2
+   },
+   "desc": "乾草堆與南瓜",
+   "size": [
+    3.79,
+    2.0,
+    2.29
+   ],
+   "tris": 976,
+   "materials": [
+    "P_JpPaint"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "hay_b",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_100m": 2
+   },
+   "desc": "乾草堆、南瓜與稻草人",
+   "size": [
+    4.72,
+    2.89,
+    4.52
+   ],
+   "tris": 1373,
+   "materials": [
+    "P_JpPaint"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "pumpkins_a",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_100m": 2
+   },
+   "desc": "一車南瓜",
+   "size": [
+    4.92,
+    2.85,
+    2.18
+   ],
+   "tris": 2700,
+   "materials": [
+    "P_JpPaint"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "crates_a",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_100m": 2
+   },
+   "desc": "木箱與水果",
+   "size": [
+    4.05,
+    1.35,
+    1.65
+   ],
+   "tris": 2238,
+   "materials": [
+    "P_JpPaint"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "firewood_a",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_100m": 2
+   },
+   "desc": "柴堆與砍柴墩",
+   "size": [
+    4.5,
+    2.71,
+    2.22
+   ],
+   "tris": 1850,
+   "materials": [
+    "P_JpPaint"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "leaves_a",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_100m": 2
+   },
+   "desc": "落葉堆",
+   "size": [
+    2.86,
+    1.56,
+    0.86
+   ],
+   "tris": 1029,
+   "materials": [
+    "P_JpFoliage",
+    "P_JpPaint"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "scree_a",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_100m": 2
+   },
+   "desc": "岩腳的碎石堆",
+   "size": [
+    3.11,
+    2.38,
+    1.37
+   ],
+   "tris": 360,
+   "materials": [
+    "P_JpPaint"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "leaves_b",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_100m": 2
+   },
+   "desc": "落葉堆",
+   "size": [
+    2.93,
+    1.85,
+    0.95
+   ],
+   "tris": 1027,
+   "materials": [
+    "P_JpFoliage",
+    "P_JpPaint"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "scree_b",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_100m": 2
+   },
+   "desc": "岩腳的碎石堆",
+   "size": [
+    3.42,
+    2.1,
+    1.37
+   ],
+   "tris": 360,
+   "materials": [
+    "P_JpPaint"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  }
+ ]
+}

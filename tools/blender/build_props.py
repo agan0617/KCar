@@ -41,13 +41,14 @@ import common  # noqa: E402
 from common import Builder, box, cone, cylinder, sphere, torus, M  # noqa: E402
 import sakura_kit as SK  # noqa: E402
 import beach_kit as BK  # noqa: E402
+import canyon_kit as YK  # noqa: E402
 import coast_kit as CK  # noqa: E402
 
 REPO = os.path.normpath(os.path.join(HERE, '..', '..'))
 OUT = os.path.join(REPO, 'assets_src', 'props')
 TMP = os.path.join(REPO, 'tmp_layout')
 TEXD = os.path.join(TMP, 'props_tex')
-ALL_THEMES = ['common', 'beach', 'sakura', 'snow', 'city', 'volcano', 'autumn', 'hills', 'coast']
+ALL_THEMES = ['common', 'beach', 'sakura', 'snow', 'city', 'volcano', 'autumn', 'hills', 'coast', 'canyon']
 
 argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 SRC = r'D:\GameResources\Art\KCar'
@@ -477,7 +478,10 @@ def tri_count(ob):
 
 
 def normalize(ob, h=None, s=None, yaw=0.0, center='bbox'):
-    """原點移到底部中心、縮放成公尺。h：目標高度；s：直接給倍率。yaw：繞垂直軸轉（弧度，正面要朝 +Z 時用）。"""
+    """center='keep'：原點不動（一個造型拆成好幾個物件、擺在同一點的時候用）。
+    原點移到底部中心、縮放成公尺。h：目標高度；s：直接給倍率。yaw：繞垂直軸轉（弧度，正面要朝 +Z 時用）。"""
+    if center == 'keep':
+        return
     me = ob.data
     if yaw:
         me.transform(Matrix.Rotation(yaw, 4, 'Z'))
@@ -1857,6 +1861,43 @@ def theme_coast():
             add(f'nobori_rail_{c}', T, 'track', W, '夾在棧橋欄杆上的直式旗', BK.rail_flag(i, f'nobori_rail_{c}'), center='base')
 
 
+def theme_canyon():
+    """楓紅峽谷（主題 autumn）自己的物件，造型在 canyon_kit.py。石頭、倒木這些照用 autumn 的。"""
+    global BAKE
+    BAKE = True
+    YK.use()
+    for nm, ob in YK.trees().items():
+        add(nm, 'tree', 'far' if nm.endswith('_far') else 'roadside', D(per_ha=0), '松樹' if nm.startswith('pine') else '楓樹', ob)
+    kit = sys.modules[__name__]
+    T, W = 'trackside', D(per_100m=2)
+    for k, ob in YK.squirrel().items():
+        add(f'squirrel_{k}', 'landmark', 'landmark', D(per_track=1), '抱橡果的大松鼠（地標，原創造型；五個零件擺在同一點，放大 2 倍）', ob, limit=20000, center='keep')
+    add('arch_start_a', T, 'track', D(per_track=1), '起點門（原木柱、木瓦屋頂、賽事橫幅、大楓葉）', YK.start_gate(kit), limit=9000, like='arch_start_a')
+    add('wallpost_a', T, 'track', D(per_100m=6), '護牆柱（原木、橡果頂）', YK.wallpost())
+    add('arrow_sign_a_skin', T, 'roadside', D(per_100m=1), '轉彎箭頭牌（深紅底金箭頭、兩根木柱；擺放照 common 的 arrow_sign_a）', YK.arrow_sign())
+    add('arrow_sign_a_L_skin', T, 'roadside', D(per_100m=1), '轉彎箭頭牌（箭頭往左）', YK.arrow_sign('arrow_sign_a_L_skin', True))
+    for nm, ob, desc in (('grandstand_a_skin', YK.grandstand(), '大看台（木架、紅白座位、木瓦頂、動物觀眾）'), ('pits_garage_a_skin', YK.barn(), '維修站（深紅穀倉）'),
+                         ('billboard_a_skin', YK.billboard(), '路邊看板（賽事橫幅）')):
+        add(nm, T, 'track', D(per_track=4), desc + '；擺放照 common 的同名物件', ob, limit=6000)
+    with YK.harvest():
+        add('bunting_a', T, 'track', W, '一排三角旗（兩柱一繩）', BK.bunting())
+        for i, (c, desc) in enumerate(zip('abc', ('糖炒栗子攤', '柿子攤', '峽谷茶屋'))):
+            add(f'stall_{c}', T, 'track', W, desc, YK.stall(kit, i), limit=7000)
+        for i, c in enumerate('ab'):
+            add(f'bloom_{c}', T, 'track', W, '菊花叢', YK.blooms(f'bloom_{c}', i))
+    add('stand_a', T, 'track', W, '看台（紅白布幕、楓葉燈、動物觀眾）', SK.stand(), limit=7000)
+    for i, c in enumerate('abcd'):
+        add(f'nobori_{c}', T, 'track', W, '直式旗', SK.nobori(i, f'nobori_{c}'))
+    add('hay_a', T, 'track', W, '乾草堆與南瓜', YK.hay('hay_a'))
+    add('hay_b', T, 'track', W, '乾草堆、南瓜與稻草人', YK.hay('hay_b', True))
+    add('pumpkins_a', T, 'track', W, '一車南瓜', YK.pumpkins())
+    add('crates_a', T, 'track', W, '木箱與水果', YK.fruit_crates())
+    add('firewood_a', T, 'track', W, '柴堆與砍柴墩', YK.firewood())
+    for i, c in enumerate('ab'):
+        add(f'leaves_{c}', T, 'track', W, '落葉堆', YK.leaf_pile(f'leaves_{c}', 4 + i))
+        add(f'scree_{c}', T, 'track', W, '岩腳的碎石堆', YK.scree(f'scree_{c}', 2 + i), center='keep')
+
+
 def theme_sakura():
     """2026-12-22 起照 Mario Kart 8 等級重做（US-009）：樹、町家、天守、看台、旗幟、地標在 sakura_kit.py。"""
     global BAKE
@@ -2076,7 +2117,7 @@ def theme_hills():
 
 
 BUILDERS = dict(common=theme_common, beach=theme_beach, coast=theme_coast, sakura=theme_sakura, snow=theme_snow,
-                city=theme_city, volcano=theme_volcano, autumn=theme_autumn, hills=theme_hills)
+                city=theme_city, volcano=theme_volcano, autumn=theme_autumn, hills=theme_hills, canyon=theme_canyon)
 
 # ================================================================ 輸出
 
