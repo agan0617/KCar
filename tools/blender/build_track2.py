@@ -3987,6 +3987,101 @@ def plain_ground(me, vs, faces):
     log(f'plain ground: {sum(out)}/{len(out)} tris')
 
 
+def canyon_scene():
+    """dressing.scene：{"bridge", "cave", "fall"}，楓紅峽谷的大型造景（造型在 canyon_scene.py），都沒有碰撞。
+    bridge：{"towers": [沿線公尺, 沿線公尺], "low"}：兩座橋塔站在護牆外，吊索順著兩側護牆外緣走，最低點離橋面 low 公尺。
+    cave：true＝每個隧道洞口加岩框與兩盞燈籠。fall：瀑布（見 canyon_scene.fall）。"""
+    cfg = DRESS.get('scene')
+    if not cfg:
+        return
+    import canyon_scene as CS
+    import sakura_kit as SK
+    nz = lambda *p: noise.noise(Vector(p))  # noqa: E731
+    rock = {}
+
+    def clear(test):  # 讓位：只清主題自動撒的、車到不了、沒有碰撞的
+        n_ = 0
+        for k in range(len(PLACED) - 1, -1, -1):
+            e, x, y, z, yaw, sc = PLACED[k]
+            if e['key'].startswith((THEME + ':', 'common:')) and e['name'] not in CUT_KEEP and rv_at(x, z) >= 0 and test(x, y, z):
+                bpy.data.objects.remove(PLACED_OB[k], do_unlink=True)
+                PSTAT[e['key']] -= 1
+                del PLACED[k], PLACED_OB[k]
+                n_ += 1
+        return n_
+    if 'bridge' in cfg:
+        q = cfg['bridge']
+        s0, s1 = q['towers']
+        sp, OUT, TOP = SK.Soup('CanyonRope'), 1.3, 10.2
+
+        def edge(s, side, out):  # 護牆外緣往外 out 公尺、那裡的路面高度
+            p, t, rr, a, eo = at_s(MAIN, s % MAIN.length, 0.7 + out, side)
+            return p[0], MAIN.plane_y(a, side * eo), p[2]
+        for s in (s0, s1):
+            c, t, rr, a, eo = at_s(MAIN, s, 0.0, 1)
+            m = MAIN.pos_at_s(s)
+            yaw = yaw_face(-t[0], -t[2])
+            for side in (-1, 1):
+                x, y, z = edge(s, side, 1.5)
+                put(L('bridge_leg_a'), x, m[1], z, yaw)
+                if m[1] - 4.0 > min(gh(x + u, z + v) for u in (-1, 1) for v in (-2.5, 2.5)):
+                    raise SystemExit(f'dressing.scene.bridge：{s} 公尺{"左" if side < 0 else "右"}側的塔腳插不到地')
+            put(L('bridge_beam_a'), m[0], m[1], m[2], yaw, (2 * (eo + 0.7 + 1.5) / 20.0, 1.0, 1.0))
+            put(L('bridge_sign_a'), m[0], m[1], m[2], yaw)
+        n = max(8, round((s1 - s0) / 3))
+        mid = (s0 + s1) / 2
+        for side in (-1, 1):
+            pts = []
+            for k in range(n + 1):
+                s = s0 + (s1 - s0) * k / n
+                u = (s - mid) / (s1 - mid)
+                x, y, z = edge(s, side, OUT + (1.5 - OUT) * u ** 6)
+                h = q['low'] + (TOP - q['low']) * u * u
+                pts.append((x, y + h, z))
+                if 0 < k < n:                                          # 吊桿：從吊索直直拉到橋面外緣
+                    CS.tube(sp, [(x, y - 0.5, z), (x, y + h, z)], 0.07, '#7a4a2c', 3)
+            CS.tube(sp, pts, 0.17, '#e8c98a', 6)
+            for k in range(n):                                         # 吊索上的三角旗
+                a, b = pts[k], pts[k + 1]
+                CS.pennant(sp, lerp3(a, b, 0.25), lerp3(a, b, 0.72), 0.75, ('#9c1c20', '#fbf1d9', '#f0ae30')[k % 3])
+            for s, d in ((s0, -1), (s1, 1)):                           # 塔的另一邊：錨索拉回地上
+                x, y, z = edge(s, side, 1.5)
+                ax, _, az = edge(s + d * 15, side, 1.9)
+                CS.tube(sp, [(x, MAIN.pos_at_s(s)[1] + TOP, z), (ax, gh(ax, az) + 0.3, az)], 0.17, '#e8c98a', 6)
+                put(L('boulder_a'), ax, gh(ax, az) - 0.5, az, side + d, 0.55)
+        CS.build(sp)
+    if cfg.get('cave'):
+        rock['CanyonCave'] = m = CS.IK.Mesh()
+        for tr in TUN_RUNS:
+            for ii, outward, seed in ((tr['i0'], -1, 3), (tr['i1'], 1, 6)):
+                c0, r, t = MAIN.S[ii], MAIN.R[ii], MAIN.T[ii]
+                a_in = MAIN.eo(ii) + 1.3
+                at = lambda o, d, y: (c0[0] + r[0] * o + t[0] * d * outward, y, c0[2] + r[2] * o + t[2] * d * outward)  # noqa: E731, B023
+                hide = (a_in + 0.8 + 3.0, TUN_ROOF + 0.4)
+                clear(lambda x, y, z: abs((x - c0[0]) * t[0] + (z - c0[2]) * t[2]) < 5 and math.hypot(x - c0[0], z - c0[2]) < hide[0] + 5)  # noqa: B023
+                CS.cave(m, at, c0[1], a_in + 0.15, hide, seed, nz)
+                for side in (-1, 1):
+                    x, y, z = at(side * (a_in + 1.7), 1.9, c0[1] + 6.4)
+                    put(L('lantern_arm_a'), x, y, z, yaw_face(t[0] * outward, t[2] * outward))
+    if 'fall' in cfg:
+        q = cfg['fall']
+        rock['CanyonFall'], sp = CS.fall(q, gh, nz)
+        px, pz, prx, prz, yw = q['pool']
+        hid = [f'({x:.0f},{z:.0f}) {gh(x, z) - yw:+.1f}' for x, z in ((px + prx * k * math.sin(a), pz + prz * k * math.cos(a)) for a in (math.pi * j / 8 for j in range(16)) for k in (0.4, 0.75, 0.95)) if gh(x, z) > yw - 0.05]
+        log(f'fall: pool under ground at {hid}')
+        ex, ez = q.get('eye', (q['x'], pz + 100))
+        n_ = clear(lambda x, y, z: (abs(x - q['x']) < q['rx'] + 3 and abs(z - q['z']) < q['rz'] + 3) or math.hypot((x - px) / (prx + 5), (z - pz) / (prz + 5)) < 1
+                   or (ez > z > pz - 4 and abs(x - (q['x'] + (ex - q['x']) * (z - pz) / (ez - pz))) < q['w'] / 2 + 4 and y > yw - 4))
+        log(f'fall: cleared {n_} items')
+        CS.build(sp)
+    for nm, m in rock.items():
+        me = bpy.data.meshes.new(nm)
+        me.materials.append(m_cliff)
+        m.write(me, box=True)
+        bpy.context.scene.collection.objects.link(bpy.data.objects.new(nm, me))
+        log(f'{nm}: {len(m.f)} tris')
+
+
 def far_grid():
     """每個地形格點離最近的路面邊緣多遠（EM 只有路附近才準，遠的地方會是無限大）。"""
     import numpy as np
@@ -4170,6 +4265,7 @@ dressing_rows()
 dressing_bands()
 tree_clump()
 dressing_late()
+canyon_scene()
 grass_tint()
 dressing_ground()
 island()
