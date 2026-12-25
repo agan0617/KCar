@@ -270,8 +270,8 @@ test('canyon_steep_walls_are_rock', () => {
     if (len < 1e-6 || Math.abs(n[1]) / len > Math.cos(50 * Math.PI / 180)) continue;
     const c = [0, 1, 2].map((k) => (t[0][k] + t[1][k] + t[2][k]) / 3), { d, r } = nearestRoad(c[0], c[2]);
     if (d > 120) continue;
+    if (!/^(Cliff|Ground)$/.test(t.mat) || !crosses(r[0], r[1], c[0], c[2], r[3])) continue; // 岩石與草地用同一個算法，比例才公平
     if (t.mat === 'Cliff') { rock += len / 2; continue; }
-    if (t.mat !== 'Ground' || !crosses(r[0], r[1], c[0], c[2], r[3])) continue;
     bare += len / 2;
     const k = `${Math.round(c[0] / 20) * 20},${Math.round(c[2] / 20) * 20}`;
     where.set(k, (where.get(k) || 0) + len / 2);
@@ -349,16 +349,20 @@ test('canyon_start_dressing_and_walls', () => {
   for (const side of [-1, 1]) for (let k = 0; k < CELLS; k++) if (!cells.has(`${side}:${k}`)) empty.push(`${sideName(side)}側 ${(START + k * 20).toFixed(0)}～${(START + k * 20 + 20).toFixed(0)}`);
   assert.equal(empty.length, 0, `路邊 25 公尺內沒有新佈置：${empty.join('、')} 公尺`);
   // 護牆：兩側每一個取樣都有新字樣，而且有厚度
-  const has = { '-1': new Set(), 1: new Set() }, across = { '-1': [], 1: [] };
+  const has = { '-1': new Set(), 1: new Set() }, across = { '-1': {}, 1: {} };
   for (const { t, l, cap } of wallTris()) {
     if (!cap) has[l.side].add(Math.round(l.s / path.step));
-    else if (l.s > -60 && l.s < 100) for (const p of t) { const g = frameAt(l.s); across[l.side].push(Math.abs((p[0] - g.c[0]) * g.r[0] + (p[2] - g.c[2]) * g.r[1])); }
+    else if (l.s > -60 && l.s < 100) for (const p of t) { // 同一個斷面的頂蓋從內緣到外緣多寬：路寬變化不會混進來
+      const g = frameAt(l.s), k = Math.round(l.s / path.step), w = Math.abs((p[0] - g.c[0]) * g.r[0] + (p[2] - g.c[2]) * g.r[1]), y = p[1] - l.y;
+      if (y > 0.9) (across[l.side][k] ||= []).push(w);
+    }
   }
   for (const side of [-1, 1]) {
     const bare = [];
     for (let i = Math.ceil(START / path.step) + 1; i * path.step < END - 2; i++) if (![-1, 0, 1].some((k) => has[side].has(i + k))) bare.push(Math.round(i * path.step));
     assert.equal(bare.length, 0, `${sideName(side)}側護牆沒有新字樣：${bare.join('、')} 公尺`);
-    assert.ok(across[side].length > 50 && across[side].reduce((a, b) => Math.max(a, b)) - across[side].reduce((a, b) => Math.min(a, b)) >= 0.6, `${sideName(side)}側護牆厚度不到 0.6 公尺`);
+    const wide = Object.values(across[side]).map((w) => Math.max(...w) - Math.min(...w));
+    assert.ok(wide.length > 50 && wide.every((w) => w >= 0.6 && w < 1), `${sideName(side)}側護牆厚度 ${Math.min(...wide).toFixed(2)}～${Math.max(...wide).toFixed(2)} 公尺，要 0.6 以上`);
   }
   // 貼圖：每個色塊裡，不同顏色的字與圖案之間至少隔 8 像素
   const cuts = layout.dressing.walls.find((w) => w.tex).cuts;
@@ -466,4 +470,272 @@ test('canyon_within_budget', () => {
   const done = lettered(), [tris, bytes] = done < 600 ? [1_150_000, 6_600_000] : done < 2000 ? [1_320_000, 7_400_000] : [1_500_000, 8_000_000];
   assert.ok(glb.total <= tris, `總面數 ${glb.total}，這一項的上限 ${tris}`);
   assert.ok(glb.bytes <= bytes, `canyon.glb ${glb.bytes} bytes，這一項的上限 ${bytes}`);
+});
+
+// ---- 第 2 項（US-046）：溪谷、三連髮夾、崖頂楓林，沿線 170～1,862 公尺
+const A2 = 170, B2 = 1862, BAND = /^canyon_(drift|mums|mums_low|reeds_low|stones_low)_/;
+// 放不了連續花草的地方：[左右, 從, 到, 為什麼]
+const BAND_GAPS = [];
+/** 沿線公尺（小數）：只跟 a～b 這一段比 */
+const along = (p, a, b) => { const l = locateIn(p[0], p[2], a, b), g = frameAt(l.s); return { ...l, s: l.s + (p[0] - g.c[0]) * g.f[0] + (p[2] - g.c[2]) * g.f[1] }; };
+/** 碰撞牆：[x0, z0, x1, z1, 底, 頂]；crossesWall＝從 a 直直走到 b 會不會撞到 */
+const colWalls = (() => { let list; return () => { if (!list) { const b = Buffer.from(json('assets/canyon_col.json').walls, 'base64'); list = []; for (let o = 0; o < b.length; o += 24) list.push([0, 4, 8, 12, 16, 20].map((k) => b.readFloatLE(o + k))); } return list; }; })();
+const crossesWall = (ax, az, bx, bz, y) => colWalls().some(([x0, z0, x1, z1, lo, hi]) => {
+  if (lo > y + 2 || hi < y - 1) return false;
+  const dx = bx - ax, dz = bz - az, ex = x1 - x0, ez = z1 - z0, q = dx * ez - dz * ex;
+  if (Math.abs(q) < 1e-9) return false;
+  const t = ((x0 - ax) * ez - (z0 - az) * ex) / q, u = ((x0 - ax) * dz - (z0 - az) * dx) / q;
+  return t > 0 && t < 1 && u >= 0 && u <= 1;
+});
+/** 第 2 項路段裡的帶狀佈置：{name, side, s0, s1（沿線頭尾）, lat（離路邊）, o} */
+const bandPieces = (() => {
+  let list;
+  return () => list ||= worldObjects((m) => BAND.test(m.name)).flatMap((o) => {
+    const l = locateIn(o.pos[0], o.pos[2], A2 - 10, B2 + 10);
+    if (l.d - l.hw > 24 || Math.abs(o.pos[1] - l.y) > 9) return [];
+    const V = o.tris.flat(), far = V.reduce((a, p) => (Math.hypot(p[0] - o.pos[0], p[2] - o.pos[2]) > Math.hypot(a[0] - o.pos[0], a[2] - o.pos[2]) ? p : a));
+    const tip = V.reduce((a, p) => (Math.hypot(p[0] - far[0], p[2] - far[2]) > Math.hypot(a[0] - far[0], a[2] - far[2]) ? p : a));
+    const e = [far, tip].map((p) => along(p, Math.max(A2 - 12, l.s - 14), Math.min(B2 + 12, l.s + 14)).s).sort((a, b) => a - b);
+    return [{ name: o.name, side: l.side, s0: e[0], s1: e[1], s: l.s, lat: l.d - l.hw, o }];
+  });
+})();
+
+test('canyon2_bands_cover_both_sides', () => {
+  const bad = [], kinds = new Set(bandPieces().map((q) => q.name));
+  assert.ok(kinds.size >= 6, `花草帶、落葉帶至少 6 種，現在 ${kinds.size}`);
+  for (const side of [-1, 1]) {
+    const runs = [];
+    for (const { s0, s1 } of bandPieces().filter((q) => q.side === side).sort((a, b) => a.s0 - b.s0)) {
+      if (runs.length && s0 <= runs.at(-1)[1]) runs.at(-1)[1] = Math.max(runs.at(-1)[1], s1); else runs.push([s0, s1]);
+    }
+    const skip = (a, b) => BAND_GAPS.some(([d, x, y]) => d === side && x <= a + 0.5 && y >= b - 0.5);
+    for (let a = A2; a < B2; a += 20) {
+      const b = Math.min(B2, a + 20), full = runs.reduce((n, [x, y]) => n + Math.max(0, Math.min(y, b) - Math.max(x, a)), 0);
+      if (full < 14 * (b - a) / 20 && !BAND_GAPS.some(([d, x, y]) => d === side && x < b && y > a)) bad.push(`${sideName(side)}側 ${a}～${b} 只蓋 ${full.toFixed(1)}`);
+    }
+    const edge = [A2, ...runs.flat(), B2];
+    for (let i = 0; i < edge.length; i += 2) {
+      const [a, b] = [Math.max(A2, edge[i]), Math.min(B2, edge[i + 1])];
+      if (b - a > 6 && !skip(a, b)) bad.push(`${sideName(side)}側 ${a.toFixed(0)}～${b.toFixed(0)} 空了 ${(b - a).toFixed(1)}`);
+    }
+  }
+  assert.equal(bad.length, 0, `${bad.length} 處花草帶斷掉（公尺）：${bad.join('、')}`);
+});
+
+test('canyon2_low_dressing_where_cars_go', () => {
+  // 車開得到的地方（從最近的路走過去不會先撞到牆）只能放 0.9 公尺以下、沒有碰撞、貼著地的東西
+  const land = byCell(worldObjects((m) => /^(Terrain|Verge|Road|Curbs|CanyonCliff)$/.test(m.name)).flatMap((o) => o.tris)), bad = [];
+  let n = 0;
+  for (const { name, o, s } of bandPieces()) {
+    const [x, y, z] = o.pos, { r } = nearestRoad(x, z);
+    if (crossesWall(r[0], r[1], x, z, r[3])) continue;
+    n++;
+    const V = o.tris.flat(), tag = `${name}（${s.toFixed(0)} 公尺）`, under = (px, pz) => Math.max(...land(px, pz).map((t) => hit([px, y + 6, pz], [0, -1, 0], t)).filter((h) => h < 14).map((h) => y + 6 - h));
+    if (Math.max(...V.map((p) => p[1])) - y > 1.0) { const top = V.reduce((a, p) => (p[1] > a[1] ? p : a)), h = top[1] - under(top[0], top[2]); if (h > 0.95) bad.push(`${tag}高 ${h.toFixed(2)}`); }
+    const gap = y - under(x, z);
+    if (Math.abs(gap) > 0.15) bad.push(`${tag}離地 ${gap.toFixed(2)}`);
+    if (colWalls().some(([x0, z0, x1, z1, lo, hi]) => lo < y + 0.9 && hi > y && Math.hypot(x0 - x, z0 - z) < 0.6 && Math.hypot(x1 - x, z1 - z) < 0.6)) bad.push(`${tag}有碰撞`);
+  }
+  assert.ok(n >= 300, `車開得到的地方只有 ${n} 件花草與落葉`);
+  assert.equal(bad.length, 0, `${bad.length} 件不合格：${bad.slice(0, 12).join('、')}`);
+});
+
+/** 三角形按 8 公尺的格子分堆：回傳「這個位置附近有哪些三角形」 */
+function byCell(tris) {
+  const cells = new Map(), C = 8;
+  for (const t of tris) {
+    const X = t.map((p) => p[0]), Z = t.map((p) => p[2]);
+    for (let a = Math.floor(Math.min(...X) / C); a <= Math.floor(Math.max(...X) / C); a++) for (let b = Math.floor(Math.min(...Z) / C); b <= Math.floor(Math.max(...Z) / C); b++) {
+      const k = `${a},${b}`; if (!cells.has(k)) cells.set(k, []); cells.get(k).push(t);
+    }
+  }
+  return (x, z) => cells.get(`${Math.floor(x / C)},${Math.floor(z / C)}`) || [];
+}
+
+/** 第 2 項的中景：設計檔裡標 mid 的木屋、觀景台、楓樹，加上大岩石。只算這些，換造型的舊東西不算 */
+function midScenery() {
+  const want = [...(layout.dressing.late || []).filter((o) => o.mid).map((o) => [`canyon_${o.kind}`, o.x, o.z]), ...(layout.dressing.rock.tors || []).map((o) => ['CanyonTor', o.x, o.z])];
+  const objs = worldObjects((m) => /^(canyon_(maple|cabin|lookout)_|CanyonTor$)/.test(m.name)), tor = objs.filter((o) => o.name === 'CanyonTor').flatMap((o) => o.tris);
+  return want.map(([name, x, z]) => {
+    const o = objs.find((q) => q.name === name && Math.hypot(q.pos[0] - x, q.pos[2] - z) < 0.3);
+    const tris = name === 'CanyonTor' ? tor.filter((t) => Math.hypot(t[0][0] - x, t[0][2] - z) < 14) : o ? o.tris : [], V = tris.flat();
+    return { name, x, z, tris, V, top: V.length ? Math.max(...V.map((p) => p[1])) : -Infinity, foot: groundAt(x, z) };
+  });
+}
+
+test('canyon2_mid_scenery_every_120m', () => {
+  const list = midScenery();
+  for (const o of list) assert.ok(o.V.length, `模型裡找不到 (${o.x}, ${o.z}) 的 ${o.name}`);
+  const count = (re) => list.filter((o) => re.test(o.name)).length;
+  assert.ok(count(/cabin/) >= 4 && count(/lookout/) >= 2 && count(/Tor/) >= 5 && count(/maple/) >= 30, `木屋 ${count(/cabin/)}、觀景台 ${count(/lookout/)}、大岩石 ${count(/Tor/)}、楓樹 ${count(/maple/)}`);
+  // 車到不了；放得穩：底部不能懸空，也不能半埋
+  const far = [], bad = [];
+  for (const o of list) {
+    const { d, r } = nearestRoad(o.x, o.z), tag = `${o.name}（${o.x.toFixed(0)}, ${o.z.toFixed(0)}）`;
+    if (!crossesWall(r[0], r[1], o.x, o.z, r[3])) bad.push(`${tag}車到得了`);
+    if (o.top - o.foot < 4) bad.push(`${tag}只有 ${(o.top - o.foot).toFixed(1)} 公尺高`);
+    const low = Math.min(...o.V.map((p) => p[1])), rim = o.V.filter((p) => p[1] < low + 0.05);
+    for (const p of rim) if (p[1] > groundAt(p[0], p[2]) + 0.1) { bad.push(`${tag}底部懸空 ${(p[1] - groundAt(p[0], p[2])).toFixed(2)}`); break; }
+    if (d >= 20) far.push(o);
+  }
+  assert.equal(bad.length, 0, bad.join('、'));
+  // 每 120 公尺：這一段（或前 60 公尺）的追車鏡頭看得到至少一組離這段路 20～70 公尺的；上半截露出來才算看得到
+  const land = worldObjects((m) => /^(Terrain|Verge|CanyonCliff|TunnelCover|BridgeDeck|Walls|WallBanner)$/.test(m.name)).flatMap((o) => o.tris), empty = [];
+  for (let a = A2; a < B2; a += 120) {
+    const b = Math.min(B2, a + 120), near = far.filter((o) => { const l = locateIn(o.x, o.z, a, b); return l.d - l.hw >= 20 && l.d - l.hw <= 70; });
+    let seen = false;
+    for (let s = a - 60; s < b && !seen; s += 12) {
+      const { eye, f, r } = frameAt(s), block = byBearing(land.filter((t) => Math.hypot(t[0][0] - eye[0], t[0][2] - eye[2]) < 190), eye);
+      seen = near.some((o) => {
+        const shown = [[0.55, 0], [0.75, 0], [0.75, 1.5], [0.75, -1.5], [0.9, 0]].filter(([h, w]) => {
+          const p = [o.x + r[0] * w, o.foot + (o.top - o.foot) * h, o.z + r[1] * w], v = sub(p, eye), z = v[0] * f[0] + v[2] * f[1], x = v[0] * r[0] + v[2] * r[1];
+          return z > 4 && z < 150 && Math.abs(x) < 1.1 * z && !block(p).some((t) => hit(eye, v, t) < 0.98);
+        });
+        return shown.length >= 3;
+      });
+    }
+    if (!seen) empty.push(`${a}～${b}（附近有 ${near.length} 組）`);
+  }
+  assert.equal(empty.length, 0, `看不到新的中景：${empty.join('、')} 公尺`);
+});
+
+test('canyon2_rock_texture_not_stretched', () => {
+  // 岩石的貼圖是遊戲用世界座標貼的（js/world.js worldUV 的 box）：照頂點法線挑投影方向，這裡照樣算一次，量貼圖兩個方向的拉伸比
+  const uvOf = (p, n) => (Math.abs(n[1]) < 0.6 ? (Math.abs(n[0]) > Math.abs(n[2]) ? [p[2], p[1]] : [p[0], p[1]]) : [p[0], p[2]]);
+  let all = 0, tor = 0;
+  const bad = new Map();
+  for (const nd of glb.g.nodes) {
+    if (nd.mesh === undefined || !/^Canyon(Cliff|Tor)$/.test(glb.g.meshes[nd.mesh].name)) continue;
+    const mv = nd.translation || [0, 0, 0], k = nd.scale || [1, 1, 1];
+    for (const q of glb.g.meshes[nd.mesh].primitives) {
+      const V = glb.read(q.attributes.POSITION).map((p) => p.map((v, i) => v * k[i] + mv[i])), M = glb.read(q.attributes.NORMAL), I = glb.read(q.indices).map((i) => i[0]);
+      for (let j = 0; j < I.length; j += 3) {
+        const ids = [I[j], I[j + 1], I[j + 2]], [a, b, c] = ids.map((i) => V[i]), e1 = sub(b, a), e2 = sub(c, a), nn = cross(e1, e2), area = Math.hypot(...nn) / 2;
+        if (area < 0.02) continue;
+        const l = locateIn(a[0], a[2], A2, B2), { d, r } = nearestRoad(a[0], a[2]);
+        if (l.d - l.hw > 75 || d > 75 || nn[0] * (r[0] - a[0]) + nn[1] * (r[3] + EYE - a[1]) + nn[2] * (r[1] - a[2]) <= 0) continue; // 只看朝著最近那段路的面
+        const [ua, ub, uc] = ids.map((i) => uvOf(V[i], M[i])), l1 = Math.hypot(...e1), x = e1.map((v) => v / l1), px = dot(e2, x), py = 2 * area / l1;
+        // 面上的 (x, y) → 貼圖座標的 2×2 矩陣，兩個奇異值的比就是拉伸比
+        const m00 = (ub[0] - ua[0]) / l1, m10 = (ub[1] - ua[1]) / l1, m01 = (uc[0] - ua[0] - m00 * px) / py, m11 = (uc[1] - ua[1] - m10 * px) / py;
+        const S = m00 ** 2 + m01 ** 2 + m10 ** 2 + m11 ** 2, D = Math.abs(m00 * m11 - m01 * m10), hi = Math.sqrt((S + Math.sqrt(Math.max(0, S * S - 4 * D * D))) / 2), ratio = D > 1e-6 ? hi * hi / D : 99;
+        all += area;
+        if (/Tor/.test(glb.g.meshes[nd.mesh].name)) tor += area;
+        if (ratio > 2) { const key = `${sideName(l.side)}側 ${Math.round(l.s / 20) * 20}`; bad.set(key, (bad.get(key) || 0) + area); }
+      }
+    }
+  }
+  assert.ok(tor > 400, `路上看得到的獨立大岩石只有 ${tor.toFixed(0)} 平方公尺`);
+  assert.ok(all > 3000, `路上看得到的岩壁只有 ${all.toFixed(0)} 平方公尺`);
+  const sum = [...bad.values()].reduce((a, b) => a + b, 0);
+  assert.ok(sum < all * 0.005, `貼圖拉伸超過 2 倍的有 ${sum.toFixed(0)}／${all.toFixed(0)} 平方公尺：${[...bad].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([k, v]) => `${k} 公尺 ${v.toFixed(0)}`).join('、')}`);
+});
+
+// 三連髮夾右側輪胎牆後面留素面的範圍（沿線公尺）
+const TYRE_BLANKS = [[804.42, 834.71], [1180.19, 1208.26], [1246.55, 1277.93]];
+const END_BLANKS = [[888.5, 892], [1476, 1482.3], [1666.3, 1676]]; // 左側護牆的盡頭：剩不到一個詞的地方照底色收邊
+const SEPARATORS = [0, 0.0065, 0.3628, 0.6558, 1];
+/** 第 2 項路段護牆朝路的那一面：字樣面 text、素面 plain（有顏色），每個三角形附左右、沿線公尺、貼圖座標 */
+const walls2 = (() => {
+  let out;
+  return () => {
+    if (out) return out;
+    out = { text: [], plain: [], old: [] };
+    for (const nd of glb.g.nodes) {
+      if (nd.mesh === undefined) continue;
+      const mv = nd.translation || [0, 0, 0], k = nd.scale || [1, 1, 1];
+      for (const q of glb.g.meshes[nd.mesh].primitives) {
+        const name = glb.mat(q).name;
+        if (!/^(WallBanner|WallA$|WallB$)/.test(name)) continue;
+        const cap = /Cap/.test(name), V = glb.read(q.attributes.POSITION).map((p) => p.map((v, i) => v * k[i] + mv[i])), I = glb.read(q.indices).map((i) => i[0]);
+        const U = name === 'WallBanner' ? glb.read(q.attributes.TEXCOORD_0) : null, C = cap ? glb.read(q.attributes.COLOR_0) : null;
+        for (let j = 0; j < I.length; j += 3) {
+          const ids = [I[j], I[j + 1], I[j + 2]], p = ids.map((i) => V[i]), c = [0, 1, 2].map((i) => (p[0][i] + p[1][i] + p[2][i]) / 3), l = locateIn(c[0], c[2], A2 - 8, B2 + 8);
+          if (l.d > 20 || l.s <= A2 || l.s >= B2 || Math.abs(c[1] - l.y) > 3) continue;
+          const n = cross(sub(p[1], p[0]), sub(p[2], p[0])), { c: mid } = frameAt(l.s), len = Math.hypot(...n), ys = p.map((v) => v[1]);
+          if (n[0] * (mid[0] - c[0]) + n[2] * (mid[2] - c[2]) <= (U ? 0 : 0.7) * len * Math.hypot(mid[0] - c[0], mid[2] - c[2])) continue; // 只要對著路的面（盡頭往外斜收的那一截也有字）
+          const t = { p, n, side: l.side, s: p.map((v) => along(v, l.s - 6, l.s + 6).s) };
+          if (U) out.text.push({ ...t, u: ids.map((i) => U[i]) });
+          else if (!cap) out.old.push(t);
+          else if (Math.max(...ys) - Math.min(...ys) > 0.5) {
+            const col = ids.map((i) => C[i].slice(0, 3).map(srgb)).reduce((x, y) => (lum(y) > lum(x) ? y : x));
+            if (Math.max(...col) > 130) out.plain.push({ ...t, look: col[2] > 150 ? '米白' : '深紅' });
+          }
+        }
+      }
+    }
+    return out;
+  };
+})();
+
+test('canyon2_wall_text_direction_and_cuts', () => {
+  const { text, plain, old } = walls2(), at = (t) => (Math.min(...t.s) + Math.max(...t.s)) / 2;
+  assert.equal(old.length, 0, `還有沒換字樣的舊護牆：${[...new Set(old.map((t) => `${sideName(t.side)}側 ${Math.round(at(t) / 20) * 20}`))].slice(0, 12).join('、')} 公尺`);
+  assert.ok(text.length > 1200, `這一段只有 ${text.length} 個字樣三角形`);
+  for (const t of text) {
+    const tag = `${sideName(t.side)}側 ${at(t).toFixed(0)} 公尺`, hi = [0, 1, 2].reduce((a, b) => (t.p[b][1] > t.p[a][1] ? b : a)), lo = [0, 1, 2].reduce((a, b) => (t.p[b][1] < t.p[a][1] ? b : a));
+    assert.ok(t.u[hi][1] < 0.05 && t.u[lo][1] > 0.95, `${tag}：字上下顛倒`);
+    const e = [t.n[2], -t.n[0]], w = Math.hypot(...e), x = t.p.map((p) => (p[0] * e[0] + p[2] * e[1]) / w), o = [0, 1, 2].sort((a, b) => x[a] - x[b]), du = t.u[o[2]][0] - t.u[o[0]][0];
+    if (Math.abs(du) < 1e-3) continue;
+    assert.ok(du > 0, `${tag}：字左右相反`);
+    const per = (x[o[2]] - x[o[0]]) / du;
+    assert.ok(per > 12.5 && per < 20, `${tag}：一輪字 ${per.toFixed(1)} 公尺，被擠扁或拉長`);
+  }
+  // 素面只有三處輪胎牆後面，深紅、米白相間七格、兩頭深紅
+  const stray = plain.filter((t) => t.side < 0 ? !END_BLANKS.some(([a, b]) => at(t) > a && at(t) < b) : !TYRE_BLANKS.some(([a, b]) => at(t) > a - 1 && at(t) < b + 1));
+  assert.equal(stray.length, 0, `輪胎牆以外還有素面：${[...new Set(stray.map((t) => `${sideName(t.side)}側 ${at(t).toFixed(0)}`))].slice(0, 12).join('、')} 公尺`);
+  for (const [a, b] of TYRE_BLANKS) {
+    const list = plain.filter((t) => t.side > 0 && at(t) > a - 1 && at(t) < b + 1).sort((p, q) => at(p) - at(q)), ends = list.flatMap((t) => t.s);
+    assert.ok(list.length && Math.abs(Math.min(...ends) - a) < 0.8 && Math.abs(Math.max(...ends) - b) < 0.8, `${a}～${b} 公尺右側要留素面，現在 ${Math.min(...ends).toFixed(1)}～${Math.max(...ends).toFixed(1)}`);
+    assert.deepEqual(list.map((t) => t.look).filter((v, i, all) => v !== all[i - 1]), ['深紅', '米白', '深紅', '米白', '深紅', '米白', '深紅'], `${a}～${b} 公尺的格子`);
+    assert.equal(text.filter((t) => t.side > 0 && at(t) > a + 0.5 && at(t) < b - 0.5).length, 0, `${a}～${b} 公尺還有字`);
+  }
+  // 每一段連續的字，頭尾都要在字與字的分隔上（牆末端收邊的窄面是素色，不算）
+  for (const side of [-1, 1]) {
+    const runs = [];
+    for (const [a, b, s] of text.filter((t) => t.side === side && Math.max(...t.u.map(([x]) => x)) - Math.min(...t.u.map(([x]) => x)) > 1e-3).map((t) => { const u = t.u.map(([x]) => x); return [Math.min(...u), Math.max(...u), at(t)]; }).sort((p, q) => p[0] - q[0])) {
+      const last = runs.at(-1);
+      if (last && a <= last.b + 0.003) { if (b > last.b) Object.assign(last, { b, sb: s }); } else runs.push({ a, b, sa: s, sb: s });
+    }
+    if (side > 0) assert.ok(runs.length >= TYRE_BLANKS.length + 1, `右側的字要被三處素面分開，現在 ${runs.length} 段`);
+    for (const [u, s] of runs.flatMap((q) => [[q.a, q.sa], [q.b, q.sb]])) {
+      if (s < A2 + 4 || s > B2 - 4) continue; // 路段的邊界不是字的頭尾
+      assert.ok(SEPARATORS.some((c) => Math.abs(u - Math.floor(u) - c) < 0.004), `${sideName(side)}側 ${s.toFixed(0)} 公尺的字切到一半（第 ${u.toFixed(4)} 輪）`);
+    }
+  }
+});
+
+test('canyon2_no_text_behind_tyres', () => {
+  // 右側三處輪胎牆擋得到的字，都要換成素面，才不會只露出半個詞
+  const tyres = worldObjects((m) => /tire_wall/.test(m.name)).map((o) => ({ o, l: locateIn(o.pos[0], o.pos[2], 760, 1320) })).filter(({ l }) => l.side > 0 && l.d < 18);
+  for (const [a, b] of TYRE_BLANKS) assert.ok(tyres.filter(({ l }) => l.s > a - 1 && l.s < b + 1).length >= 4, `${a}～${b} 公尺右側要有輪胎牆`);
+  const mix = (t, w) => t[0].map((_, k) => t[0][k] * w[0] + t[1][k] * w[1] + t[2][k] * w[2]), grid = Array.from({ length: 5 }, (_, i) => Array.from({ length: 5 - i }, (_, j) => [1 - (i + j + 0.66) / 5, (i + 0.33) / 5, (j + 0.33) / 5])).flat();
+  const face = walls2().text.filter((t) => t.side > 0 && t.s[0] > 740 && t.s[0] < 1340), wall = worldObjects((m) => m.name === 'WallBanner').flatMap((o) => o.tris), land = worldObjects((m) => /^(Terrain|CanyonCliff)$/.test(m.name)).flatMap((o) => o.tris), bad = new Set();
+  const tyre = tyres.flatMap(({ o }) => o.tris);
+  assert.ok(face.length > 300, `右側只有 ${face.length} 個字樣三角形`);
+  for (let s = 720; s < 1300; s += 10) {
+    const { eye, f, r } = frameAt(s), near = (list, d) => byBearing(list.filter((t) => Math.hypot(t[0][0] - eye[0], t[0][2] - eye[2]) < d), eye), ty = near(tyre, 100), wa = near(wall, 110), la = near(land, 130), words = new Map();
+    for (const t of face) for (const w of grid) {
+      const p = mix(t.p, w), v = sub(p, eye), z = v[0] * f[0] + v[2] * f[1], x = v[0] * r[0] + v[2] * r[1], len = Math.hypot(...v), [u, h] = mix(t.u, w), k = Math.floor(u), i = [0.0065, 0.3628, 0.6558].findLastIndex((c) => u - k > c);
+      if (z < 1 || Math.abs(x) > 1.15 * z || len > 90 || dot(t.n, v) >= 0 || h < 0.15 || h > 0.8 || i < 0) continue;
+      if (wa(p).some((q) => hit(eye, v, q) < 1 - 0.05 / len) || la(p).some((q) => hit(eye, v, q) < 0.99)) continue;
+      const o = words.get(`${k}:${i}`) || words.set(`${k}:${i}`, { all: 0, hid: 0, at: t.s[0] }).get(`${k}:${i}`);
+      o.all++; if (ty(p).some((q) => hit(eye, v, q) < 1)) o.hid++;
+    }
+    for (const o of words.values()) if (o.hid > 0.12 * o.all && o.all > 6) bad.add(`從 ${s} 看 ${o.at.toFixed(0)} 公尺（${o.hid}/${o.all}）`);
+  }
+  assert.equal(bad.size, 0, `輪胎牆把字擋成半截：${[...bad].slice(0, 12).join('、')}`);
+});
+
+test('canyon2_within_budget_and_in_model', () => {
+  assert.ok(lettered() >= 1900, `護牆字樣只換了 ${lettered().toFixed(0)} 公尺`);
+  assert.ok(glb.total <= 1_320_000, `總面數 ${glb.total}`);
+  assert.ok(glb.bytes <= 7_400_000, `canyon.glb ${glb.bytes} bytes`);
+  // 設計檔寫的中景與橋柱基座，模型裡一件不少
+  const want = new Map(), have = new Map();
+  for (const o of layout.dressing.late.filter((q) => q.mid || /pier_base/.test(q.kind))) want.set(`canyon_${o.kind}`, (want.get(`canyon_${o.kind}`) || 0) + 1);
+  for (const o of glb.placed) have.set(o.mesh.name, (have.get(o.mesh.name) || 0) + 1);
+  assert.ok(want.size >= 8, `新中景只有 ${want.size} 種`);
+  for (const [k, n] of want) assert.ok((have.get(k) || 0) >= n, `${k} 要 ${n} 件，模型裡 ${have.get(k) || 0} 件`);
+  assert.ok(have.get('canyon_pier_base_a') >= 2, '吊橋橋柱底下要有基座');
+  assert.ok(glb.placed.filter((o) => BAND.test(o.mesh.name)).length >= 900, '花草帶、落葉帶要在模型裡');
 });

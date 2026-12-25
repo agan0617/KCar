@@ -11,6 +11,21 @@ from layout_lib import Course  # noqa: E402
 
 WALL_CUTS = [0.0065, 0.3628, 0.6558]  # 護牆字樣貼圖上，字與字之間的分隔條
 LETTERS = {'tex': 'wall', 'cap': '#4a2a1c', 'cuts': WALL_CUTS, 'plain': 0.0165}
+PLAIN = ['#9c1c20', '#fbf1d9', '#4a2a1c']  # 沒有字的護牆：深紅、米白相間，深棕頂蓋
+# 三連髮夾右側輪胎牆後面的護牆（沿線公尺）：換成素面，才不會只露出半個字；頭尾是字與字之間的分隔（沿路中間量，護牆寬度一改就要重算）
+TYRE_BLANKS, TYRE_PANELS = [(804.418, 834.714), (1180.185, 1208.259), (1246.554, 1277.934)], 7
+
+END_BLANKS = [(888.93, 890.2), (1479.0, 1481.96), (1666.91, 1672.5)]  # 左側護牆的盡頭剩不到一個詞：照字樣的底色收邊，不留半個字
+
+
+def wall_blanks():
+    out = [{'side': -1, 'from': a, 'to': b} for a, b in END_BLANKS]
+    for a, b in TYRE_BLANKS:
+        e = [round(a + (b - a) * k / TYRE_PANELS, 3) for k in range(TYRE_PANELS + 1)]
+        out += [{'side': 1, 'from': e[k], 'to': e[k + 1], 'color': PLAIN[k % 2]} for k in range(TYRE_PANELS)]
+    return out
+
+
 FLAGS = [f'nobori_{c}' for c in 'abcd']
 
 
@@ -36,6 +51,42 @@ def market():
     return out
 
 
+def bands():
+    """溪谷、三連髮夾、崖頂（170～1,862 公尺）連成帶狀的花草與落葉（US-046）。
+    路肩上一條落葉；護牆外種高的菊花（從車上看得到牆頂以上），低護欄外只種矮的、留視野；溪邊用石頭與蘆葦遮住水線。"""
+    M, S = ('mums_a', 'mums_b', '', 'mums_c', 'stones_low_a', 'mums_b', '', 'mums_a', 'mums_c', ''), ('mums_low_a', 'mums_low_b', '', 'mums_low_c', 'reeds_low_a')  # ''＝留一個空檔
+    D = ('drift_a', 'drift_b', 'drift_c')
+    BEDS = ('mums_low_d', 'mums_low_e', 'mums_low_e')  # 一叢主花叢配兩叢小的
+
+    def band(side, a, b, at, off, gap, *kind, **k):
+        return {'side': side, 'from': a, 'to': b, 'at': at, 'off': off, 'gap': gap, 'kind': list(kind), **k}
+    SKIP = {1: [982, 987, 1373, 1378]}  # 隔著路面的起伏，這幾件會擋到遠處護牆的字
+    FULL = {-1: [[1840, 1870]], 1: [[790, 840], [1160, 1285], [1415, 1455], [1650, 1675]]}  # 路肩上放不了落葉的路段，牆外就不留空檔
+    out = []
+    for side, a, b, tall in ((1, 170, 1667, True), (-1, 648, 886, True), (-1, 886, 1480, False), (-1, 1480, 1672, True), (-1, 1672, 1862, False)):
+        out += [band(side, a, b, 'shoulder', 1.0, -1.2, *D[::side], loose=1, rough=0.2, skip=SKIP.get(side, [])),
+                band(side, a + (3 if a == 170 else 0), b, 'behind', 1.05, -0.2, *(M[::side] if tall else S[::side]), small=['mums_low_a', 'mums_low_b', 'mums_low_c'], loose=0.5, full=FULL.get(side, []))]
+    return out + [
+        band(1, 374, 387, 'shoulder', 1.0, 0.1, *D, rough=0.2, wide=0.5),  # 路肩起伏大，用短一點的補
+        # 溪邊開放河灘（左側，車開得到）：路肩邊的落葉與矮菊花，水線上的石頭與蘆葦，水面上的水花
+        band(-1, 170, 646, 'open', -1.0, -1.2, *D, loose=1, rough=0.2),
+        band(-1, 172, 646, 'open', 1.5, 4.5, 'stones_low_a', 'drift_b', 'reeds_low_a', 'drift_a', rough=0.25, loose=1),
+        band(-1, 170, 646, 'shore', 0, 0.2, 'stones_low_a', 'reeds_low_a', 'stones_low_b', 'reeds_low_b', water=0.75, rough=0.45),
+        # 吊橋前後岸邊起伏大，用短一點的
+        band(-1, 425, 546, 'shore', 0, 0.1, 'stones_low_b', 'stones_low_a', 'reeds_low_a', water=0.7, rough=0.45, wide=0.5),
+        band(-1, 172, 646, 'shore', 0, 1.0, 'reeds_low_b', 'reeds_low_a', 'stones_low_a', water=1.9, rough=0.45),
+        band(-1, 170, 646, 'stream', 0, 0.6, 'ripple_a', 'ripple_b', water=2.6),
+        band(-1, 171, 646, 'stream', 0, 2.0, 'ripple_b', 'ripple_a', water=6.5),
+        # 370～545 公尺的溪床沒有水：石頭、蘆葦、落葉
+        *(band(-1, a, 545, 'open', off, g, *kind, rough=0.3) for a, off, g, kind in ((372, 9.5, 2.0, ('stones_low_a', 'reeds_low_b', 'stones_low_b')), (374, 13.5, 3.5, ('reeds_low_a', 'stones_low_b', 'drift_a')))),
+        # 長甩內側的開放草坡（右側，車開得到）
+        band(1, 1671, 1862, 'open', -1.2, -1.2, *D, loose=1, rough=0.2),
+        band(1, 1679, 1862, 'open', 0.4, 6.0, *D[::-1], loose=1, rough=0.25),  # 落葉帶局部往草地散開
+        band(1, 1684, 1862, 'open', 3.8, 5.0, *BEDS, rough=0.25, loose=1),
+        band(1, 1688, 1862, 'open', 10.5, 8.0, *BEDS[::-1], rough=0.3, loose=1),
+        band(1, 1680, 1862, 'open', 6.8, 5.0, *D, rough=0.25, loose=1)]
+
+
 # 大松鼠：起跑正前方偏右的山坡上，五個零件擺在同一點，臉朝起跑格
 SQUIRREL = [{'kind': f'squirrel_{p}', 'x': 330, 'z': 35, 'y': 27.0, 'yaw': -96, 'scale': 2.0} for p in ('base', 'body', 'face', 'acorn', 'tail')]
 
@@ -43,19 +94,84 @@ SQUIRREL = [{'kind': f'squirrel_{p}', 'x': 330, 'z': 35, 'y': 27.0, 'yaw': -96, 
 SCREEN = [{'kind': k, 'x': x, 'z': z, 'yaw': w, 'scale': s} for k, x, z, w, s in (
     ('maple_orange_b', 522.6, 299.2, 0, 1.6), ('pine_a', 526.3, 294.8, 40, 1.5), ('maple_gold_b', 533, 288, 90, 1.6))]
 
+# 溪谷、髮夾、崖頂的中景（170～1,862 公尺，US-046）：離路 20～70 公尺、車到不了、從追車鏡頭看得到的平緩地。(物件, x, z, 朝向[, 放大])；grove＝三棵一叢的楓樹（最後一欄換配色；_far＝離路 40 公尺以外，用省面的樹）
+MID = (
+    ('cabin_b', 166, -62, -16),
+    ('grove_far', 222, 60, 2),
+    ('grove_far', 373, -2, 4),
+    ('grove_far', 405, 8, 5),
+    ('lookout_a', 481, 31, -135, 1.35),  # 12% 處：吊橋右邊的坡頂，避開小地圖
+    ('cabin_a', 708, -32, -45),
+    ('grove_far', 690, -38, 9),
+    ('grove_far', 727, -24, 10),
+    ('cabin_b', 784, 28, -88),
+    ('cabin_c', 747, 190, -177),
+    ('grove_far', 729, 187, 14),
+    ('cabin_b', 889, 101, -34),
+    ('grove', 912, 110, 16),
+    ('lookout_a', 960, 136, -77),
+    ('grove_far', 944, 116, 18),
+    ('cabin_a', 675, 237, 102),
+    # 30% 處：岩壁頂的兩層木屋、坡腳的木屋，右側兩條髮夾之間的楓樹（那塊地太窄，放不下大岩石）
+    ('maple_orange_b', 838, 193, 90, 1.1),
+    ('cabin_c', 830.5, 256.5, 133, 1.2),
+    ('cabin_a', 823, 230, 113, 1.15),
+    ('maple_red_b', 851, 193, 40, 1.0),
+    ('maple_gold_a', 826, 193, 160, 1.05),
+    ('maple_orange_a', 818, 191, 0, 0.95),
+    ('grove_far', 693, 232, 20),
+    ('grove_far', 709, 291, 22),
+    ('cabin_c', 945, 363, -148),
+    ('grove_far', 922, 384, 24),
+    ('grove', 852, 376, 25),
+    ('grove_far', 834, 386, 27),
+    ('cabin_b', 709, 309, 51),
+    ('grove', 750, 391, 29),
+    ('lookout_a', 568, 424, 99, 1.3),  # 50% 處的左前方
+    ('grove_far', 618, 474, 32),
+    ('grove_far', 550, 436, 33),
+    ('cabin_a', 555, 413, 85, 1.15),
+    ('grove_far', 512, 386, 35),
+)
+# 獨立的大岩石：跟岩壁同一種砂岩
+TORS = [
+    {'x': 200, 'z': 64, 'r': 6.0, 'h': 8.5, 'seed': 2}, {'x': 333, 'z': -5, 'r': 4.2, 'h': 6.5, 'seed': 4}, {'x': 589, 'z': -69, 'r': 6.5, 'h': 9, 'seed': 8},
+    {'x': 790, 'z': 66, 'r': 6, 'h': 9, 'seed': 13}, {'x': 693, 'z': 300, 'r': 7, 'h': 10, 'seed': 22}, {'x': 801, 'z': 387, 'r': 5, 'h': 7, 'seed': 27},
+    {'x': 700, 'z': 466, 'r': 5.5, 'h': 8, 'seed': 31}]
+# 吊橋橋柱的水泥基座（溪對岸岩壁前的兩根）：蓋住橋柱插進岩壁的地方，只有造型。靠路這邊的兩根車開得到，不加
+PIER_BASES = [{'kind': 'pier_base_a', 'x': x, 'z': z, 'y': y, 'yaw': 0, 'scale': 1.0} for x, z, y in ((520.3, -53.0, 2.0), (526.3, -53.0, 2.0))]
+
+
+def middle():
+    out, C = [], ('red', 'gold', 'orange')
+    for kind, x, z, q, *sc in MID:
+        if not kind.startswith('grove'):
+            out.append({'kind': kind, 'x': x, 'z': z, 'yaw': q, 'scale': sc[0] if sc else 1.0, 'clear': 3.2 if kind.startswith(('maple', 'pine')) else 6.5, 'mid': True})
+            continue
+        for k, (dx, dz, form, sc) in enumerate(((0, 0, 'b', 1.15), (5.2, 2.4, 't', 1.0), (-3.6, 4.6, 'at'[q % 2], 1.05))):  # 高低、寬窄不同
+            dx, dz = ((dx, dz), (-dz, dx), (-dx, -dz), (dz, -dx))[q % 4]
+            out.append({'kind': f'maple_{C[(q + k) % 3]}_{form if kind == "grove" else "far"}', 'x': x + dx, 'z': z + dz, 'yaw': (q * 47 + k * 110) % 360, 'scale': sc, 'clear': 3.2, 'mid': True})
+    return out
+
+
 # 精細佈置（格式見 tools/blender/TRACK_V2.md 的 dressing）。只換畫面，路線與碰撞不變
 DRESSING = {
-    'note': '整條的遠山、岩壁與楓樹，起點直線的佈置與大松鼠（US-045）',
+    'note': '整條的遠山、岩壁與楓樹，起點直線的佈置與大松鼠（US-045）；溪谷、三連髮夾到崖頂的護牆、花草帶與中景（US-046）',
     'lib': 'canyon',      # 自己的物件庫與護牆字樣。不能寫 look：會寫進 canyon_path.json，天空也會換掉
     'ground_far': 100,    # 離路 100 公尺以外的地形切粗
-    'rock': {'from': 44, 'full': 52, 'foot': [{'side': -1, 'from': 1030, 'to': 1190}]},  # 這麼陡（度）的坡換成一層一層的紅色砂岩；foot＝沿岩腳擺碎石與落葉
-    'trees': {'near': 40, 'pine': 0.08, 'mix': [[550, -306, 32]]},  # mix：長甩彎外側那一團紅樹打散顏色
-    'walls': [{'to': 182, **LETTERS}, {'to': 3429, 'tex': None}, LETTERS],
-    'wall_plain': ['#9c1c20', '#fbf1d9', '#4a2a1c'],  # 還沒印字的護牆：深紅、米白相間
+    'rock': {'from': 44, 'full': 52, 'foot': [{'side': -1, 'from': 1030, 'to': 1190}], 'tors': TORS},  # 這麼陡（度）的坡換成一層一層的紅色砂岩；foot＝沿岩腳擺碎石與落葉
+    'trees': {'near': 40, 'pine': 0.08, 'mix': [[550, -306, 32]],  # mix：瀑布彎外側那一團樹打散顏色、樹冠抬高
+              'clump': [[-270, -170, 125, 9]]},  # clump：3,181 公尺處正前方的空山坡，樹聚成幾叢
+    # arc：髮夾內圈的牆比路中間短很多，字照牆面實際長度排才不會被擠扁
+    'walls': [{'to': 182, **LETTERS}, {'to': 1862, **LETTERS, 'arc': True}, {'to': 3429, 'tex': None}, LETTERS],
+    'walls_blank': wall_blanks(),
+    'wall_plain': PLAIN,  # 還沒印字的護牆
     'fence': {'rail': '#9c1c20', 'plank': '#fbf1d9', 'post': '#7a4a2c'},
     'cut': [{'side': s, 'from': -106, 'to': 170, 'off': 13} for s in (-1, 1)],  # 讓位給市集（只清沒有碰撞的）
-    'late': SQUIRREL + SCREEN,
+    'late': SQUIRREL + SCREEN + PIER_BASES + middle(),
     'rows': market(),
+    'bands': bands(),
+    'grass': 0.8,         # 草地加大範圍的金黃、赭紅、草綠變化
 }
 
 c = Course('canyon', name='楓紅峽谷', theme='autumn', difficulty=3, laps=2,

@@ -1364,7 +1364,7 @@ for st in BR_STRIPS:
                 span = math.hypot(p1[0] - p0[0], p1[2] - p0[2]) + 1.6
                 props.add(box(1.4, 0.9, span, base=False), m_pier, M((mid[0], mid[1] - 0.45, mid[2]), rot=(0, yaw, 0)))
 deck.build()
-log(f'bridge piers {npier}')
+log(f'bridge piers {npier}: ' + ' '.join(f'({p[0]:.1f},{p[1]:.1f},{gh(p[0], p[1]):.1f})' for p in PIERS))
 
 # ================================================================ 隧道（只有畫面）
 tun = MB('Tunnel')
@@ -3185,11 +3185,33 @@ def dressing_cut():
 
 
 def dressing_late():
-    """dressing.late：[{kind, x, z, y, yaw, scale}]，最後才擺、不登記占位也沒有碰撞（車到不了的大地標），沒寫 y 就貼地，yaw＝正面朝 +Z 起轉幾度。"""
+    """dressing.late：[{kind, x, z, y, yaw, scale, clear}]，最後才擺、不登記占位也沒有碰撞（車到不了的大地標），沒寫 y 就貼地，yaw＝正面朝 +Z 起轉幾度。
+    clear：這個半徑裡主題自動撒的、沒有碰撞的東西先清掉。房屋照底面裡最高的地面放（底下的石台、柱子往下伸進坡裡）。"""
+    n_ = 0
     for it in DRESS.get('late', []):
-        if rv_at(it['x'], it['z']) < 0 and gh(it['x'], it['z']) > WATER_Y - 0.4:  # 水面上可以：車一碰水就被送回路上
+        x, z, e = it['x'], it['z'], L(it['kind'])
+        if rv_at(x, z) < 0 and gh(x, z) > WATER_Y - 0.4 and not over_creek(x, z):  # 水面上可以：車一碰水就被送回路上
             raise SystemExit(f'dressing.late 的 {it["kind"]} 在車開得到的地方')
-        put(L(it['kind']), it['x'], it.get('y', gh(it['x'], it['z'])), it['z'], math.radians(it.get('yaw', 0)), it.get('scale', 1.0))
+        for k in range(len(PLACED) - 1, -1, -1) if 'clear' in it else []:
+            o = PLACED[k]
+            if math.hypot(o[1] - x, o[3] - z) < it['clear'] and o[0]['key'].startswith((THEME + ':', 'common:')) and o[0]['name'] not in CUT_KEEP and rv_at(o[1], o[3]) >= 0:
+                bpy.data.objects.remove(PLACED_OB[k], do_unlink=True)
+                PSTAT[o[0]['key']] -= 1
+                del PLACED[k], PLACED_OB[k]
+                n_ += 1
+        y = it.get('y')
+        if y is None and e['cat'] == 'building':
+            yaw = math.radians(it.get('yaw', 0))
+            k = it.get('scale', 1.0)
+            ys = [gh(*loc2w(x, z, yaw, a * 0.45 * k * e['size'][0], b * 0.4 * k * e['size'][1])) for a in (-1, 0, 1) for b in (-1, 0, 1)]
+            y = max(ys) - 0.35 if e['name'].startswith('cabin') else sum(ys) / 9
+            if y - min(ys) > 2.3 * k:  # 石台、柱子往下伸 2.5 公尺以上（跟著放大）
+                raise SystemExit(f'dressing.late 的 {it["kind"]}（{x}, {z}）坡太陡：高低差 {max(ys) - min(ys):.1f}')
+        elif y is None:
+            y = gh(x, z) if 'clear' not in it else min(gh(x + a, z + b) for a, b in ((0, 0), (0.4, 0), (-0.4, 0), (0, 0.4), (0, -0.4))) - 0.2
+        put(e, x, y, z, math.radians(it.get('yaw', 0)), it.get('scale', 1.0))
+    if n_:
+        log(f'dressing late: cleared {n_} items')
 
 
 LOW_GREEN = ('azalea_a', 'azalea_b', 'hedge_a', 'planter_a', 'bloom_a', 'bloom_b')
@@ -3233,7 +3255,7 @@ def drive_y(x, z):
     import numpy as np
     if 'np' not in _drive:
         _drive['np'] = np.array(COL_T, float).reshape(-1, 3, 3)
-    t = _drive['np']
+    t = _drive.get('near', _drive['np'])
     t = t[(t[:, :, 0].min(1) <= x) & (t[:, :, 0].max(1) >= x) & (t[:, :, 2].min(1) <= z) & (t[:, :, 2].max(1) >= z)]
     a, b, c = t[:, 0], t[:, 1], t[:, 2]
     d = (b[:, 2] - c[:, 2]) * (a[:, 0] - c[:, 0]) + (c[:, 0] - b[:, 0]) * (a[:, 2] - c[:, 2])
@@ -3357,6 +3379,167 @@ def dressing_rows():
             s += row['step']
     if DRESS.get('rows'):
         log(f'dressing rows: {n_} items, no room for {len(miss)}: {" ".join(miss)}; slope too rough: {len(rough)} {" ".join(rough[:40])}')
+
+
+def dressing_bands():
+    """dressing.bands：沿路連成帶狀的花草、落葉、石頭，一件 5 公尺長，照那一側實際的弧長一件接一件排，沒有碰撞。
+    {side, from, to, at, off, gap, kind: [輪流放，''＝留空檔], small: [讓位時改放的], skip: [沿線幾公尺的那一件不放], full: [[起, 迄]…不留空檔的路段], loose, water}。at＝
+    "shoulder" 護牆、護欄內側的路肩上（off＝離牆面幾公尺；車開得到，只准 0.9 公尺以下的矮東西，順著坡擺）、
+    "open" 開放路肩上（off＝離路肩外緣幾公尺，其他同 shoulder）、
+    "behind" 護牆、護欄外側（off＝離牆幾公尺；牆外的地比路面低時墊高，從車上看得到牆頂以上那一截；轉彎箭頭牌前面改放 small）、
+    "shore" 溪邊的水線上（找水面邊緣，沒有水的路段跳過；water＝往水面外退幾公尺）、"stream" 水面上的水花（只放在水面範圍裡）。"""
+    import numpy as np
+    n_, miss, boxes = {}, [], []
+    for b in DRESS.get('bands', []):
+        side, k, s, low = b['side'], 0, b['from'], b['at'] not in ('behind', 'stream')
+        rnd = random.Random(int(b['from']) * 31 + side)
+        while s < b['to']:
+            def spot(lat):
+                p, t, rr, a, eo = at_s(MAIN, s % MAIN.length, lat, side)
+                return p, t, rr, a, eo
+            lat = {'shoulder': -b.get('off', 0.0), 'behind': 0.7 + b.get('off', 0.0)}.get(b['at'], b.get('off', 0.0))
+            if b['at'] in ('shore', 'stream'):
+                lat = next((v for v in np.arange(1.0, 34.0, 0.25) if wet(*spot(v)[0][::2])), None)
+                if lat is None:
+                    s += 5
+                    continue
+                lat += -b['water'] if low else b['water']
+            lat += rnd.uniform(-0.3, 0.3) * b.get('loose', 0)
+            p, t, rr, a, eo = spot(lat)
+            q = at_s(MAIN, (s + 1) % MAIN.length, lat, side)[0]
+            stretch = max(0.35, math.hypot(q[0] - p[0], q[2] - p[2]))      # 沿線 1 公尺在這個距離實際多長
+            kind = b['kind'][k % len(b['kind'])]
+            if not kind and any(u <= s <= v for u, v in b.get('full', [])):
+                kind = b['kind'][(k + 1) % len(b['kind'])]
+            e = L(kind or max(b['kind']))                                  # ''＝這一段空著
+            loose = b.get('loose', 0)
+            wide = b.get('wide', 1.0) * (rnd.uniform(1 - 0.22 * loose, 1 + 0.12 * loose) if loose else rnd.uniform(0.94, 1.06) if low else 1.0)
+            half, deep = 2.5 * wide, 0.5 * e['size'][1]
+            yaw = yaw_face(-side * rr[0], -side * rr[2]) + (math.pi if rnd.random() < 0.5 and low else 0) + rnd.uniform(-0.2, 0.2) * loose
+            s0, s = s, s + (5.0 * wide + b.get('gap', 1.0)) / stretch
+            k += 1
+            if not kind or any(abs(s0 - v) < 3 for v in b.get('skip', [])):
+                continue
+            if b['at'] == 'stream':
+                if all(wet(*loc2w(p[0], p[2], yaw, u, v)) for u in (-3.6, 3.6) for v in (-1.7, 0, 1.7)):
+                    put(e, p[0], HAZ[0]['y'] + 0.04, p[2], yaw)
+                    n_[b['at']] = n_.get(b['at'], 0) + 1
+                continue
+            near = [o for o in PLACED if (o[1] - p[0]) ** 2 + (o[3] - p[2]) ** 2 < 14 ** 2 and abs(o[2] - p[1]) < 6]
+            if b['at'] == 'behind' and any(o[0]['name'].startswith('arrow_sign') and math.hypot(o[1] - p[0], o[3] - p[2]) < 4.6 for o in near):
+                e = L(b['small'][k % len(b['small'])])
+            if any(band_hits(p[0], p[2], yaw, half, deep, o) for o in near) or any(math.hypot(px - p[0], pz - p[2]) < 4 for px, pz, _ in PIERS) \
+                    or (b['at'] == 'behind' and (track_margin(p[0], p[2], 30) < -0.3 or any(track_margin(*loc2w(p[0], p[2], yaw, u, 0), 30) < -0.5 for u in (-half, half)))) \
+                    or (low and any(wet(*loc2w(p[0], p[2], yaw, u, 0)) for u in (-half, 0, half))):
+                miss.append(f'{e["name"]}@{s0:.0f}{"L" if side < 0 else "R"}')
+                continue
+            if low:
+                if top_of(e) > 0.9:
+                    raise SystemExit(f'dressing.bands：{e["name"]} 高 {top_of(e):.2f}，放在車開得到的地方要 0.9 公尺以下')
+                T = _drive['np'] if 'np' in _drive else np.array(COL_T, float).reshape(-1, 3, 3)
+                _drive['np'] = T
+                if 'box' not in _drive:
+                    _drive['box'] = (T[:, :, 0].min(1), T[:, :, 0].max(1), T[:, :, 2].min(1), T[:, :, 2].max(1), T[:, :, 1].min(1))
+                x0, x1, z0, z1, y0 = _drive['box']
+                _drive['near'] = T[(x1 > p[0] - 4) & (x0 < p[0] + 4) & (z1 > p[2] - 4) & (z0 < p[2] + 4) & (y0 < MAIN.S[a][1] + 5)]  # 頭上的吊橋不算
+                y, gx, gz, gap = slope_fit(p[0], p[2], yaw, 2 * half, 1.2)
+                mid = drive_y(p[0], p[2])
+                y = min(max(y, mid - 0.08), mid + 0.1)                         # 地面中間凸或凹的地方：以正中央貼地為準
+                del _drive['near']
+                if gap > b.get('rough', 0.12):
+                    miss.append(f'{e["name"]}@{s0:.0f}{"L" if side < 0 else "R"}~')
+                    continue
+                put_slope(e, p[0], y - 0.02, p[2], yaw, (wide, 1.0, 1.0), gx, gz)
+            else:
+                base = MAIN.plane_y(a, side * eo)                          # 牆底的高度
+                put(e, p[0], max(gh(p[0], p[2]) - 0.03, base + (0.12 if top_of(e) > 1.2 else -0.35)), p[2], yaw, (wide, 1.0, 1.0))
+            n_[b['at']] = n_.get(b['at'], 0) + 1
+    if DRESS.get('bands'):
+        log(f'dressing bands: {n_}, skipped {len(miss)}: {" ".join(miss)}')
+
+
+def top_of(e):
+    """物件最高點離擺放高度多少（size 的高度含埋進地裡的部分）。"""
+    return max(v.co.z for v in e['me'].vertices)
+
+
+def wet(x, z):
+    """這裡是不是看得到水面：在 hazard 實際畫出來的三角形裡、地面又低於水面。"""
+    if 'wet' not in _drive:
+        _drive['wet'] = [(hz['y'], q) for hz in HAZ if hz['type'] == 'water' for q in hz_tris(hz['vis'])]
+    for y, (a, b, c) in _drive['wet']:
+        k = [(q[0] - p[0]) * (z - p[1]) - (q[1] - p[1]) * (x - p[0]) for p, q in ((a, b), (b, c), (c, a))]
+        if (min(k) >= 0 or max(k) <= 0) and gh(x, z) < y - 0.03:
+            return True
+    return False
+
+
+def over_creek(x, z):
+    """在溪對岸：從最近幾段路直直走過來都要先碰到水，車到不了。"""
+    ps = sorted((math.hypot(p[0] - x, p[2] - z), p[0], p[2]) for p in MAIN.S if abs(p[1] - gh(x, z)) < 20)[:12]
+    return bool(ps) and all(any(wet(px + (x - px) * k / 60, pz + (z - pz) * k / 60) for k in range(60)) for _, px, pz in ps)
+
+
+def band_hits(x, z, yaw, half, deep, o):
+    """這一段會不會壓到已經擺好的東西 o。別的花草帶、旗桿、樹冠可以重疊（樹只算樹幹）。"""
+    e, x2, y2, z2, yaw2, s2 = o
+    if e['name'].startswith(('drift_', 'mums_', 'reeds_', 'stones_low', 'ripple_', 'nobori_', 'wallpost', 'arrow_sign', 'boost_arrow')):
+        return False
+    s2 = s2 if not hasattr(s2, '__len__') else s2[0]
+    hw2, hd2 = (0.4, 0.4) if e['cat'] == 'tree' else (e['size'][0] * s2 / 2, e['size'][1] * s2 / 2)
+    for (ax, az, ay, aw, ad), (bx, bz, by, bw, bd) in (((x, z, yaw, half, deep), (x2, z2, yaw2, hw2, hd2)), ((x2, z2, yaw2, hw2, hd2), (x, z, yaw, half, deep))):
+        c, s = math.cos(ay), math.sin(ay)
+        for u in (-1, -0.5, 0, 0.5, 1):
+            for v in (-1, 0, 1):
+                px, pz = loc2w(bx, bz, by, u * bw, v * bd)
+                if abs((px - ax) * c - (pz - az) * s) < aw and abs((px - ax) * s + (pz - az) * c) < ad:
+                    return True
+    return False
+
+
+def tree_clump():
+    """dressing.trees 的 clump：[[x, z, 半徑, 幾叢]]。範圍裡車到不了、沒有碰撞的樹往幾個中心靠攏，空山坡變成一叢一叢。"""
+    for x0, z0, R, m in (DRESS.get('trees') or {}).get('clump', []):
+        rnd = random.Random(int(x0) * 7 + int(z0))
+        ks = [k for k, o in enumerate(PLACED) if o[0]['cat'] == 'tree' and math.hypot(o[1] - x0, o[3] - z0) < R and rv_at(o[1], o[3]) > 1]
+        mid = []
+        for k in rnd.sample(ks, len(ks)):                               # 中心彼此離遠一點
+            if len(mid) < m and all(math.hypot(PLACED[k][1] - a, PLACED[k][3] - b) > 1.3 * R / math.sqrt(m) for a, b in mid):
+                mid.append((PLACED[k][1], PLACED[k][3]))
+        used, n_ = [], 0
+        for k in ks:
+            e, x, y, z, yaw, sc = PLACED[k]
+            a, b = min(mid, key=lambda c: math.hypot(c[0] - x, c[1] - z))
+            for q in range(40):
+                ang, r = rnd.uniform(0, 6.28), 3.0 + 0.32 * q + rnd.uniform(0, 3)
+                x1, z1 = a + r * math.cos(ang), b + r * math.sin(ang)
+                if rv_at(x1, z1) > 1 and track_margin(x1, z1, 30) > 6 and hz_margin(x1, z1) > 2 and all(math.hypot(x1 - u, z1 - v) > 4.2 for u, v in used):
+                    used.append((x1, z1))
+                    y1 = min(gh(x1 + u, z1 + v) for u, v in ((0, 0), (0.5, 0), (-0.5, 0), (0, 0.5), (0, -0.5))) - 0.05
+                    PLACED_OB[k].matrix_basis = C_ @ M((x1 - x, y1 - y, z1 - z)) @ C_.inverted() @ PLACED_OB[k].matrix_basis
+                    PLACED[k] = (e, x1, y1, z1, yaw, sc)
+                    n_ += 1
+                    break
+        log(f'tree clump: {n_}/{len(ks)} trees into {len(mid)} groups')
+
+
+def grass_tint():
+    """dressing.grass：看得到的草地加大範圍的顏色變化（金黃、赭紅、草綠一片一片的），離路 6 公尺以內不變，才接得上路肩。數字是強度 0～1。"""
+    k = DRESS.get('grass')
+    if not k:
+        return
+    for iz in range(gnz):
+        for ix in range(gnx):
+            x, z = minx + ix * GS, minz + iz * GS
+            f = k * smooth(6.0, 24.0, RG[iz][ix])
+            if f <= 0:
+                continue
+            a = noise.noise(Vector((x * 0.013, z * 0.013, 31.0))) + 0.35 * noise.noise(Vector((x * 0.045, z * 0.045, 33.0)))
+            b = noise.noise(Vector((x * 0.017, z * 0.017, 41.0))) + 0.35 * noise.noise(Vector((x * 0.05, z * 0.05, 43.0)))
+            c = CG[iz][ix]
+            c = L2.lerp3(c, (1.0, 0.86, 0.42), f * smooth(0.05, 0.32, a))
+            c = L2.lerp3(c, (0.62, 0.80, 0.42), f * smooth(0.05, 0.32, -a))
+            CG[iz][ix] = L2.lerp3(c, (1.0, 0.52, 0.30), f * smooth(0.14, 0.4, b))
 
 
 def island():
@@ -3614,6 +3797,18 @@ def rock_faces(faces):
     me.materials.append(m_cliff)
     rock.write(me, box=True)
     bpy.context.scene.collection.objects.link(bpy.data.objects.new('CanyonCliff', me))
+    tors = CR.IK.Mesh()
+    for q in cfg.get('tors', []):  # 獨立的大岩石：放在車到不了的地方，腳埋進地裡
+        rim = [(q['x'] + 1.25 * q['r'] * math.sin(a), q['z'] + 1.25 * q['r'] * math.cos(a)) for a in (math.pi * k / 8 for k in range(16))]
+        if min(rv_at(*p) for p in rim) < 0.5 or min(track_margin(*p, 40) for p in rim) < 3:
+            raise SystemExit(f'dressing.rock.tors：({q["x"]}, {q["z"]}) 在車開得到的地方')
+        CR.tor(tors, q['x'], min(gh(*p) for p in rim), gh(q['x'], q['z']), q['z'], q['r'], q['h'], q.get('seed', 1), lambda *p: noise.noise(Vector(p)))
+    if tors.f:
+        me = bpy.data.meshes.new('CanyonTor')
+        me.materials.append(m_cliff)
+        tors.write(me, box=True)
+        bpy.context.scene.collection.objects.link(bpy.data.objects.new('CanyonTor', me))
+        log(f'tors: {len(cfg["tors"])}, {len(tors.f)} tris')
     log(f'rock: {len(rock.f)} tris, {len(rock.v)} verts')
     return v, f, c
 
@@ -3773,7 +3968,7 @@ def tree_skins():
             v = 1.3 * noise.noise(Vector((x * 0.011, z * 0.011, 17.0))) + q.uniform(-0.42, 0.42)
             nm = f'maple_{"red" if v < -0.14 else "gold" if v > 0.16 else "orange"}_' + (q.choice('ab') if near else 'far')
             if near and any(math.hypot(x - a, z - b) < r for a, b, r in cfg.get('mix', [])):
-                nm = f'maple_{("gold", "red", "orange")[mixed % 3]}_a'
+                nm = f'maple_{("gold", "red", "orange")[mixed % 3]}_t'
                 mixed += 1
         new = LIB[f'{SKIN}:{nm}']
         s = max(0.72, min(1.7, h / new['size'][2]))
@@ -3812,7 +4007,9 @@ def contact_shade():
     for e, x, y, z, yaw, sc in PLACED:
         if track_margin(x, z, 45) > 28 or e['cat'] == 'rock' or (e['name'].endswith(('_low_a', '_low_b')) and gh(x, z) < y - 0.02 and DRESS.get('cliff')) or abs(y - gh(x, z)) > 1.2:
             continue
-        if e['name'].startswith(('arch_flags', 'nobori_rail')):
+        if e['name'].startswith(('arch_flags', 'nobori_rail', 'drift_', 'mums_', 'reeds_', 'stones_low', 'ripple_', 'pier_base')):
+            continue
+        if SKIN == 'canyon' and e['name'].startswith(('scree_', 'leaves_')) and track_margin(x, z, 45) > 12:  # 省檔案（約 30 KB）：離路 12 公尺外的岩腳碎石與落葉不畫貼地陰影，車上看不出差別
             continue
         s = sc if not hasattr(sc, '__len__') else sc[0]
         w, d, h = (v * s for v in e['size'])
@@ -3892,7 +4089,10 @@ if THEME != 'volcano' or not HAS_THEME_LIB:
         mountains(TH['mountains'])
 dressing_cut()
 dressing_rows()
+dressing_bands()
 dressing_late()
+tree_clump()
+grass_tint()
 dressing_ground()
 island()
 ground_shape()
@@ -3923,7 +4123,7 @@ glb = os.path.join(OUTDIR, TRACK + '.glb')
 export_glb(glb)
 if DRESS:  # 有精細佈置的賽道東西多，存成小一點的格式（KHR_mesh_quantization）
     from glb_slim import slim
-    log('slim: %d -> %d bytes' % slim(glb, tight=bool(DRESS.get('cliff') or DRESS.get('lib')), byte_colors=('CoastCliff', 'SeaStack', 'CanyonCliff', *(m.name for m in bpy.data.meshes if DRESS.get('lib') and m.name.startswith(f'{SKIN}_')))))
+    log('slim: %d -> %d bytes' % slim(glb, tight=bool(DRESS.get('cliff') or DRESS.get('lib')), byte_colors=('CoastCliff', 'SeaStack', 'CanyonCliff', 'CanyonTor', *(m.name for m in bpy.data.meshes if DRESS.get('lib') and m.name.startswith(f'{SKIN}_')))))
 
 
 def r3(v):

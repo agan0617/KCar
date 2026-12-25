@@ -4,8 +4,11 @@
 輸出 assets_src/tex/：
   canyon_wall.png   護牆內側的賽事字樣（16 公尺一輪、左右可拼接）：KOMUGI GP｜楓紅峽谷｜MAPLE CANYON
   canyon_signs.png  旗幟、小攤布簾、招牌、橫幅的圖集（格子跟櫻花古都相同，見 tools/blender/sakura_kit.py 的 SIGN）
+  canyon_litter.png 落葉的圖集：上面三條是滿地楓葉（邊緣透明，沿著葉片的輪廓），最下面一排單片的楓葉
 """
+import math
 import os
+import random
 
 from PIL import Image, ImageDraw
 
@@ -106,7 +109,50 @@ def signs():
     im.resize((1024, 512), Image.LANCZOS).quantize(64, dither=Image.Dither.NONE).save(f'{OUT}/canyon_signs.png', optimize=True)
 
 
+
+def spun(d, x, y, r, a, fill, rib=None):
+    """轉了 a 度的楓葉。"""
+    c, s = math.cos(a), math.sin(a)
+    d.polygon([(x + (px * c - py * s) * r, y - (px * s + py * c) * r) for px, py in LEAF + [(-px, py) for px, py in LEAF[:0:-1]]], fill=fill)
+    if rib:
+        d.line((x + .55 * r * s, y + .55 * r * c, x - .7 * r * s, y - .7 * r * c), fill=rib, width=max(1, int(r * .09)))
+
+
+def litter():
+    S, rnd = 3, random.Random(46)
+    im = Image.new('RGBA', (512 * S, 384 * S), (0, 0, 0, 0))
+    HUES = (('#c2341f', '#e8694a'), ('#e0591f', '#ff9a58'), ('#f0891f', '#ffc070'), ('#f6b832', '#ffe08a'), ('#a01e20', '#d8503f'))
+    for k in range(3):                                          # 三條落葉：中間厚、兩頭與兩側散開
+        sp = Image.new('RGBA', (512 * S, 112 * S), (0, 0, 0, 0))
+        d, ph = ImageDraw.Draw(sp), rnd.uniform(0, 6)
+        half = lambda x: (32 + 9 * math.sin(x * .021 + ph) + 5 * math.sin(x * .057 + 2 * ph)) * min(1.0, math.sqrt(max(0.0, 1 - ((x - 256) / 240) ** 2)) * 1.35)  # noqa: E731,B023
+        spots = []
+        while len(spots) < 190:
+            x, q = rnd.uniform(20, 492), rnd.uniform(-1.12, 1.12)
+            y = 56 + q * half(x)
+            if 20 < y < 92:
+                spots.append((abs(q) + rnd.uniform(-.35, .35), x, y))
+        d.polygon([(x * S, (56 - half(x) * .75) * S) for x in range(32, 481, 8)] + [(x * S, (56 + half(x) * .75) * S) for x in range(480, 31, -8)], fill='#8a3018')
+        for n, (_, x, y) in enumerate(sorted(spots, reverse=True)):  # 外圈先畫，中間的蓋在上面
+            r, a, (c, rib) = rnd.uniform(15, 21), rnd.uniform(0, 6.28), HUES[(n * 2 + rnd.randrange(2)) % 5]
+            spun(d, (x + 1.5) * S, (y + 2.4) * S, r * S, a, '#7a2814')
+            spun(d, x * S, y * S, r * S, a, c, rib)
+        im.paste(sp, (0, 112 * S * k))
+    d = ImageDraw.Draw(im)
+    for i in range(10):                                         # 單片的楓葉：每格 48 像素
+        c, rib = HUES[i % 5]
+        spun(d, (24 + 48 * i) * S, 360 * S, 21 * S, rnd.uniform(-.3, .3), c, rib)
+    sm = im.resize((512, 384), Image.LANCZOS)
+    solid = Image.new('RGB', (512, 384), '#c0501f')             # 透明的地方也填落葉色，縮小時邊緣才不會發黑
+    al = im.getchannel('A').resize((512, 384), Image.LANCZOS)
+    solid.paste(sm.convert('RGB'), mask=al)
+    q = solid.quantize(22, dither=Image.Dither.NONE).convert('RGB')
+    q.putalpha(al.point(lambda v: 255 if v > 110 else 0))
+    q.quantize(24, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE).save(f'{OUT}/canyon_litter.png', optimize=True)
+
+
 if __name__ == '__main__':
     wall()
     signs()
-    print({f: os.path.getsize(f'{OUT}/{f}') // 1024 for f in ('canyon_wall.png', 'canyon_signs.png')})
+    litter()
+    print({f: os.path.getsize(f'{OUT}/{f}') // 1024 for f in ('canyon_wall.png', 'canyon_signs.png', 'canyon_litter.png')})
