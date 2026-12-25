@@ -453,3 +453,33 @@ test('beach_wall_flowers_clear_of_stripes', () => {
     }
   }
 });
+
+test('beach_pit_no_floating_props', () => {
+  // 跳過的水坑（缺口前後多挖 6 公尺）旁 45 公尺內：每件擺設的底部離正下方的地面不超過 0.5 公尺。
+  // 海平面那一層碰撞蓋在整張地圖上，坑裡的地面比它低，所以水面的三角形不算地面。
+  const HAZARD = 5, surf = Buffer.from(json('assets/beach_col.json').surf, 'base64'), reach = Math.ceil(6 / path.step) + 1, inPit = new Set(), bad = [];
+  path.gap.forEach((v, i) => { if (v) for (let k = -reach; k <= reach; k++) inPit.add((i + k + N) % N); });
+  assert.ok(inPit.size > 0 && surf.length * 9 === groundTris.length, '要有水坑、每個三角形要有表面種類');
+  const solid = (x, z) => {
+    let y = -Infinity;
+    for (let i = 0; i < surf.length; i++) {
+      if (surf[i] === HAZARD) continue;
+      const [ax, ay, az, bx, by, bz, cx, cy, cz] = groundTris.subarray(i * 9, i * 9 + 9), d = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz);
+      if (Math.abs(d) < 1e-9) continue;
+      const u = ((bz - cz) * (x - cx) + (cx - bx) * (z - cz)) / d, v = ((cz - az) * (x - cx) + (ax - cx) * (z - cz)) / d;
+      if (u >= -1e-6 && v >= -1e-6 && u + v <= 1 + 1e-6) y = Math.max(y, u * ay + v * by + (1 - u - v) * cy);
+    }
+    return y;
+  };
+  let seen = 0;
+  for (const o of glb.placed) {
+    if (!/^(beach|common)_/.test(o.mesh.name)) continue;
+    const l = locate(o.pos[0], o.pos[2]), i = Math.round((l.s + path.length) / path.step) % N;
+    if (l.d > 45 || !inPit.has(i)) continue;
+    seen++;
+    const low = vertsOf(o).reduce((m, p) => Math.min(m, p[1]), Infinity), up = low - solid(o.pos[0], o.pos[2]);
+    if (up > 0.5) bad.push(`${o.mesh.name}（${o.pos[0].toFixed(0)}, ${o.pos[2].toFixed(0)}）離地 ${up.toFixed(1)} 公尺`);
+  }
+  assert.ok(seen > 0, '水坑旁邊要量得到東西（椰子樹）');
+  assert.equal(bad.length, 0, `props floating over the pit：${bad.join('、')}`);
+});

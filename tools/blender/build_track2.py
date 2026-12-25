@@ -3381,6 +3381,13 @@ def drive_y(x, z):
 _drive = {}
 
 
+def over_pit(x, z):
+    """照 drive_y() 擺會不會浮在缺口的深谷上面。深谷比缺口前後各多挖 PIT_BACK，in_pit() 只認缺口那幾格；
+    海邊的賽道在這裡又有海平面那層碰撞，drive_y() 會拿到海平面、不是谷底。"""
+    y = drive_y(x, z)
+    return pit(x, z, y) < y - 1.0
+
+
 def slope_fit(x, z, yaw, w, d):
     """開放草坡上這個底面貼地的平面：(中心高度, 平面的 x 斜率, z 斜率, 底面九個點離平面最多差多少)。"""
     P = [loc2w(x, z, yaw, a * w * 0.45, b * d * 0.45) for a in (-1, 0, 1) for b in (-1, 0, 1)]
@@ -3424,8 +3431,9 @@ def dressing_rows():
     "edge" 擺在路肩最外緣（外面是陡坡、"open" 放不下的路段；off 給負的，車開得到、沒有碰撞，一樣只准矮東西）。
     slope: true（只給 "open"）＝整個底面順著坡擺，坡面起伏超過 8 公分的位置跳過；wide：只放大長寬不變高。
     "span"（串旗）橫跨在路上，桿子立在兩側護牆外 1.6 公尺，照那裡的路寬拉寬；沒有碰撞，繩子要高過車子。
-    "wall" 的 lift＝底部離路面多高（預設 1.0，欄杆上用小一點）。位置被占了就前後挪，挪不出來就空著。"""
-    n_, miss, rough = 0, [], []
+    "wall" 的 lift＝底部離路面多高（預設 1.0，欄杆上用小一點）。位置被占了就前後挪，挪不出來就空著。
+    "open" 排到缺口深谷上面的（會浮在半空）直接空著、不挪，別的佈置才不會跟著變。"""
+    n_, miss, rough, hollow = 0, [], [], []
     for row in DRESS.get('rows', []):
         side, k = row['side'], 0
         s = row['from']
@@ -3465,6 +3473,10 @@ def dressing_rows():
                             continue
                         put(e, p[0], WATER_Y + row.get('lift', -0.25), p[2], yaw, sc)
                     elif row_spot(e, p[0], p[2], yaw, w, d, row.get('on') == 'open'):
+                        if row.get('on') == 'open' and over_pit(p[0], p[2]):
+                            hollow.append(f'{e["name"]}@{s:.0f}{"L" if side < 0 else "R"}')
+                            done = True
+                            break
                         if row.get('slope'):
                             y, gx, gz, gap = slope_fit(p[0], p[2], yaw, w, d)
                             if gap > 0.08:  # 坡面起伏太大，貼不平
@@ -3488,8 +3500,10 @@ def dressing_rows():
                 miss.append(f'{e["name"]}@{s:.0f}{"L" if side < 0 else "R"}')
             k += 1
             s += row['step']
+    if hollow:
+        log(f'dressing rows: over the pit, left empty {len(hollow)}: {" ".join(hollow)}')
     if DRESS.get('rows'):
-        log(f'dressing rows: {n_} items, no room for {len(miss)}: {" ".join(miss)}; slope too rough: {len(rough)} {" ".join(rough[:40])}')
+        log(f'dressing rows: {n_ - len(hollow)} items, no room for {len(miss)}: {" ".join(miss)}; slope too rough: {len(rough)} {" ".join(rough[:40])}')
 
 
 def dressing_bands():
