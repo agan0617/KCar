@@ -1844,8 +1844,11 @@ def theme_coast():
         add(nm + '_skin', 'rock', 'roadside', D(per_ha=10), '圓潤的砂岩（跟崖壁同色）', CK.boulder(nm + '_skin', size, seed))
     add('rowboat_b', T, 'track', W, '架高在船台上、船身橫著的小漁船（隔著護牆看得到船身）', CK.rowboat('rowboat_b', 1.25))
     for i, c in enumerate('ab'):
-        add(f'rocks_low_{c}', T, 'track', W, '草坡上的矮石堆（沒有碰撞，0.9 公尺以下）', CK.rocks_low(f'rocks_low_{c}', 3 + 4 * i))
-    add('scope_low_a', T, 'track', W, '矮望遠鏡（沒有碰撞，0.9 公尺以下）', CK.scope_low())
+        add(f'rocks_low_{c}', T, 'track', W, '草坡上的矮石堆（有稜角、分層的砂岩；沒有碰撞，0.9 公尺以下）', CK.rocks_low(f'rocks_low_{c}', 3 + 4 * i),
+            keep=(((3.14, 2.37, 0.81), (2.99, 2.53, 0.81))[i], 395))  # keep：擺放照換造型之前的尺寸算，旁邊的花叢才不會跟著搬
+    add('scope_low_a', T, 'track', W, '矮望遠鏡（三腳架、目鏡；沒有碰撞，0.9 公尺以下）', CK.scope_low(), keep=((2.7, 1.7, 0.86), 415))
+    for nm, left in (('arrow_sign_a_skin', False), ('arrow_sign_a_L_skin', True)):
+        add(nm, T, 'roadside', D(per_100m=1), f'轉彎箭頭牌（箭頭往{"左" if left else "右"}；支柱與底座，擺放與碰撞照 common 的 arrow_sign_a）', CK.arrow_sign(nm, left), center='keep')
     add('lighthouse_a_skin', 'landmark', 'landmark', D(per_track=1), '海角的燈塔（藍橘寬帶、守塔人小屋、船錨風向標；擺放與碰撞照 beach 的 lighthouse_a）', CK.lighthouse(), limit=12000)
     add('palm_far_a', 'tree', 'far', D(per_ha=20), '遠處用的椰子樹（省面）', CK.far_palm())
     for c, desc in zip('abcde', ('漁家（黃牆、深藍斜屋頂、條紋雨棚）', '兩層樓窄屋（陽台晾衣服）', '高腳船屋（露台、木梯）', '倒扣漁船當屋頂的小屋', '瞭望屋（方塔、小旗）')):

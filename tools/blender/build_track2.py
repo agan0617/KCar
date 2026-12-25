@@ -3851,8 +3851,11 @@ LATE_KEEP = {it['kind'] for it in DRESS.get('late', [])}
 def reskin():
     """這條賽道自己的物件庫（SKIN）裡跟主題同名（或名字加 _skin）的：擺放與碰撞照主題那一個，這裡只換造型。
     形狀跟原本差很多的用 _skin：同名的會被 L() 先拿去用，擺放就變了。
-    dressing.far_palm：{"kind", "off"}，離路 off 公尺以外的椰子樹換成省面版（高度照原本的）。"""
-    cfg, n_ = DRESS.get('far_palm'), 0
+    dressing.far_palm：{"kind", "off"}，離路 off 公尺以外的椰子樹換成省面版（高度照原本的）。
+    dressing.skin_ground：[物件名]，換造型時把高度改成那裡看得到的地面（開放路肩的草地蓋在地形上面，照原本的高度底座會埋掉）；碰撞不動。"""
+    cfg, n_, on_ground = DRESS.get('far_palm'), 0, DRESS.get('skin_ground', ())
+    if on_ground:
+        bpy.context.view_layer.update()  # 地形剛改過，seen_y() 才會量到新的
     for k, (e, x, y, z, yaw, sc) in enumerate(PLACED):
         nm = e['name'] + ('_L' if e['key'].endswith('_L') else '')  # 左右鏡射的（往左的箭頭牌）自己一款
         new = (LIB.get(f'{SKIN}:{nm}') or LIB.get(f'{SKIN}:{nm}_skin')) if SKIN != THEME else None
@@ -3861,6 +3864,8 @@ def reskin():
             sc = sc * e['size'][2] / new['size'][2]
         if not new or new is e:
             continue
+        if e['name'] in on_ground:
+            y = seen_y(x, z)
         bpy.data.objects.remove(PLACED_OB[k], do_unlink=True)
         PLACED_OB[k] = inst(new).put(new['me'], (x, y, z), yaw=yaw, scale=sc)
         PLACED[k] = (new if cfg and new['name'] == cfg['kind'] else e, x, y, z, yaw, sc)

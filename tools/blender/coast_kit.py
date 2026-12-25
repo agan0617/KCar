@@ -10,6 +10,7 @@ import numpy as np
 from mathutils import Vector
 
 import beach_kit as BK
+import island_kit as IK
 import sakura_kit as SK
 import sculpt as SC
 from common import Builder, M, box, cone, cylinder, sphere, torus
@@ -371,18 +372,35 @@ def scope(name='scope_a'):
     return finish(b, reach=0.4, rays=10)
 
 
+def ledge_rock(b, x, z, w, d, h, rnd, layers=3, n=7):
+    """有稜角、一層一層的岩石：每層是一片不規則多邊形的石板，交錯著內縮，露出小平台；顏色照崖壁由上往下的順序（island_kit 的 STRATA）。"""
+    ang = [2 * math.pi * (k + 0.55 * (rnd.random() - 0.5)) / n for k in range(n)]
+    rad = [0.66 + 0.44 * rnd.random() for _ in range(n)]
+    lean, turn = 0.10 * h, 2 * math.pi * rnd.random()                   # 頂面微微傾斜，不要像疊好的積木
+    tone = ((0, 4, 6), (2, 1, 6), (0, 2, 5))[int(rnd.integers(0, 3))]     # 由上往下：淺、中、深，貼地的最深
+    ys = [0.0, *(h * (k + 0.16 * (rnd.random() - 0.5)) / layers for k in range(1, layers)), h - lean]
+    for k in range(layers):
+        s = (1.0, 0.86, 0.56)[k]
+        ox, oz = 0.13 * w * k * math.cos(turn), 0.13 * d * k * math.sin(turn)
+        wob = [1 + 0.22 * (rnd.random() - 0.5) for _ in range(n)]
+        P = lambda q, r, y, s=s, wob=wob, ox=ox, oz=oz: (x + ox + w * s * r * rad[q] * wob[q] * math.cos(ang[q]), y + lean * math.cos(ang[q] - turn) * (y / h), z + oz + d * s * r * rad[q] * wob[q] * math.sin(ang[q]))  # noqa: E731
+        lo, hi = [P(q, 1.0, ys[k]) for q in range(n)], [P(q, 0.90, ys[k + 1]) for q in range(n)]
+        c = tag(IK.STRATA[tone[layers - 1 - k]])
+        for q in range(n):
+            r = (q + 1) % n
+            b.quad(lo[r], lo[q], hi[q], hi[r], c)
+        mid = tuple(sum(p[a] for p in hi) / n for a in range(3))
+        b.add(([mid, *hi], [(0, 1 + (q + 1) % n, 1 + q) for q in range(n)], False), c, M())
+
+
 def rocks_low(name, seed):
-    """草坡上的矮石堆：三四顆扁石頭，縫裡長一點草；0.9 公尺以下、沒有碰撞，車開過去才不突兀。"""
+    """草坡上的矮石堆：四顆有稜角、分層的砂岩（跟崖壁同色），縫裡長一點草；0.9 公尺以下、沒有碰撞，車開過去才不突兀。"""
     rnd = np.random.default_rng(seed)
-    sp = Soup(name)
-    S = [((0, 0), (1.05, 0.80, 0.80))] + [((1.25 * math.cos(a), 0.85 * math.sin(a)), (0.40 + 0.25 * rnd.random(), 0.30 + 0.25 * rnd.random(), 0.36 + 0.2 * rnd.random())) for a in (0.2 + seed, 2.3 + seed, 4.1 + seed)]
-    for i, ((x, z), (w, h, d)) in enumerate(S):
-        f = lambda p, c=(x, 0.0, z), r=(w, h, d), i=i: np.maximum(SC.ellipsoid(p, c, r) + 0.05 * np.sin(p[:, 0] * 4 + i) * np.sin(p[:, 2] * 5 + p[:, 1] * 3), -p[:, 1])  # noqa: E731
-        v, n, t, _ = SC.sculpt(f, (x - w - 0.2, -0.15, z - d - 0.2), (x + w + 0.2, h + 0.2, z + d + 0.2), max(w, h) / 6, 170 if i == 0 else 80, None, 0.5, sym=False)
-        t = t[v[t][:, :, 1].max(1) > 0.03]
-        c = np.where((np.floor(v[:, 1:2] / 0.26 + 0.4 * np.sin(v[:, :1] * 2 + i)).astype(int) % 2) == 0, lin('#dcb98c'), lin('#c0926a'))
-        sp.add(v, t, n[t], (c * (0.55 + 0.45 * np.clip(v[:, 1:2] / 0.35, 0, 1)))[t], SK.paint())
-    b = Builder(name + '_g')
+    b = Builder(name)
+    ledge_rock(b, 0, 0, 1.12, 0.86, 0.80, rnd, 3, 8)
+    for k, a in enumerate((0.2 + seed, 2.3 + seed, 4.1 + seed)):
+        h = 0.32 + 0.24 * rnd.random()
+        ledge_rock(b, 1.20 * math.cos(a), 0.85 * math.sin(a), 0.36 + 0.20 * rnd.random(), 0.34 + 0.16 * rnd.random(), h, rnd, 2, 6)
     for k in range(16):                                                 # 石縫裡的草
         a = 2 * math.pi * k / 16 + seed
         r = 0.95 + 0.35 * rnd.random()
@@ -391,21 +409,54 @@ def rocks_low(name, seed):
             ux, uz = w * math.cos(a + q), w * math.sin(a + q)
             tip = (x + 0.12 * math.cos(a), h, z + 0.12 * math.sin(a))
             b.add(([(x - ux, 0, z - uz), (x + ux, 0, z + uz), tip], [(0, 1, 2), (0, 2, 1)], False), tag(('#5c9a34', '#7bb544')[k % 2]), M())
-    finish(b, sp, reach=0.3, rays=6, floor=0.7)
-    return sp.build()
+    return finish(b, reach=0.35, rays=8, floor=0.6)
 
 
 def scope_low(name='scope_low_a'):
-    """草坡上的矮望遠鏡：石板底座、白色鏡筒、黃銅環與橘紅鏡口，側面朝路才認得出來；總高不到 0.9 公尺（沒有碰撞）。"""
+    """草坡上的矮望遠鏡：圓石座上的木頭三腳架，鏡筒朝天斜著，往眼睛那頭一節一節變細、最後是目鏡；側面朝路才認得出來；總高不到 0.9 公尺（沒有碰撞）。"""
     b = Builder(name)
-    b.add(box(2.7, 0.10, 1.7, base=True), tag('#cfc4b0'))               # 石板
-    b.add(box(2.3, 0.06, 1.3, base=True), tag('#e9e2d2'), M((0, 0.10, 0)))
-    b.add(cylinder(0.34, 0.10, 12, r2=0.2), tag(DEEP), M((0, 0.16, 0)))
-    b.add(cylinder(0.12, 0.26, 10), tag(DEEP), M((0, 0.24, 0)))
-    m = M((0, 0.55, 0), rot=(0, 0, -math.pi / 2 + 0.06))                # 鏡筒橫著，鏡口微微朝上
-    for y, L, r0, r1, c in ((-1.05, 0.28, 0.10, 0.10, DEEP), (-0.80, 0.62, 0.13, 0.15, WHITE), (-0.18, 0.10, 0.19, 0.19, ROPE), (-0.08, 0.86, 0.17, 0.21, WHITE), (0.40, 0.12, 0.215, 0.215, ROPE), (0.78, 0.24, 0.23, 0.245, ORANGE)):
+    b.add(cylinder(0.90, 0.045, 16, r2=0.86), tag('#e9e2d2'))           # 石座
+    top = Vector((0, 0.57, 0))
+    for k in range(3):                                                  # 三腳架
+        a = 2 * math.pi * k / 3 + math.pi / 2
+        foot = Vector((0.66 * math.cos(a), 0.035, 0.66 * math.sin(a)))
+        v = top - foot
+        m = M(tuple(foot)) @ Vector((0, 1, 0)).rotation_difference(v).to_matrix().to_4x4()
+        b.add(cylinder(0.05, v.length, 7), tag(LOG), m)
+        b.add(cylinder(0.07, 0.10, 7), tag(DEEP), m)
+    b.add(cylinder(0.10, 0.12, 10), tag(DEEP), M((0, 0.45, 0)))
+    m = M((0, 0.59, 0), rot=(0, 0, -math.pi / 2 + 0.29))               # 鏡筒：+Y 是鏡口，朝上 17 度
+    for y, L, r0, r1, c in ((-1.16, 0.08, 0.10, 0.08, DEEP), (-1.09, 0.32, 0.06, 0.06, WHITE), (-0.78, 0.36, 0.09, 0.09, WHITE), (-0.44, 0.06, 0.145, 0.145, ROPE),
+                            (-0.39, 0.70, 0.12, 0.125, NAVY), (-0.06, 0.08, 0.14, 0.14, ROPE), (0.29, 0.22, 0.135, 0.15, ORANGE)):  # 深藍、白、橘紅：後面是米色的矮石與綠草，遠看才分得開
         b.add(cylinder(r0, L, 12, r2=r1), tag(c), m @ M((0, y, 0)))
+    b.add(cylinder(0.12, 0.02, 12), tag(SKY), m @ M((0, 0.50, 0)))      # 鏡片
+    b.add(cylinder(0.045, 0.36, 8), tag(ROPE), m @ M((0, -0.24, -0.18), rot=(math.pi / 2, 0, 0)))  # 兩側的調焦鈕
     return finish(b, reach=0.4, rays=10, cell=1.2)
+
+
+SIGN_LIFT = 1.25                                                        # 箭頭離地多高：開放草坡上車開得到，牌面要在車頂以上
+
+
+def arrow_sign(name='arrow_sign_a_skin', left=False):
+    """轉彎箭頭牌（正面看過去箭頭往右；left 往左）：箭頭的大小、厚度照 common 的 arrow_sign_a，抬高 SIGN_LIFT，底下加一根藍白支柱與石頭底座。
+    只有中間一根柱子：車開得到的地方，碰撞是正中央半徑約 0.35 公尺的一圈，柱子與底座要落在那裡。底座往下多埋 0.35 公尺，斜坡上才不會懸空。"""
+    b, s, Z = Builder(name), -1 if left else 1, 0.33
+    out = [(0, 0), (0.55, 0), (1.65, 1.1), (0.55, 2.2), (0, 2.2), (0, 1.65), (-1.54, 1.65), (-1.65, 1.54), (-1.65, 0.66), (-1.54, 0.55), (0, 0.55)]
+    at = lambda q, z: (s * out[q][0], SIGN_LIFT + out[q][1], z)  # noqa: E731
+    face, edge = tag('#ffc63c'), tag(WHITE)
+    for part in ((0, 1, 2, 3, 4), (5, 6, 7, 8, 9, 10)):                 # 箭頭的頭、尾巴
+        for sz in (1, -1):
+            idx = list(range(len(part)))
+            b.add(([at(q, sz * Z) for q in part], [tuple(idx if sz * s > 0 else idx[::-1])], False), face, M())
+    for q in range(len(out)):
+        r = (q + 1) % len(out)
+        b.quad(*[at(q, -Z), at(r, -Z), at(r, Z), at(q, Z)][::s], edge)
+    b.add(cylinder(0.40, 0.60, 12, r2=0.36), tag('#cfc4b0'), M((0, -0.35, 0)))  # 底座：地面以上 0.25 公尺
+    b.add(cylinder(0.27, 0.10, 12), tag('#e9e2d2'), M((0, 0.25, 0)))
+    for y, L, c in ((0.33, 0.32, NAVY), (0.65, 0.28, WHITE), (0.93, 0.30, NAVY)):
+        b.add(cylinder(0.14, L, 10), tag(c), M((0, y, 0)))
+    b.add(cylinder(0.20, 0.09, 10), tag(ROPE), M((0, SIGN_LIFT - 0.09, 0)))
+    return finish(b, reach=0.5, rays=10)
 
 
 def lighthouse(name='lighthouse_a_skin'):

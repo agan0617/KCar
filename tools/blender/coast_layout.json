@@ -2226,6 +2226,9 @@
    "kind": "palm_far_a",
    "off": 40
   },
+  "skin_ground": [
+   "arrow_sign_a"
+  ],
   "walls": [
    {
     "to": 282,
