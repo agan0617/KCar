@@ -4,7 +4,7 @@
 輸出 assets_src/tex/：
   canyon_wall.png   護牆內側的賽事字樣（16 公尺一輪、左右可拼接）：KOMUGI GP｜楓紅峽谷｜MAPLE CANYON
   canyon_signs.png  旗幟、小攤布簾、招牌、橫幅的圖集（格子跟櫻花古都相同，見 tools/blender/sakura_kit.py 的 SIGN）
-  canyon_litter.png 落葉與矮灌木的圖集：上面三條是滿地楓葉（邊緣透明，沿著葉片的輪廓），接著一排單片的楓葉，最下面四格是開花的矮灌木
+  canyon_litter.png 落葉的圖集：上面三條是滿地楓葉（邊緣透明，沿著葉片的輪廓），最下面一排單片的楓葉
 """
 import math
 import os
@@ -120,7 +120,7 @@ def spun(d, x, y, r, a, fill, rib=None):
 
 def litter():
     S, rnd = 3, random.Random(46)
-    im = Image.new('RGBA', (512 * S, 512 * S), (0, 0, 0, 0))
+    im = Image.new('RGBA', (512 * S, 384 * S), (0, 0, 0, 0))
     HUES = (('#c2341f', '#e8694a'), ('#e0591f', '#ff9a58'), ('#f0891f', '#ffc070'), ('#f6b832', '#ffe08a'), ('#a01e20', '#d8503f'))
     for k in range(3):                                          # 三條落葉：中間厚、兩頭與兩側散開
         sp = Image.new('RGBA', (512 * S, 112 * S), (0, 0, 0, 0))
@@ -142,33 +142,9 @@ def litter():
     for i in range(10):                                         # 單片的楓葉：每格 48 像素
         c, rib = HUES[i % 5]
         spun(d, (24 + 48 * i) * S, 360 * S, 21 * S, rnd.uniform(-.3, .3), c, rib)
-    for i, (base, leaves, blooms) in enumerate((('#46582a', ('#566e30', '#6b8438', '#829a44'), ('#e2502c', '#f59a2c')), ('#46582a', ('#566e30', '#6b8438', '#829a44'), ('#f5b62c', '#fff0c8')),
-                                                ('#8a2a1c', ('#a83420', '#c2442a', '#d85a34'), ('#ffc45a', '#ffe6a8')), ('#94681c', ('#b07e22', '#cc982c', '#e4b440'), ('#e2502c', '#fff0c8')))):
-        tile = Image.new('RGBA', (128 * S, 128 * S), base)
-        d = ImageDraw.Draw(tile)
-        for n in range(230):                                    # 葉子：後畫的比較亮
-            x, y, r, a, c = rnd.uniform(0, 128), rnd.uniform(0, 128), rnd.uniform(6, 9), rnd.uniform(0, 6.28), leaves[min(2, int(n / 230 * 3 + rnd.uniform(0, .6)))]
-            dx, dy = r * math.cos(a), r * math.sin(a)
-            d.polygon([((x + dx) * S, (y + dy) * S), ((x - dy * .55) * S, (y + dx * .55) * S), ((x - dx) * S, (y - dy) * S), ((x + dy * .55) * S, (y - dx * .55) * S)], fill=c)
-        put = []
-        heart = [(30, 34), (92, 26), (62, 72), (22, 100), (104, 96)]
-        while len(put) < 25:                                    # 菊花：一圈花瓣加花心，幾朵擠成一簇、簇跟簇之間露出葉子
-            (u, v), a, q = heart[len(put) % 5], rnd.uniform(0, 6.28), rnd.uniform(0, 20)
-            x, y = u + q * math.cos(a), v + q * math.sin(a)
-            if 7 < x < 121 and 7 < y < 121 and all(math.hypot(x - u, y - v) > 10.5 for u, v in put):
-                put.append((x, y))
-        for n, (x, y) in enumerate(put):
-            r, c = rnd.uniform(6, 8), blooms[n % len(blooms)]
-            for j in range(8):
-                a = j * 6.283 / 8
-                u, v, q = x + .62 * r * math.cos(a), y + .62 * r * math.sin(a), .4 * r
-                d.ellipse(((u - q) * S, (v - q) * S, (u + q) * S, (v + q) * S), fill=c)
-            d.ellipse(((x - .5 * r) * S, (y - .5 * r) * S, (x + .5 * r) * S, (y + .5 * r) * S), fill=c)
-            d.ellipse(((x - .26 * r) * S, (y - .26 * r) * S, (x + .26 * r) * S, (y + .26 * r) * S), fill='#a0561a')
-        im.paste(tile, (128 * S * i, 384 * S))
-    sm = im.resize((512, 512), Image.LANCZOS)
-    solid = Image.new('RGB', (512, 512), '#c0501f')             # 透明的地方也填落葉色，縮小時邊緣才不會發黑
-    al = im.getchannel('A').resize((512, 512), Image.LANCZOS)
+    sm = im.resize((512, 384), Image.LANCZOS)
+    solid = Image.new('RGB', (512, 384), '#c0501f')             # 透明的地方也填落葉色，縮小時邊緣才不會發黑
+    al = im.getchannel('A').resize((512, 384), Image.LANCZOS)
     solid.paste(sm.convert('RGB'), mask=al)
     q = solid.quantize(22, dither=Image.Dither.NONE).convert('RGB')
     q.putalpha(al.point(lambda v: 255 if v > 110 else 0))

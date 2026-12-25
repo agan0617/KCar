@@ -3383,7 +3383,7 @@ def dressing_rows():
 
 def dressing_bands():
     """dressing.bands：沿路連成帶狀的花草、落葉、石頭，一件 5 公尺長，照那一側實際的弧長一件接一件排，沒有碰撞。
-    {side, from, to, at, off, gap, kind: [輪流放], small: [讓位時改放的], skip: [沿線幾公尺的那一件不放], loose, water}。at＝
+    {side, from, to, at, off, gap, kind: [輪流放，''＝留空檔], small: [讓位時改放的], skip: [沿線幾公尺的那一件不放], full: [[起, 迄]…不留空檔的路段], loose, water}。at＝
     "shoulder" 護牆、護欄內側的路肩上（off＝離牆面幾公尺；車開得到，只准 0.9 公尺以下的矮東西，順著坡擺）、
     "open" 開放路肩上（off＝離路肩外緣幾公尺，其他同 shoulder）、
     "behind" 護牆、護欄外側（off＝離牆幾公尺；牆外的地比路面低時墊高，從車上看得到牆頂以上那一截；轉彎箭頭牌前面改放 small）、
@@ -3408,14 +3408,17 @@ def dressing_bands():
             p, t, rr, a, eo = spot(lat)
             q = at_s(MAIN, (s + 1) % MAIN.length, lat, side)[0]
             stretch = max(0.35, math.hypot(q[0] - p[0], q[2] - p[2]))      # 沿線 1 公尺在這個距離實際多長
-            e = L(b['kind'][k % len(b['kind'])])
+            kind = b['kind'][k % len(b['kind'])]
+            if not kind and any(u <= s <= v for u, v in b.get('full', [])):
+                kind = b['kind'][(k + 1) % len(b['kind'])]
+            e = L(kind or max(b['kind']))                                  # ''＝這一段空著
             loose = b.get('loose', 0)
             wide = b.get('wide', 1.0) * (rnd.uniform(1 - 0.22 * loose, 1 + 0.12 * loose) if loose else rnd.uniform(0.94, 1.06) if low else 1.0)
             half, deep = 2.5 * wide, 0.5 * e['size'][1]
             yaw = yaw_face(-side * rr[0], -side * rr[2]) + (math.pi if rnd.random() < 0.5 and low else 0) + rnd.uniform(-0.2, 0.2) * loose
             s0, s = s, s + (5.0 * wide + b.get('gap', 1.0)) / stretch
             k += 1
-            if any(abs(s0 - v) < 3 for v in b.get('skip', [])):
+            if not kind or any(abs(s0 - v) < 3 for v in b.get('skip', [])):
                 continue
             if b['at'] == 'stream':
                 if all(wet(*loc2w(p[0], p[2], yaw, u, v)) for u in (-3.6, 3.6) for v in (-1.7, 0, 1.7)):
@@ -4005,6 +4008,8 @@ def contact_shade():
         if track_margin(x, z, 45) > 28 or e['cat'] == 'rock' or (e['name'].endswith(('_low_a', '_low_b')) and gh(x, z) < y - 0.02 and DRESS.get('cliff')) or abs(y - gh(x, z)) > 1.2:
             continue
         if e['name'].startswith(('arch_flags', 'nobori_rail', 'drift_', 'mums_', 'reeds_', 'stones_low', 'ripple_', 'pier_base')):
+            continue
+        if SKIN == 'canyon' and e['name'].startswith(('scree_', 'leaves_')) and track_margin(x, z, 45) > 12:  # 省檔案（約 30 KB）：離路 12 公尺外的岩腳碎石與落葉不畫貼地陰影，車上看不出差別
             continue
         s = sc if not hasattr(sc, '__len__') else sc[0]
         w, d, h = (v * s for v in e['size'])

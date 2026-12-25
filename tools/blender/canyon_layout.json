@@ -2493,7 +2493,7 @@
     "kind": "pier_base_a",
     "x": 520.3,
     "z": -53.0,
-    "y": 2.2,
+    "y": 2.0,
     "yaw": 0,
     "scale": 1.0
    },
@@ -2501,41 +2501,9 @@
     "kind": "pier_base_a",
     "x": 526.3,
     "z": -53.0,
-    "y": -0.4,
+    "y": 2.0,
     "yaw": 0,
     "scale": 1.0
-   },
-   {
-    "kind": "stones_low_a",
-    "x": 520.4,
-    "z": -50.7,
-    "y": 3.35,
-    "yaw": 0,
-    "scale": 1.15
-   },
-   {
-    "kind": "stones_low_b",
-    "x": 518.0,
-    "z": -53.0,
-    "y": 3.35,
-    "yaw": 90,
-    "scale": 1.15
-   },
-   {
-    "kind": "stones_low_a",
-    "x": 526.4,
-    "z": -50.7,
-    "y": 0.7499999999999999,
-    "yaw": 0,
-    "scale": 1.15
-   },
-   {
-    "kind": "stones_low_b",
-    "x": 524.0,
-    "z": -53.0,
-    "y": 0.7499999999999999,
-    "yaw": 90,
-    "scale": 1.15
    },
    {
     "kind": "cabin_b",
@@ -2836,8 +2804,8 @@
    },
    {
     "kind": "cabin_c",
-    "x": 834,
-    "z": 254,
+    "x": 830.5,
+    "z": 256.5,
     "yaw": 133,
     "scale": 1.2,
     "clear": 6.5,
@@ -3512,18 +3480,43 @@
     "from": 173,
     "to": 1667,
     "at": "behind",
-    "off": 0.95,
-    "gap": 0.5,
+    "off": 1.05,
+    "gap": -0.2,
     "kind": [
      "mums_a",
      "mums_b",
+     "",
      "mums_c",
-     "mums_b"
+     "stones_low_a",
+     "mums_b",
+     "",
+     "mums_a",
+     "mums_c",
+     ""
     ],
     "small": [
      "mums_low_a",
      "mums_low_b",
      "mums_low_c"
+    ],
+    "loose": 0.5,
+    "full": [
+     [
+      790,
+      840
+     ],
+     [
+      1160,
+      1285
+     ],
+     [
+      1415,
+      1455
+     ],
+     [
+      1650,
+      1675
+     ]
     ]
    },
    {
@@ -3547,11 +3540,17 @@
     "from": 648,
     "to": 886,
     "at": "behind",
-    "off": 0.95,
-    "gap": 0.5,
+    "off": 1.05,
+    "gap": -0.2,
     "kind": [
-     "mums_b",
+     "",
      "mums_c",
+     "mums_a",
+     "",
+     "mums_b",
+     "stones_low_a",
+     "mums_c",
+     "",
      "mums_b",
      "mums_a"
     ],
@@ -3559,6 +3558,13 @@
      "mums_low_a",
      "mums_low_b",
      "mums_low_c"
+    ],
+    "loose": 0.5,
+    "full": [
+     [
+      1840,
+      1870
+     ]
     ]
    },
    {
@@ -3582,10 +3588,12 @@
     "from": 886,
     "to": 1480,
     "at": "behind",
-    "off": 0.95,
-    "gap": 0.5,
+    "off": 1.05,
+    "gap": -0.2,
     "kind": [
+     "reeds_low_a",
      "mums_low_c",
+     "",
      "mums_low_b",
      "mums_low_a"
     ],
@@ -3593,6 +3601,13 @@
      "mums_low_a",
      "mums_low_b",
      "mums_low_c"
+    ],
+    "loose": 0.5,
+    "full": [
+     [
+      1840,
+      1870
+     ]
     ]
    },
    {
@@ -3616,11 +3631,17 @@
     "from": 1480,
     "to": 1672,
     "at": "behind",
-    "off": 0.95,
-    "gap": 0.5,
+    "off": 1.05,
+    "gap": -0.2,
     "kind": [
-     "mums_b",
+     "",
      "mums_c",
+     "mums_a",
+     "",
+     "mums_b",
+     "stones_low_a",
+     "mums_c",
+     "",
      "mums_b",
      "mums_a"
     ],
@@ -3628,6 +3649,13 @@
      "mums_low_a",
      "mums_low_b",
      "mums_low_c"
+    ],
+    "loose": 0.5,
+    "full": [
+     [
+      1840,
+      1870
+     ]
     ]
    },
    {
@@ -3651,10 +3679,12 @@
     "from": 1672,
     "to": 1862,
     "at": "behind",
-    "off": 0.95,
-    "gap": 0.5,
+    "off": 1.05,
+    "gap": -0.2,
     "kind": [
+     "reeds_low_a",
      "mums_low_c",
+     "",
      "mums_low_b",
      "mums_low_a"
     ],
@@ -3662,6 +3692,13 @@
      "mums_low_a",
      "mums_low_b",
      "mums_low_c"
+    ],
+    "loose": 0.5,
+    "full": [
+     [
+      1840,
+      1870
+     ]
     ]
    },
    {
@@ -3702,7 +3739,7 @@
     "off": 1.5,
     "gap": 4.5,
     "kind": [
-     "mums_low_c",
+     "stones_low_a",
      "drift_b",
      "reeds_low_a",
      "drift_a"
@@ -3813,7 +3850,7 @@
    },
    {
     "side": 1,
-    "from": 1676,
+    "from": 1671,
     "to": 1862,
     "at": "open",
     "off": -1.2,
@@ -3828,13 +3865,29 @@
    },
    {
     "side": 1,
+    "from": 1679,
+    "to": 1862,
+    "at": "open",
+    "off": 0.4,
+    "gap": 6.0,
+    "kind": [
+     "drift_c",
+     "drift_b",
+     "drift_a"
+    ],
+    "loose": 1,
+    "rough": 0.25
+   },
+   {
+    "side": 1,
     "from": 1684,
     "to": 1862,
     "at": "open",
-    "off": 3.6,
-    "gap": 6.0,
+    "off": 3.8,
+    "gap": 5.0,
     "kind": [
      "mums_low_d",
+     "mums_low_e",
      "mums_low_e"
     ],
     "rough": 0.25,
@@ -3848,6 +3901,7 @@
     "off": 10.5,
     "gap": 8.0,
     "kind": [
+     "mums_low_e",
      "mums_low_e",
      "mums_low_d"
     ],

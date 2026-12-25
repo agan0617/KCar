@@ -54,22 +54,23 @@ def market():
 def bands():
     """溪谷、三連髮夾、崖頂（170～1,862 公尺）連成帶狀的花草與落葉（US-046）。
     路肩上一條落葉；護牆外種高的菊花（從車上看得到牆頂以上），低護欄外只種矮的、留視野；溪邊用石頭與蘆葦遮住水線。"""
-    M, S = ('mums_a', 'mums_b', 'mums_c', 'mums_b'), ('mums_low_a', 'mums_low_b', 'mums_low_c')
+    M, S = ('mums_a', 'mums_b', '', 'mums_c', 'stones_low_a', 'mums_b', '', 'mums_a', 'mums_c', ''), ('mums_low_a', 'mums_low_b', '', 'mums_low_c', 'reeds_low_a')  # ''＝留一個空檔
     D = ('drift_a', 'drift_b', 'drift_c')
-    BEDS = ('mums_low_d', 'mums_low_e')
+    BEDS = ('mums_low_d', 'mums_low_e', 'mums_low_e')  # 一叢主花叢配兩叢小的
 
     def band(side, a, b, at, off, gap, *kind, **k):
         return {'side': side, 'from': a, 'to': b, 'at': at, 'off': off, 'gap': gap, 'kind': list(kind), **k}
     SKIP = {1: [982, 987, 1373, 1378]}  # 隔著路面的起伏，這幾件會擋到遠處護牆的字
+    FULL = {-1: [[1840, 1870]], 1: [[790, 840], [1160, 1285], [1415, 1455], [1650, 1675]]}  # 路肩上放不了落葉的路段，牆外就不留空檔
     out = []
     for side, a, b, tall in ((1, 170, 1667, True), (-1, 648, 886, True), (-1, 886, 1480, False), (-1, 1480, 1672, True), (-1, 1672, 1862, False)):
         out += [band(side, a, b, 'shoulder', 1.0, -1.2, *D[::side], loose=1, rough=0.2, skip=SKIP.get(side, [])),
-                band(side, a + (3 if a == 170 else 0), b, 'behind', 0.95, 0.5, *(M[::side] if tall else S[::side]), small=list(S))]
+                band(side, a + (3 if a == 170 else 0), b, 'behind', 1.05, -0.2, *(M[::side] if tall else S[::side]), small=['mums_low_a', 'mums_low_b', 'mums_low_c'], loose=0.5, full=FULL.get(side, []))]
     return out + [
         band(1, 374, 387, 'shoulder', 1.0, 0.1, *D, rough=0.2, wide=0.5),  # 路肩起伏大，用短一點的補
         # 溪邊開放河灘（左側，車開得到）：路肩邊的落葉與矮菊花，水線上的石頭與蘆葦，水面上的水花
         band(-1, 170, 646, 'open', -1.0, -1.2, *D, loose=1, rough=0.2),
-        band(-1, 172, 646, 'open', 1.5, 4.5, 'mums_low_c', 'drift_b', 'reeds_low_a', 'drift_a', rough=0.25, loose=1),
+        band(-1, 172, 646, 'open', 1.5, 4.5, 'stones_low_a', 'drift_b', 'reeds_low_a', 'drift_a', rough=0.25, loose=1),
         band(-1, 170, 646, 'shore', 0, 0.2, 'stones_low_a', 'reeds_low_a', 'stones_low_b', 'reeds_low_b', water=0.75, rough=0.45),
         # 吊橋前後岸邊起伏大，用短一點的
         band(-1, 425, 546, 'shore', 0, 0.1, 'stones_low_b', 'stones_low_a', 'reeds_low_a', water=0.7, rough=0.45, wide=0.5),
@@ -79,8 +80,9 @@ def bands():
         # 370～545 公尺的溪床沒有水：石頭、蘆葦、落葉
         *(band(-1, a, 545, 'open', off, g, *kind, rough=0.3) for a, off, g, kind in ((372, 9.5, 2.0, ('stones_low_a', 'reeds_low_b', 'stones_low_b')), (374, 13.5, 3.5, ('reeds_low_a', 'stones_low_b', 'drift_a')))),
         # 長甩內側的開放草坡（右側，車開得到）
-        band(1, 1676, 1862, 'open', -1.2, -1.2, *D, loose=1, rough=0.2),
-        band(1, 1684, 1862, 'open', 3.6, 6.0, *BEDS, rough=0.25, loose=1),
+        band(1, 1671, 1862, 'open', -1.2, -1.2, *D, loose=1, rough=0.2),
+        band(1, 1679, 1862, 'open', 0.4, 6.0, *D[::-1], loose=1, rough=0.25),  # 落葉帶局部往草地散開
+        band(1, 1684, 1862, 'open', 3.8, 5.0, *BEDS, rough=0.25, loose=1),
         band(1, 1688, 1862, 'open', 10.5, 8.0, *BEDS[::-1], rough=0.3, loose=1),
         band(1, 1680, 1862, 'open', 6.8, 5.0, *D, rough=0.25, loose=1)]
 
@@ -112,7 +114,7 @@ MID = (
     ('cabin_a', 675, 237, 102),
     # 30% 處：岩壁頂的兩層木屋、坡腳的木屋，右側兩條髮夾之間的楓樹（那塊地太窄，放不下大岩石）
     ('maple_orange_b', 838, 193, 90, 1.1),
-    ('cabin_c', 834, 254, 133, 1.2),
+    ('cabin_c', 830.5, 256.5, 133, 1.2),
     ('cabin_a', 823, 230, 113, 1.15),
     ('maple_red_b', 851, 193, 40, 1.0),
     ('maple_gold_a', 826, 193, 160, 1.05),
@@ -137,10 +139,7 @@ TORS = [
     {'x': 790, 'z': 66, 'r': 6, 'h': 9, 'seed': 13}, {'x': 693, 'z': 300, 'r': 7, 'h': 10, 'seed': 22}, {'x': 801, 'z': 387, 'r': 5, 'h': 7, 'seed': 27},
     {'x': 700, 'z': 466, 'r': 5.5, 'h': 8, 'seed': 31}]
 # 吊橋橋柱的水泥基座（溪對岸岩壁前的兩根）：蓋住橋柱插進岩壁的地方，只有造型。靠路這邊的兩根車開得到，不加
-PIER_BASES = [{'kind': 'pier_base_a', 'x': x, 'z': z, 'y': y, 'yaw': 0, 'scale': 1.0} for x, z, y in ((520.3, -53.0, 2.2), (526.3, -53.0, -0.4))]
-# 基座最下層的平台上圍一圈圓石
-PIER_BASES += [{'kind': k, 'x': b['x'] + dx, 'z': b['z'] + dz, 'y': b['y'] + 1.15, 'yaw': w, 'scale': 1.15} for b in PIER_BASES[:2] for k, dx, dz, w in (
-    ('stones_low_a', 0.1, 2.3, 0), ('stones_low_b', -2.3, 0, 90))]
+PIER_BASES = [{'kind': 'pier_base_a', 'x': x, 'z': z, 'y': y, 'yaw': 0, 'scale': 1.0} for x, z, y in ((520.3, -53.0, 2.0), (526.3, -53.0, 2.0))]
 
 
 def middle():

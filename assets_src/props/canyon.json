@@ -1358,7 +1358,7 @@
    "desc": "溪水上的水花",
    "size": [
     5.75,
-    3.14,
+    3.24,
     0.02
    ],
    "tris": 32,
@@ -1494,7 +1494,7 @@
    "desc": "溪水上的水花",
    "size": [
     5.54,
-    3.21,
+    3.32,
     0.94
    ],
    "tris": 168,
@@ -1601,13 +1601,14 @@
    },
    "desc": "矮的菊花灌木（0.9 公尺以下）",
    "size": [
-    4.8,
-    1.69,
-    0.65
+    3.91,
+    1.56,
+    0.93
    ],
-   "tris": 160,
+   "tris": 270,
    "materials": [
-    "P_CanyonLitter"
+    "P_JpFoliage",
+    "P_JpPaint"
    ],
    "emissive": [],
    "source": [
@@ -1628,13 +1629,14 @@
    },
    "desc": "護牆外的菊花灌木（牆頂以上看得到）",
    "size": [
-    4.54,
-    1.76,
-    2.29
+    4.37,
+    2.0,
+    2.54
    ],
-   "tris": 224,
+   "tris": 327,
    "materials": [
-    "P_CanyonLitter"
+    "P_JpFoliage",
+    "P_JpPaint"
    ],
    "emissive": [],
    "source": [
@@ -1655,13 +1657,14 @@
    },
    "desc": "矮的菊花灌木（0.9 公尺以下）",
    "size": [
-    4.99,
-    1.64,
-    0.74
+    4.63,
+    1.67,
+    1.04
    ],
-   "tris": 160,
+   "tris": 270,
    "materials": [
-    "P_CanyonLitter"
+    "P_JpFoliage",
+    "P_JpPaint"
    ],
    "emissive": [],
    "source": [
@@ -1682,13 +1685,14 @@
    },
    "desc": "護牆外的菊花灌木（牆頂以上看得到）",
    "size": [
-    4.78,
-    1.66,
-    2.3
+    4.35,
+    1.74,
+    2.55
    ],
-   "tris": 224,
+   "tris": 327,
    "materials": [
-    "P_CanyonLitter"
+    "P_JpFoliage",
+    "P_JpPaint"
    ],
    "emissive": [],
    "source": [
@@ -1709,13 +1713,14 @@
    },
    "desc": "矮的菊花灌木（0.9 公尺以下）",
    "size": [
-    4.95,
-    1.68,
-    0.65
+    4.27,
+    1.58,
+    0.96
    ],
-   "tris": 160,
+   "tris": 270,
    "materials": [
-    "P_CanyonLitter"
+    "P_JpFoliage",
+    "P_JpPaint"
    ],
    "emissive": [],
    "source": [
@@ -1736,13 +1741,14 @@
    },
    "desc": "護牆外的菊花灌木（牆頂以上看得到）",
    "size": [
-    5.24,
-    1.67,
-    2.3
+    4.51,
+    1.94,
+    2.54
    ],
-   "tris": 224,
+   "tris": 327,
    "materials": [
-    "P_CanyonLitter"
+    "P_JpFoliage",
+    "P_JpPaint"
    ],
    "emissive": [],
    "source": [
@@ -1765,11 +1771,13 @@
    "size": [
     4.74,
     4.19,
-    0.84
+    1.14
    ],
-   "tris": 384,
+   "tris": 539,
    "materials": [
-    "P_CanyonLitter"
+    "P_CanyonLitter",
+    "P_JpFoliage",
+    "P_JpPaint"
    ],
    "emissive": [],
    "source": [
@@ -1790,13 +1798,15 @@
    },
    "desc": "草地上的花壇（0.9 公尺以下）",
    "size": [
-    4.71,
+    4.2,
     4.39,
-    0.84
+    0.77
    ],
-   "tris": 384,
+   "tris": 196,
    "materials": [
-    "P_CanyonLitter"
+    "P_CanyonLitter",
+    "P_JpFoliage",
+    "P_JpPaint"
    ],
    "emissive": [],
    "source": [
@@ -1925,11 +1935,11 @@
    },
    "desc": "吊橋橋柱的水泥基座",
    "size": [
-    5.6,
-    5.6,
-    8.65
+    4.6,
+    4.6,
+    22.0
    ],
-   "tris": 216,
+   "tris": 340,
    "materials": [
     "P_JpPaint"
    ],

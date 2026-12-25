@@ -1901,11 +1901,11 @@ def theme_canyon():
         add(f'ripple_{c}', T, 'track', W, '溪水上的水花', YK.ripple(f'ripple_{c}', 51 + i), center='keep')
     for i, c in enumerate('abc'):
         add(f'drift_{c}', T, 'track', W, '一片落葉（車開得到的地方也能放）', YK.drift(f'drift_{c}', 21 + i, i), center='keep')
-    for i, (c, tiles) in enumerate((('a', (0, 1)), ('b', (2, 0, 3)), ('c', (3, 1)))):
-        add(f'mums_low_{c}', T, 'track', W, '矮的菊花灌木（0.9 公尺以下）', YK.flower_band(f'mums_low_{c}', 61 + i, tiles), center='keep')
-        add(f'mums_{c}', T, 'track', W, '護牆外的菊花灌木（牆頂以上看得到）', YK.flower_band(f'mums_{c}', 72 + i, tiles, True), center='keep')
-    for i, (c, tiles) in enumerate((('d', (2, 0, 1)), ('e', (0, 3, 2)))):
-        add(f'mums_low_{c}', T, 'track', W, '草地上的花壇（0.9 公尺以下）', YK.flower_bed(f'mums_low_{c}', 81 + i, tiles), center='keep')
+    for i, (c, cols) in enumerate((('a', ('gold', 'green')), ('b', ('green', 'red')), ('c', ('green', 'gold')))):
+        add(f'mums_low_{c}', T, 'track', W, '矮的菊花灌木（0.9 公尺以下）', YK.flower_band(f'mums_low_{c}', 61 + i, cols), center='keep')
+        add(f'mums_{c}', T, 'track', W, '護牆外的菊花灌木（牆頂以上看得到）', YK.flower_band(f'mums_{c}', 72 + i, cols, True), center='keep')
+    for i, (c, cols) in enumerate((('d', ('green', 'gold')), ('e', ('gold',)))):
+        add(f'mums_low_{c}', T, 'track', W, '草地上的花壇（0.9 公尺以下）', YK.flower_bed(f'mums_low_{c}', 81 + i, cols, c == 'd'), center='keep')
     for i, (c, desc) in enumerate(zip('abc', ('紅屋頂木屋', '金黃屋頂木屋', '兩層木屋'))):
         add(f'cabin_{c}', 'building', 'roadside', D(per_track=2), desc, YK.cabin(f'cabin_{c}', i), limit=5000, center='keep')
     add('lookout_a', 'building', 'roadside', D(per_track=2), '觀景台', YK.lookout(), limit=5000, center='keep')
