@@ -13,7 +13,7 @@ WALL_CUTS = [0.0065, 0.3628, 0.6558]  # 護牆字樣貼圖上，字與字之間�
 LETTERS = {'tex': 'wall', 'cap': '#4a2a1c', 'cuts': WALL_CUTS, 'plain': 0.0165}
 PLAIN = ['#9c1c20', '#fbf1d9', '#4a2a1c']  # 沒有字的護牆：深紅、米白相間，深棕頂蓋
 # 三連髮夾與最後一個彎右側輪胎牆後面的護牆（沿線公尺）：換成素面，才不會只露出半個字；頭尾是字與字之間的分隔（沿路中間量，護牆寬度一改就要重算）
-TYRE_BLANKS, TYRE_PANELS = [(804.418, 834.714), (1180.185, 1208.259), (1246.554, 1277.934)], 7
+TYRE_BLANKS, TYRE_PANELS = [(804.418, 834.714), (1180.185, 1208.259), (1246.554, 1277.934), (3344.319, 3376.107)], 7
 
 END_BLANKS = [(888.93, 890.2), (1479.0, 1481.96), (1666.91, 1672.5)]  # 左側護牆的盡頭剩不到一個詞：照字樣的底色收邊，不留半個字
 
@@ -70,7 +70,7 @@ def bands():
         out += [band(side, a, b, 'shoulder', 1.0, -1.2, *D[::side], loose=1, rough=0.2, skip=SKIP.get(side, [])),
                 band(side, a + (3 if a == 170 else 0), b, 'behind', 1.05, -0.2, *(M[::side] if tall else S[::side]), small=['mums_low_a', 'mums_low_b', 'mums_low_c'], loose=0.5, full=FULL.get(side, []), vary=0.6 if tall and side > 0 else 0)]
     PIER_FRONT = [506, 511, 516, 521, 526, 531, 536, 541]  # 橋柱基座前面不放石頭，從 12% 處才看得到平整的底部
-    return out + [
+    return out + bands3(band, D) + [
         band(1, 374, 387, 'shoulder', 1.0, 0.1, *D, rough=0.2, wide=0.5),  # 路肩起伏大，用短一點的補
         # 溪邊開放河灘（左側，車開得到）：路肩邊的落葉與矮菊花，水線上的石頭與蘆葦，水面上的水花
         band(-1, 170, 646, 'open', -1.0, -1.2, *D, loose=1, rough=0.2),
@@ -91,6 +91,28 @@ def bands():
         band(1, 1680, 1862, 'open', 6.8, 5.0, *D, rough=0.25, loose=1),
         # 三叢主花叢：前後兩排錯開併成一大叢，中間高、外圍低，叢與叢之間留草地
         *(band(1, a, a + n * 6, 'open', off, -0.6, *kind, rough=0.35) for a, n, off, kind in ISLES)]
+
+
+def bands3(band, D):
+    """稜線、吊橋、瀑布彎、跳台到楓林小村（1,862～3,429 公尺，US-047）。橋面、岩洞、缺口不放。"""
+    T = ('mums_a', '', 'mums_b', '', '', 'mums_c', 'stones_low_c', '')              # 護牆外：高的菊花
+    W = ('mums_low_a', '', 'stones_low_c', 'mums_low_b', '', 'mums_low_c', '')     # 低護欄外：只種矮的，留視野
+    O = ('stones_low_c', 'drift_b', 'mums_low_e', 'drift_a', 'stones_low_d', 'drift_c')
+    LOW = ['mums_low_a', 'mums_low_b', 'mums_low_c']
+    out = []
+    for side, a, b in ((-1, 1862, 2186), (1, 1862, 2186), (-1, 2281, 2376), (1, 2281, 2727), (-1, 2664, 2727), (-1, 2834, 2902), (1, 2834, 2902), (-1, 3013, 3429), (1, 3013, 3429)):
+        out.append(band(side, a, b, 'shoulder', 1.0, -1.2, *D[::side], loose=1, rough=0.25, skip=[3317, 3320.3, 3324, 3328.2] if a == 3013 and side < 0 else []))  # 隔著路面起伏會擋到前面的字
+    for side, a, b, kind in ((-1, 1862, 2105, W), (1, 1862, 2105, W[::-1]), (-1, 2105, 2180, T), (1, 2105, 2180, T[::-1]), (-1, 2290, 2376, T), (1, 2290, 2377, T[::-1]), (1, 2377, 2724, W),
+                             (-1, 2699, 2724, T), (-1, 2836, 2900, T), (1, 2836, 2900, W), (-1, 3013, 3429, T), (1, 3013, 3429, T[::-1])):
+        out.append(band(side, a, b, 'behind', 1.05, -0.2, *kind, small=LOW, loose=0.5, vary=0.4 if 'mums_a' in kind else 0, skip=[3014] if a == 3013 and side < 0 else [], full=[[3296, 3336] if side < 0 else [3336, 3384]] if a == 3013 else []))
+    out += [*(band(1, a, a + 2, 'behind', 1.05, 0, 'mums_low_b', small=LOW) for a in (3350, 3362)), band(1, 3073, 3075, 'shoulder', 1.0, 0, 'drift_b', rough=0.4, wide=0.8)]  # 補箭頭牌、路肩起伏旁的空檔
+    out += [band(s, a, b, 'fence', 2.6, 0.0, 'woodfence_a') for s, a, b in ((-1, 1880, 2100), (1, 1880, 2100), (1, 2384, 2720))]
+    # 瀑布彎左側的開放草坡、著陸坡兩側：車開得到，只放矮的（花叢停在 2,998，不擋牆頭的字）
+    out += [band(s, a, b if off < 0 or a < 2900 else 2998, 'open', off, g, *kind, loose=1, rough=0.25) for s, a, b in ((-1, 2378, 2662), (-1, 2921, 3012), (1, 2921, 3012))
+            for off, g, kind in ((-1.0, -1.2, D), (1.8, 5.5, O), (6.5, 7.5, O[::-1]))]
+    # 捷徑兩側（沿捷徑自己的公尺數）：矮石頭與落葉，把窄岩縫的邊界描出來
+    out += [band(s, 5, 188, 'open', 1.6, 0.4, *(('stones_low_c', 'drift_a', 'stones_low_d', 'drift_b')[::s]), cut=0, rough=0.35, loose=0.3) for s in (-1, 1)]
+    return out
 
 
 # 大松鼠：起跑正前方偏右的山坡上，五個零件擺在同一點，臉朝起跑格
@@ -180,9 +202,11 @@ DRESSING = {
     'trees': {'near': 28, 'pine': 0.08, 'mix': [[550, -306, 32]], 'settle': [1862, 150],  # mix：瀑布彎外側那一團樹打散顏色、樹冠抬高
               'clump': [[-270, -170, 125, 9]]},  # clump：3,181 公尺處正前方的空山坡，樹聚成幾叢
     # arc：髮夾內圈的牆比路中間短很多，字照牆面實際長度排才不會被擠扁
-    'walls': [{'to': 182, **LETTERS}, {'to': 1862, **LETTERS, 'arc': True}, {'to': 3429, 'tex': None}, LETTERS],
+    'walls': [{'to': 182, **LETTERS}, {'to': 1862, **LETTERS, 'arc': True}, {'to': 2105, 'tex': None}, {'to': 2377, **LETTERS, 'coarse': True}, {'to': 3013, 'tex': None},
+              {'to': 3429, **LETTERS, 'arc': True, 'coarse': True}, LETTERS],
     'walls_blank': wall_blanks(),
     'wall_plain': PLAIN,  # 還沒印字的護牆
+    'fence_spots': [{'x': 63.5, 'z': -258.2, 'r': 6, 'top': 0.35}],  # 著陸坡右側接回護牆的地方：木圍欄會蓋到護牆開頭的字
     'fence': {'rail': '#9c1c20', 'plank': '#fbf1d9', 'post': '#7a4a2c'},
     'cut': [{'side': s, 'from': -106, 'to': 170, 'off': 13} for s in (-1, 1)],  # 讓位給市集（只清沒有碰撞的）
     'late': SQUIRREL + SCREEN + PIER_BASES + FALL_TOP + middle(),
