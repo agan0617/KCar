@@ -928,6 +928,7 @@ walls_mb = MB('Walls')
 # 精細佈置（layout 的 dressing.walls）：主線的護牆換成有賽事字樣、有厚度的版本，一段路一款字樣。
 # 只換畫面：內側面還在同一條線上，碰撞照原本的 col_wall
 DRESS = LAYOUT.get('dressing') or {}
+BANNER_TOP = 1.06  # 有字樣的護牆頂蓋最高處（BANNER_PROF）
 BANNER_PROF = [(0.0, -0.7), (0.0, 0.06), (0.0, 0.76), (-0.07, 0.76), (-0.07, 0.88), (0.0, 0.99), (0.16, 1.06), (0.54, 1.06), (0.70, 0.99),
                (0.70, 0.76), (0.70, -0.7)]
 BANNER_SHADE = [0.45, 0.55, 1.0, 0.5, 0.9, 1.0, 1.0, 1.0, 1.0, 0.8, 0.4]
@@ -1104,7 +1105,7 @@ WALLS_LIFT = DRESS.get('walls_lift', [])
 
 
 def wall_lift(side, s):
-    """dressing.walls_lift：沿牆面 s 公尺處，看得到的牆往上抬幾公尺（地面比牆腳高、會蓋住字的地方）。碰撞不變。"""
+    """dressing.walls_lift：沿牆面 s 公尺處，看得到的牆往上抬幾公尺（地面比牆腳高、會蓋住字的地方）。碰撞的頂端跟著抬（col_wall_lifted）。"""
     for w in WALLS_LIFT:
         q = w['at']
         if w['side'] == side and q[0][0] - 1 <= s <= q[-1][0]:
@@ -1112,6 +1113,19 @@ def wall_lift(side, s):
             u = max(0.0, min(1.0, (s - q[k][0]) / (q[k + 1][0] - q[k][0])))
             return q[k][1] + (q[k + 1][1] - q[k][1]) * u
     return 0.0
+
+
+def col_wall_lifted(p, q, bot, ya, yb_, side, s0, s1):
+    """有字樣的護牆的一段碰撞（沿牆面 s0～s1 公尺，可以倒著給；ya、yb_＝兩頭的路面高）。有抬高的地方切成半公尺一段，頂端跟看得到的牆頂對齊；
+    車底離牆頂 0.3 公尺以內就過得去，所以再高 6 公分，擦著牆頂的才擋得住。沒抬的照原本一整段。"""
+    if max(wall_lift(side, s0 + (s1 - s0) * k / 8) for k in range(9)) < 0.005:
+        col_wall(p, q, bot, max(ya, yb_) + WALL_H)
+        return
+    n = max(2, math.ceil(abs(s1 - s0) / 0.5))
+    for k in range(n):
+        u, v = k / n, (k + 1) / n
+        up = wall_lift(side, s0 + (s1 - s0) * (u + v) / 2)
+        col_wall(lerp3(p, q, u), lerp3(p, q, v), bot, ya + (yb_ - ya) * (u + v) / 2 + WALL_H + up + (BANNER_TOP + 0.06 - WALL_H) * min(1.0, up / 0.1))
 
 
 def raised(p, up):
@@ -1231,8 +1245,11 @@ for st in STRIPS:
                         mb.face((a, b, c, d), m_rail, smooth=False)
                 ow_i, ow_j = st.eo(i), st.eo(j)
                 yi, yj = st.plane_y(i, side * ow_i), st.plane_y(j, side * ow_j)
-                col_wall(st.point(i, side * ow_i), st.point(j, side * ow_j), min(yi, yj) - 0.5,
-                         max(yi, yj) + (WALL_H if wk == 'wall' else RAIL_H))
+                if fancy:
+                    col_wall_lifted(st.point(i, side * ow_i), st.point(j, side * ow_j), min(yi, yj) - 0.5, yi, yj, side, st.s[i], st.s[i] + st.step)
+                else:
+                    col_wall(st.point(i, side * ow_i), st.point(j, side * ow_j), min(yi, yj) - 0.5,
+                             max(yi, yj) + (WALL_H if wk == 'wall' else RAIL_H))
                 nwall += 1
                 if wk == 'rail' and i % 2 == 0:
                     p = st.point(i, side * (st.eo(i) + 0.22))
@@ -1297,7 +1314,10 @@ for st in STRIPS:
                                 if (side < 0) != rev:
                                     a, b, c, d = b, a, d, c
                                 mb.face((a, b, c, d), m_wall_top if wk == 'wall' and 0 < k < len(prof) - 2 else (m_wall_a if wk == 'wall' else m_rail))
-                            col_wall(prev_in, bx, yb - 0.5, yb + (WALL_H if wk == 'wall' else RAIL_H))
+                            if fancy:
+                                col_wall_lifted(prev_in, bx, yb - 0.5, yb, yb, side, s_end + dirn * 3.54 * fi, s_end + dirn * 3.54 * (fi + 1))
+                            else:
+                                col_wall(prev_in, bx, yb - 0.5, yb + (WALL_H if wk == 'wall' else RAIL_H))
                             prev_in = bx
                             ends.append(fp)
                     if fancy:
@@ -1897,6 +1917,66 @@ def col_rect(x, z, hw_, hd, yaw, y0, y1):
     cs = [loc2w(x, z, yaw, a * hw_, b * hd) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
     for k in range(4):
         col_wall((cs[k][0], 0, cs[k][1]), (cs[(k + 1) % 4][0], 0, cs[(k + 1) % 4][1]), y0, y1)
+    NCOLP[0] += 1
+
+
+def hull2(pts):
+    """平面點的凸包，逆時針（x 右、z 上看）。"""
+    pts = sorted(set(pts))
+    out = []
+    for seq in (pts, pts[::-1]):
+        h = []
+        for p in seq:
+            while len(h) > 1 and (h[-1][0] - h[-2][0]) * (p[1] - h[-2][1]) - (h[-1][1] - h[-2][1]) * (p[0] - h[-2][0]) <= 1e-9:
+                h.pop()
+            h.append(p)
+        out += h[:-1]
+    return out
+
+
+def col_solid(e, x, y, z, yaw, s, cfg):
+    """照模型的外形圍碰撞（dressing.late 的 solid）。bands：[[底, 頂, 從, 到]…]（世界高度）：底～頂這一段的牆，照模型在 從～到 這段高度的外輪廓圍一圈（第五個數字＝這一段自己的 grow）；
+    grow：往外多留幾公尺（車頭比碰撞圓長，不留會插進去）；ease：外輪廓上突出不到這麼多的小角省掉。
+    露在外面的頂端也補一面踩得到的平面：從上面飛過來的車落在平台上，不會掉進模型裡。link：[[x0, z0, x1, z1, 底, 頂]…]，跟旁邊的東西之間車擠得進去的窄縫，封起來。"""
+    V = [(*loc2w(x, z, yaw, v.co.x * s, -v.co.y * s), y + v.co.z * s) for v in e['me'].vertices]
+    rings = []
+    for y0, y1, lo, hi, *own in cfg['bands']:
+        pts = [(a, b) for a, b, h in V if lo <= h <= hi]
+        for ed in e['me'].edges:
+            p, q = (V[k] for k in ed.vertices)
+            for h in (lo, hi):
+                if (p[2] - h) * (q[2] - h) < 0:
+                    u = (h - p[2]) / (q[2] - p[2])
+                    pts.append((p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u))
+        H = hull2([(round(a, 3), round(b, 3)) for a, b in pts])
+        if len(H) < 3:
+            raise SystemExit(f'dressing.late：{e["name"]} 在 {lo}～{hi} 公尺高沒有東西，solid 圍不起來')
+        while len(H) > 4:  # 從最不明顯的角開始省
+            d = [abs((H[k][0] - H[k - 1][0]) * (H[(k + 1) % len(H)][1] - H[k - 1][1]) - (H[k][1] - H[k - 1][1]) * (H[(k + 1) % len(H)][0] - H[k - 1][0]))
+                 / math.dist(H[k - 1], H[(k + 1) % len(H)]) for k in range(len(H))]
+            k = d.index(min(d))
+            if d[k] > cfg.get('ease', 0.06):
+                break
+            H.pop(k)
+        g, ring = own[0] if own else cfg.get('grow', 0.0), []
+        nrm = [((q[1] - p[1]) / math.dist(p, q), (p[0] - q[0]) / math.dist(p, q)) for p, q in zip(H, H[1:] + H[:1])]
+        for k, p in enumerate(H):
+            a, b = nrm[k - 1], nrm[k]
+            c = a[0] * b[0] + a[1] * b[1]
+            if c < 0.6:  # 直角：切一小刀，角落才不會多伸出去
+                ring += [(p[0] + a[0] * g, p[1] + a[1] * g), (p[0] + b[0] * g, p[1] + b[1] * g)]
+            else:
+                ring.append((p[0] + (a[0] + b[0]) * g / (1 + c), p[1] + (a[1] + b[1]) * g / (1 + c)))
+        rings.append((ring, y0, y1))
+    for k, (ring, y0, y1) in enumerate(rings):
+        for p, q in zip(ring, ring[1:] + ring[:1]):
+            col_wall((p[0], 0, p[1]), (q[0], 0, q[1]), y0, y1)
+        if k + 1 < len(rings) and abs(poly_area(rings[k + 1][0])) >= abs(poly_area(ring)):
+            continue  # 上面那一圈蓋住整個頂端，不是看得到的平台
+        for p, q in zip(ring[1:], ring[2:]):
+            col_tri((ring[0][0], y1, ring[0][1]), (p[0], y1, p[1]), (q[0], y1, q[1]), 4)
+    for x0, z0, x1, z1, y0, y1 in cfg.get('link', []):
+        col_wall((x0, 0, z0), (x1, 0, z1), y0, y1)
     NCOLP[0] += 1
 
 
@@ -3211,7 +3291,7 @@ def dressing_cut():
 
 
 def dressing_late():
-    """dressing.late：[{kind, x, z, y, yaw, scale, clear}]，最後才擺、不登記占位也沒有碰撞（車到不了的大地標），沒寫 y 就貼地（lift＝再墊高幾公尺，木屋的石台會露出來），yaw＝正面朝 +Z 起轉幾度。
+    """dressing.late：[{kind, x, z, y, yaw, scale, clear}]，最後才擺、不登記占位也沒有碰撞（車到不了的大地標；車開得到的加 solid 照外形圍碰撞），沒寫 y 就貼地（lift＝再墊高幾公尺，木屋的石台會露出來），yaw＝正面朝 +Z 起轉幾度。
     clear：這個半徑裡主題自動撒的、沒有碰撞的東西先清掉。房屋照底面裡最高的地面放（底下的石台、柱子往下伸進坡裡）。"""
     n_, bad = 0, []
     for it in DRESS.get('late', []):
@@ -3237,6 +3317,8 @@ def dressing_late():
         elif y is None:
             y = gh(x, z) if 'clear' not in it else min(gh(x + a, z + b) for a, b in ((0, 0), (0.4, 0), (-0.4, 0), (0, 0.4), (0, -0.4))) - 0.2
         put(e, x, y + it.get('lift', 0.0), z, math.radians(it.get('yaw', 0)), it.get('scale', 1.0))
+        if 'solid' in it:
+            col_solid(e, x, y + it.get('lift', 0.0), z, math.radians(it.get('yaw', 0)), it.get('scale', 1.0), it['solid'])
     if bad:  # 一次列完，不要改一個跑一次
         raise SystemExit('dressing.late：' + '；'.join(bad))
     if n_:

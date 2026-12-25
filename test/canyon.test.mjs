@@ -5,6 +5,9 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { THEMES } from '../js/themes.js';
 import { readPixels } from './sky_pixels.mjs';
+import { Kart } from '../js/kart.js';
+import { Track } from '../js/track.js';
+import { readTrackData } from '../server/load_track.mjs';
 
 const at = (p) => new URL(`../${p}`, import.meta.url);
 const json = (p) => JSON.parse(readFileSync(at(p), 'utf8'));
@@ -938,4 +941,173 @@ test('canyon3_within_budget_and_in_model', () => {
   assert.ok(!have.has('common_arch_a'), '白色的舊拱門要換掉');
   // 洞口的岩框與燈籠不伸進車道：離中心線都在洞壁以外，或高過車頂
   for (const o of worldObjects((m) => /^(CanyonCave|canyon_lantern_arm_a)$/.test(m.name))) for (const p of o.tris.flat()) { const l = locateIn(p[0], p[2], 2700, 2850); assert.ok(l.d > l.hw + 1 || p[1] - l.y > 3.5, `${o.name} 在 ${l.s.toFixed(0)} 公尺伸進車道（離中心線 ${l.d.toFixed(1)}、高 ${(p[1] - l.y).toFixed(1)}）`); }
+});
+
+// ================================================================ 看得到的就撞得到（規格 3.2.7／BUG-020）
+const canyonTrack = () => new Track(readTrackData(fileURLToPath(at('.')), 'canyon'));
+const CAR_HALF = 0.89, CAR_TALL = 1.78; // 車身半寬、車高
+/** 物件在 lo～hi 這段高度的水平剖面：[x0, z0, x1, z1]（每 0.15 公尺切一刀） */
+function slices(tris, lo, hi) {
+  const out = [];
+  for (let h = lo + 0.003; h <= hi; h += 0.15) {
+    for (const t of tris) {
+      const p = [];
+      for (let i = 0; i < 3; i++) { const a = t[i], b = t[(i + 1) % 3]; if ((a[1] < h) !== (b[1] < h)) { const u = (h - a[1]) / (b[1] - a[1]); p.push(a[0] + (b[0] - a[0]) * u, a[2] + (b[2] - a[2]) * u); } }
+      if (p.length === 4) out.push([...p, h]);
+    }
+  }
+  return out;
+}
+const segDist = (x, z, [ax, az, bx, bz]) => { const ex = bx - ax, ez = bz - az, u = Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez || 1e-9))); return Math.hypot(x - ax - ex * u, z - az - ez * u); };
+/** 車心到剖面最近多遠；在裡面回負的 */
+function gapTo(cuts, x, z) {
+  let d = Infinity;
+  const odd = new Map();
+  for (const s of cuts) {
+    d = Math.min(d, segDist(x, z, s));
+    if ((s[1] > z) !== (s[3] > z) && x < s[0] + ((z - s[1]) / (s[3] - s[1])) * (s[2] - s[0])) odd.set(s[4], !odd.get(s[4]));
+  }
+  return [...odd.values()].some(Boolean) ? -d : d;
+}
+/** 12% 左側溪裡的基座與旁邊兩顆大石頭 */
+const pierThings = (() => { let list; return () => {
+  if (!list) {
+    list = worldObjects((m) => /^canyon_(pier_base|boulder)_a$/.test(m.name)).filter((o) => Math.hypot(o.pos[0] - 520, o.pos[2] + 54) < 18)
+      .map((o) => ({ name: /pier/.test(o.name) ? '橋柱基座' : `大石頭（${o.pos[0].toFixed(0)}, ${o.pos[2].toFixed(0)}）`, tris: o.tris, lo: Math.min(...o.tris.flat().map((p) => p[1])), hi: Math.max(...o.tris.flat().map((p) => p[1])) }));
+    assert.equal(list.length, 3, `基座加兩顆大石頭要剛好三個，現在 ${list.length}`);
+  }
+  return list;
+}; })();
+/** 車底在 y 的時候，車身高度範圍裡看得到的外形。石頭懸在溪床上面一截、泡在水裡，更低的車照石頭最底下那一截算 */
+const carCuts = (o, y) => slices(o.tris, y, Math.max(y + CAR_TALL, o.lo + 2.4));
+/** 真的用遊戲的物理開 sec 秒，每一步回呼 fn(車) */
+function drive(track, { s, lat, a = 0, v, steer = 0, hold = 0 }, sec, fn) {
+  const k = new Kart(track);
+  k.place(s, lat);
+  k.h = k.phi = k.h + (a * Math.PI) / 180;
+  k.spd = v;
+  if (v > 41) k.nitroT = 3;
+  for (let i = 0; i < sec * 120; i++) {
+    k.step(1 / 120, { steer: i < hold * 120 ? steer : 0, throttle: 1, braking: false, driftHeld: false, pressed: () => false }, true);
+    if (k.events.some((e) => e.type === 'respawn')) return;
+    k.events.length = 0;
+    fn(k, i / 120);
+  }
+}
+
+test('canyon_col_stops_cars_at_pier_base', () => {
+  const track = canyonTrack(), things = pierThings().map((o) => ({ ...o, cache: new Map() })), bad = new Map(), touched = new Set();
+  const cutsAt = (o, y) => { const k = Math.round(y * 5); if (!o.cache.has(k)) o.cache.set(k, carCuts(o, k / 5)); return o.cache.get(k); };
+  const runs = [];
+  for (let s = 380; s <= 600; s += 10) for (const lat of [-6, 3]) for (const v of [25, 40, 53]) for (const hold of [0.6, 1.5]) runs.push({ s, lat, v, steer: -1, hold }); // 順路開、往左偏
+  for (let s = 440; s <= 600; s += 8) for (const v of [8, 20]) for (let a = 20; a <= 160; a += 20) runs.push({ s, lat: -12, a, v }); // 從河灘任何方向開下溪
+  for (const r of runs) {
+    drive(track, r, 5, (k) => {
+      if (k.x < 500 || k.x > 538 || k.z < -68 || k.z > -40) return;
+      for (const o of things) {
+        if (k.y > o.hi) continue;
+        const d = gapTo(cutsAt(o, k.y), k.x, k.z);
+        if (d < CAR_HALF + 0.35) touched.add(o.name);
+        // 飛過來、車底離平台頂不到 0.3 公尺的，下一步就站到平台上，不算
+        if (d < CAR_HALF - 0.3 && !(k.air && d > -0.3 && k.y > 1.7)) bad.set(o.name, Math.max(bad.get(o.name) || 0, CAR_HALF - d));
+      }
+    });
+  }
+  assert.deepEqual([...bad].map(([n, d]) => `${n} ${d.toFixed(1)} 公尺`), [], `車身開進看得到的外形超過 0.3 公尺：${[...bad].map(([n, d]) => `${n} ${d.toFixed(1)} 公尺`).join('、')}`);
+  assert.equal(touched.size, 3, `試開只碰到 ${[...touched].join('、')}`);
+});
+
+test('canyon_col_pier_base_fits_shape', () => {
+  // 逐格量：碰撞把車心擋在外面的地方，離看得到的外形不超過車身半徑加 0.3 公尺；緊貼著外形的地方一定擋得住
+  const track = canyonTrack(), things = pierThings(), wide = [], open = [];
+  let blocked = 0;
+  for (const y of [-4.6, -4, -3, -2, -1.2, -0.4, 0.3, 1, 1.6]) { // 車底高度：溪床到第一階平台頂
+    const cuts = things.filter((o) => y + 0.3 < o.hi).map((o) => carCuts(o, y));
+    for (let x = 500; x <= 537; x += 0.3) for (let z = -56; z <= -42; z += 0.3) {
+      const d = Math.min(...cuts.map((c) => gapTo(c, x, z)));
+      if (d < 0 || d > 2.5) continue;
+      let deep = 0;
+      track.col.eachWallHit(x, z, y + 0.3, 0.85, (nx, nz, q) => { deep = Math.max(deep, q); });
+      if (deep > 0) blocked++;
+      if (deep > 0.001 && d > 0.85 + 0.31) wide.push(`(${x}, ${y}, ${z}) 離外形 ${d.toFixed(2)}`);
+      if (!deep && d < CAR_HALF - 0.3) open.push(`(${x}, ${y}, ${z}) 離外形 ${d.toFixed(2)}`);
+    }
+  }
+  assert.ok(blocked > 1500, `基座與石頭旁邊擋得住車的格子只有 ${blocked} 個`);
+  assert.deepEqual(wide.slice(0, 6), [], `隱形牆：${wide.length} 格的碰撞比看得到的外形多出超過 0.3 公尺`);
+  assert.deepEqual(open.slice(0, 6), [], `${open.length} 格貼著外形卻沒有碰撞`);
+  // 平台頂踩得到：從上面飛過來的車落在看得到的平台上，不會掉進去
+  const base = things.find((o) => o.name === '橋柱基座');
+  for (const [x, z, top] of [[511, -54, 2.05], [518, -49.2, 2.05], [525, -46.5, 2.05]]) {
+    const seen = Math.max(...base.tris.map((t) => { const h = hit([x, 30, z], [0, -1, 0], t); return h < Infinity ? 30 - h : -Infinity; })), g = track.col.ground(x, z, 2.3, {});
+    assert.ok(Math.abs(seen - top) < 0.05 && Math.abs(g.y - seen) < 0.1, `(${x}, ${z}) 平台頂 ${seen.toFixed(2)}，車站的高度 ${g.y.toFixed(2)}`);
+  }
+});
+
+test('canyon_col_roadside_pillars_stop_cars', () => {
+  // 溪床上靠路那兩根灰色橋柱：從各個方向開過去，車身不會進到 1.3 公尺見方的柱子裡超過 0.3 公尺
+  const track = canyonTrack(), posts = [[520.16, -39.05], [526.21, -38.97]], near = [0, 0];
+  let worst = 9;
+  posts.forEach(([px, pz], n) => {
+    for (let a = 0; a < 360; a += 15) for (const v of [8, 25, 50]) for (const off of [-0.6, 0, 0.6]) {
+      const k = new Kart(track), h = (a * Math.PI) / 180, fx = Math.sin(h), fz = Math.cos(h);
+      k.x = px - fx * 5 + fz * off; k.z = pz - fz * 5 - fx * off;
+      const g = track.col.ground(k.x, k.z, 4, {});
+      if (!g || g.surf === 5) continue;
+      k.y = g.y; k.h = k.phi = h; k.spd = v;
+      for (let i = 0; i < 90; i++) {
+        k.step(1 / 120, { steer: 0, throttle: 1, braking: false, driftHeld: false, pressed: () => false }, true);
+        if (k.events.some((e) => e.type === 'respawn')) break;
+        k.events.length = 0;
+        const d = Math.hypot(Math.max(0, Math.abs(k.x - px) - 0.65), Math.max(0, Math.abs(k.z - pz) - 0.65));
+        if (d < 0.95) near[n]++;
+        worst = Math.min(worst, d);
+      }
+    }
+  });
+  assert.ok(near.every((n) => n > 100), `試開碰到柱子的次數 ${near}`);
+  assert.ok(worst > CAR_HALF - 0.3, `車身進到柱子裡 ${(CAR_HALF - worst).toFixed(2)} 公尺`);
+});
+
+test('canyon_col_village_wall_top_matches', () => {
+  // 村口兩側護牆的開頭：碰撞頂端跟看得到的牆頂差 0.1 公尺以內，之後接回原高度
+  const caps = worldObjects((m) => m.name === 'WallBanner').flatMap((o) => o.tris).filter((t) => t.some((p) => Math.hypot(p[0] - 58, p[2] + 240) < 24));
+  const seenTop = (x, z) => Math.max(...caps.map((t) => { const h = hit([x, 60, z], [0, -1, 0], t); return h < Infinity ? 60 - h : -Infinity; }));
+  const bad = [];
+  for (const [name, xEnd, z0, z1, dz, want] of [['左', 54.6, -228.3, -223, 1, 11], ['右', 57, -257.5, -251.9, -1, 6.9]]) {
+    const segs = colWalls().filter(([x0, a, x1, b, lo, hi]) => hi - lo < 2.8 && lo > 13 && lo < 17 && Math.min(x0, x1) >= xEnd - 0.2 && Math.max(x0, x1) < 64 && Math.min(a, b) >= z0 && Math.max(a, b) <= z1);
+    assert.ok(segs.reduce((s, w) => s + Math.hypot(w[2] - w[0], w[3] - w[1]), 0) > want - 0.2, `${name}側只找到 ${segs.length} 段碰撞`);
+    for (const [ax, az, bx, bz, , top] of segs) {
+      for (const u of [0.1, 0.5, 0.9]) {
+        const x = ax + (bx - ax) * u, z = az + (bz - az) * u + dz * 0.35, seen = seenTop(x, z);
+        if (!(Math.abs(seen - top) <= 0.1)) bad.push(`${name} x=${x.toFixed(1)} 看得到 ${seen.toFixed(2)}、碰撞 ${top.toFixed(2)}`);
+      }
+    }
+  }
+  assert.deepEqual(bad.slice(0, 8), [], `碰撞頂端跟看得到的牆頂差超過 0.1 公尺，${bad.length} 處`);
+});
+
+test('canyon_wall_text_not_buried', () => {
+  // 整圈有字的牆面：下緣（字樣貼圖的底邊）前面的地面不能比它高超過 0.1 公尺
+  const text = worldObjects((m) => m.name === 'WallBanner').flatMap((o) => o.tris).filter((t) => !/Cap/.test(t.mat));
+  const cells = new Map(), C = 3, bad = new Map();
+  for (const t of worldObjects((m) => /^(Terrain|Verge|Road|CanyonCliff)$/.test(m.name)).flatMap((o) => o.tris).filter((t) => t.mat !== 'Bridge')) {
+    const X = t.map((p) => p[0]), Z = t.map((p) => p[2]);
+    for (let a = Math.floor(Math.min(...X) / C); a <= Math.floor(Math.max(...X) / C); a++) for (let b = Math.floor(Math.min(...Z) / C); b <= Math.floor(Math.max(...Z) / C); b++) { const k = `${a},${b}`; if (!cells.has(k)) cells.set(k, []); cells.get(k).push(t); }
+  }
+  const landAt = (x, z, ref) => { let y = -Infinity; for (const t of cells.get(`${Math.floor(x / C)},${Math.floor(z / C)}`) || []) { const h = hit([x, ref + 3, z], [0, -1, 0], t); if (h < Infinity) y = Math.max(y, ref + 3 - h); } return y; };
+  let n = 0;
+  for (const t of text) {
+    const [a, b] = [...t].sort((p, q) => p[1] - q[1]), q = normal(t), l = Math.hypot(q[0], q[2]), m = a.map((v, k) => (v + b[k]) / 2);
+    if (Math.hypot(a[0] - b[0], a[2] - b[2]) < 0.2) continue; // 只看有底邊的那一片
+    const pos = locate(m[0], m[2]), c = P(Math.round(pos.s / path.step));
+    if (q[0] * (c[0] - m[0]) + q[2] * (c[2] - m[2]) <= 0) continue; // 只看朝路的那一面
+    n++;
+    for (const p of [a, m, b]) for (const d of [0.03, 0.15, 0.3, 0.5, 0.8, 1.2]) {
+      const up = landAt(p[0] + (q[0] / l) * d, p[2] + (q[2] / l) * d, p[1]) - p[1];
+      if (up > 0.1) { const k = `${sideName(pos.side)} ${Math.round((pos.s + LAP) % LAP)} 公尺`; bad.set(k, Math.max(bad.get(k) || 0, up)); }
+    }
+  }
+  assert.ok(n > 1500, `只檢查到 ${n} 片字樣`);
+  assert.deepEqual([...bad].map(([k, d]) => `${k} 蓋住 ${d.toFixed(2)}`), [], '護牆字的下緣被地面蓋住');
 });
