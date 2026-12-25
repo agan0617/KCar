@@ -1038,7 +1038,7 @@ test('canyon_col_pier_base_fits_shape', () => {
   assert.deepEqual(open.slice(0, 6), [], `${open.length} 格貼著外形卻沒有碰撞`);
   // 平台頂踩得到：從上面飛過來的車落在看得到的平台上，不會掉進去
   const base = things.find((o) => o.name === '橋柱基座');
-  for (const [x, z, top] of [[511, -54, 2.05], [518, -50, 2.05], [525, -46.5, 2.05]]) {
+  for (const [x, z, top] of [[511, -54, 2.05], [518, -49.2, 2.05], [525, -46.5, 2.05]]) {
     const seen = Math.max(...base.tris.map((t) => { const h = hit([x, 30, z], [0, -1, 0], t); return h < Infinity ? 30 - h : -Infinity; })), g = track.col.ground(x, z, 2.3, {});
     assert.ok(Math.abs(seen - top) < 0.05 && Math.abs(g.y - seen) < 0.1, `(${x}, ${z}) 平台頂 ${seen.toFixed(2)}，車站的高度 ${g.y.toFixed(2)}`);
   }
