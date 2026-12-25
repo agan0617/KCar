@@ -2495,21 +2495,54 @@
     "z": -53.0,
     "y": 2.2,
     "yaw": 0,
-    "scale": 1.3
+    "scale": 1.0
    },
    {
     "kind": "pier_base_a",
     "x": 526.3,
     "z": -53.0,
-    "y": -0.6,
+    "y": -0.4,
     "yaw": 0,
-    "scale": 1.3
+    "scale": 1.0
+   },
+   {
+    "kind": "stones_low_a",
+    "x": 520.4,
+    "z": -50.7,
+    "y": 3.35,
+    "yaw": 0,
+    "scale": 1.15
+   },
+   {
+    "kind": "stones_low_b",
+    "x": 518.0,
+    "z": -53.0,
+    "y": 3.35,
+    "yaw": 90,
+    "scale": 1.15
+   },
+   {
+    "kind": "stones_low_a",
+    "x": 526.4,
+    "z": -50.7,
+    "y": 0.7499999999999999,
+    "yaw": 0,
+    "scale": 1.15
+   },
+   {
+    "kind": "stones_low_b",
+    "x": 524.0,
+    "z": -53.0,
+    "y": 0.7499999999999999,
+    "yaw": 90,
+    "scale": 1.15
    },
    {
     "kind": "cabin_b",
     "x": 166,
     "z": -62,
     "yaw": -16,
+    "scale": 1.0,
     "clear": 6.5,
     "mid": true
    },
@@ -2596,9 +2629,10 @@
    },
    {
     "kind": "lookout_a",
-    "x": 455,
-    "z": 42,
-    "yaw": -178,
+    "x": 481,
+    "z": 31,
+    "yaw": -135,
+    "scale": 1.35,
     "clear": 6.5,
     "mid": true
    },
@@ -2607,6 +2641,7 @@
     "x": 708,
     "z": -32,
     "yaw": -45,
+    "scale": 1.0,
     "clear": 6.5,
     "mid": true
    },
@@ -2669,6 +2704,7 @@
     "x": 784,
     "z": 28,
     "yaw": -88,
+    "scale": 1.0,
     "clear": 6.5,
     "mid": true
    },
@@ -2677,6 +2713,7 @@
     "x": 747,
     "z": 190,
     "yaw": -177,
+    "scale": 1.0,
     "clear": 6.5,
     "mid": true
    },
@@ -2712,6 +2749,7 @@
     "x": 889,
     "z": 101,
     "yaw": -34,
+    "scale": 1.0,
     "clear": 6.5,
     "mid": true
    },
@@ -2747,6 +2785,7 @@
     "x": 960,
     "z": 136,
     "yaw": -77,
+    "scale": 1.0,
     "clear": 6.5,
     "mid": true
    },
@@ -2782,7 +2821,62 @@
     "x": 675,
     "z": 237,
     "yaw": 102,
+    "scale": 1.0,
     "clear": 6.5,
+    "mid": true
+   },
+   {
+    "kind": "maple_orange_b",
+    "x": 838,
+    "z": 193,
+    "yaw": 90,
+    "scale": 1.1,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "cabin_c",
+    "x": 834,
+    "z": 254,
+    "yaw": 133,
+    "scale": 1.2,
+    "clear": 6.5,
+    "mid": true
+   },
+   {
+    "kind": "cabin_a",
+    "x": 823,
+    "z": 230,
+    "yaw": 113,
+    "scale": 1.15,
+    "clear": 6.5,
+    "mid": true
+   },
+   {
+    "kind": "maple_red_b",
+    "x": 851,
+    "z": 193,
+    "yaw": 40,
+    "scale": 1.0,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_gold_a",
+    "x": 826,
+    "z": 193,
+    "yaw": 160,
+    "scale": 1.05,
+    "clear": 3.2,
+    "mid": true
+   },
+   {
+    "kind": "maple_orange_a",
+    "x": 818,
+    "z": 191,
+    "yaw": 0,
+    "scale": 0.95,
+    "clear": 3.2,
     "mid": true
    },
    {
@@ -2844,6 +2938,7 @@
     "x": 945,
     "z": 363,
     "yaw": -148,
+    "scale": 1.0,
     "clear": 6.5,
     "mid": true
    },
@@ -2933,6 +3028,7 @@
     "x": 709,
     "z": 309,
     "yaw": 51,
+    "scale": 1.0,
     "clear": 6.5,
     "mid": true
    },
@@ -2965,9 +3061,10 @@
    },
    {
     "kind": "lookout_a",
-    "x": 586,
-    "z": 473,
-    "yaw": 140,
+    "x": 568,
+    "z": 424,
+    "yaw": 99,
+    "scale": 1.3,
     "clear": 6.5,
     "mid": true
    },
@@ -3000,8 +3097,8 @@
    },
    {
     "kind": "maple_red_far",
-    "x": 564,
-    "z": 466,
+    "x": 550,
+    "z": 436,
     "yaw": 111,
     "scale": 1.15,
     "clear": 3.2,
@@ -3009,8 +3106,8 @@
    },
    {
     "kind": "maple_gold_far",
-    "x": 561.6,
-    "z": 471.2,
+    "x": 547.6,
+    "z": 441.2,
     "yaw": 221,
     "scale": 1.0,
     "clear": 3.2,
@@ -3018,8 +3115,8 @@
    },
    {
     "kind": "maple_orange_far",
-    "x": 559.4,
-    "z": 462.4,
+    "x": 545.4,
+    "z": 432.4,
     "yaw": 331,
     "scale": 1.05,
     "clear": 3.2,
@@ -3027,9 +3124,10 @@
    },
    {
     "kind": "cabin_a",
-    "x": 530,
-    "z": 426,
-    "yaw": 109,
+    "x": 555,
+    "z": 413,
+    "yaw": 85,
+    "scale": 1.15,
     "clear": 6.5,
     "mid": true
    },
@@ -3394,14 +3492,19 @@
     "to": 1667,
     "at": "shoulder",
     "off": 1.0,
-    "gap": 1.6,
+    "gap": -1.2,
     "kind": [
      "drift_a",
-     "drift_b"
+     "drift_b",
+     "drift_c"
     ],
+    "loose": 1,
+    "rough": 0.2,
     "skip": [
+     982,
      987,
-     1375
+     1373,
+     1378
     ]
    },
    {
@@ -3429,11 +3532,14 @@
     "to": 886,
     "at": "shoulder",
     "off": 1.0,
-    "gap": 1.6,
+    "gap": -1.2,
     "kind": [
+     "drift_c",
      "drift_b",
      "drift_a"
     ],
+    "loose": 1,
+    "rough": 0.2,
     "skip": []
    },
    {
@@ -3461,11 +3567,14 @@
     "to": 1480,
     "at": "shoulder",
     "off": 1.0,
-    "gap": 1.6,
+    "gap": -1.2,
     "kind": [
+     "drift_c",
      "drift_b",
      "drift_a"
     ],
+    "loose": 1,
+    "rough": 0.2,
     "skip": []
    },
    {
@@ -3492,11 +3601,14 @@
     "to": 1672,
     "at": "shoulder",
     "off": 1.0,
-    "gap": 1.6,
+    "gap": -1.2,
     "kind": [
+     "drift_c",
      "drift_b",
      "drift_a"
     ],
+    "loose": 1,
+    "rough": 0.2,
     "skip": []
    },
    {
@@ -3524,11 +3636,14 @@
     "to": 1862,
     "at": "shoulder",
     "off": 1.0,
-    "gap": 1.6,
+    "gap": -1.2,
     "kind": [
+     "drift_c",
      "drift_b",
      "drift_a"
     ],
+    "loose": 1,
+    "rough": 0.2,
     "skip": []
    },
    {
@@ -3550,31 +3665,50 @@
     ]
    },
    {
+    "side": 1,
+    "from": 374,
+    "to": 387,
+    "at": "shoulder",
+    "off": 1.0,
+    "gap": 0.1,
+    "kind": [
+     "drift_a",
+     "drift_b",
+     "drift_c"
+    ],
+    "rough": 0.2,
+    "wide": 0.5
+   },
+   {
     "side": -1,
     "from": 170,
     "to": 646,
     "at": "open",
     "off": -1.0,
-    "gap": 1.6,
+    "gap": -1.2,
     "kind": [
      "drift_a",
-     "drift_b"
-    ]
+     "drift_b",
+     "drift_c"
+    ],
+    "loose": 1,
+    "rough": 0.2
    },
    {
     "side": -1,
     "from": 172,
     "to": 646,
     "at": "open",
-    "off": 1.4,
-    "gap": 3.2,
+    "off": 1.5,
+    "gap": 4.5,
     "kind": [
      "mums_low_c",
+     "drift_b",
      "reeds_low_a",
-     "mums_low_b",
-     "reeds_low_b"
+     "drift_a"
     ],
-    "rough": 0.25
+    "rough": 0.25,
+    "loose": 1
    },
    {
     "side": -1,
@@ -3591,6 +3725,22 @@
     ],
     "water": 0.75,
     "rough": 0.45
+   },
+   {
+    "side": -1,
+    "from": 425,
+    "to": 546,
+    "at": "shore",
+    "off": 0,
+    "gap": 0.1,
+    "kind": [
+     "stones_low_b",
+     "stones_low_a",
+     "reeds_low_a"
+    ],
+    "water": 0.7,
+    "rough": 0.45,
+    "wide": 0.5
    },
    {
     "side": -1,
@@ -3613,7 +3763,7 @@
     "to": 646,
     "at": "stream",
     "off": 0,
-    "gap": 3.0,
+    "gap": 0.6,
     "kind": [
      "ripple_a",
      "ripple_b"
@@ -3626,7 +3776,7 @@
     "to": 646,
     "at": "stream",
     "off": 0,
-    "gap": 5.0,
+    "gap": 2.0,
     "kind": [
      "ripple_b",
      "ripple_a"
@@ -3667,54 +3817,57 @@
     "to": 1862,
     "at": "open",
     "off": -1.2,
-    "gap": 1.6,
+    "gap": -1.2,
     "kind": [
      "drift_a",
-     "drift_b"
-    ]
+     "drift_b",
+     "drift_c"
+    ],
+    "loose": 1,
+    "rough": 0.2
    },
    {
     "side": 1,
-    "from": 1678,
+    "from": 1684,
     "to": 1862,
     "at": "open",
-    "off": 1.6,
-    "gap": 2.2,
+    "off": 3.6,
+    "gap": 6.0,
     "kind": [
-     "mums_low_a",
-     "mums_low_b",
-     "mums_low_c"
+     "mums_low_d",
+     "mums_low_e"
     ],
-    "rough": 0.2
+    "rough": 0.25,
+    "loose": 1
+   },
+   {
+    "side": 1,
+    "from": 1688,
+    "to": 1862,
+    "at": "open",
+    "off": 10.5,
+    "gap": 8.0,
+    "kind": [
+     "mums_low_e",
+     "mums_low_d"
+    ],
+    "rough": 0.3,
+    "loose": 1
    },
    {
     "side": 1,
     "from": 1680,
     "to": 1862,
     "at": "open",
-    "off": 6.5,
+    "off": 6.8,
     "gap": 5.0,
     "kind": [
+     "drift_a",
      "drift_b",
-     "mums_low_c",
-     "drift_a",
-     "mums_low_a"
+     "drift_c"
     ],
-    "rough": 0.25
-   },
-   {
-    "side": 1,
-    "from": 1690,
-    "to": 1850,
-    "at": "open",
-    "off": 13.0,
-    "gap": 7.0,
-    "kind": [
-     "mums_low_b",
-     "drift_a",
-     "mums_low_c"
-    ],
-    "rough": 0.25
+    "rough": 0.25,
+    "loose": 1
    }
   ],
   "grass": 0.8

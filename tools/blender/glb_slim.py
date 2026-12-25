@@ -25,6 +25,10 @@ def slim(path, tight=False, byte_colors=()):
     g = json.loads(raw[20:20 + n])
     body = raw[28 + n:]
     acc, bvs = g['accessors'], g['bufferViews']
+    for m in g['materials']:  # 匯入再匯出後，鏤空材質的透明度偶爾變成 0.5，剛好卡在門檻上，畫面會變成一片雜點
+        q = m.get('pbrMetallicRoughness', {})
+        if m.get('alphaMode') == 'MASK' and q.get('baseColorFactor', [1] * 4)[3] == 0.5:
+            q['baseColorFactor'][3] = 1
 
     def read(a):
         v = bvs[a['bufferView']]

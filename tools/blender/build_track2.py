@@ -3202,9 +3202,10 @@ def dressing_late():
         y = it.get('y')
         if y is None and e['cat'] == 'building':
             yaw = math.radians(it.get('yaw', 0))
-            ys = [gh(*loc2w(x, z, yaw, a * 0.45 * e['size'][0], b * 0.4 * e['size'][1])) for a in (-1, 0, 1) for b in (-1, 0, 1)]
+            k = it.get('scale', 1.0)
+            ys = [gh(*loc2w(x, z, yaw, a * 0.45 * k * e['size'][0], b * 0.4 * k * e['size'][1])) for a in (-1, 0, 1) for b in (-1, 0, 1)]
             y = max(ys) - 0.35 if e['name'].startswith('cabin') else sum(ys) / 9
-            if y - min(ys) > 2.3:
+            if y - min(ys) > 2.3 * k:  # 石台、柱子往下伸 2.5 公尺以上（跟著放大）
                 raise SystemExit(f'dressing.late 的 {it["kind"]}（{x}, {z}）坡太陡：高低差 {max(ys) - min(ys):.1f}')
         elif y is None:
             y = gh(x, z) if 'clear' not in it else min(gh(x + a, z + b) for a, b in ((0, 0), (0.4, 0), (-0.4, 0), (0, 0.4), (0, -0.4))) - 0.2
@@ -3382,7 +3383,7 @@ def dressing_rows():
 
 def dressing_bands():
     """dressing.bands：沿路連成帶狀的花草、落葉、石頭，一件 5 公尺長，照那一側實際的弧長一件接一件排，沒有碰撞。
-    {side, from, to, at, off, gap, kind: [輪流放], small: [讓位時改放的], skip: [沿線幾公尺的那一件不放], water}。at＝
+    {side, from, to, at, off, gap, kind: [輪流放], small: [讓位時改放的], skip: [沿線幾公尺的那一件不放], loose, water}。at＝
     "shoulder" 護牆、護欄內側的路肩上（off＝離牆面幾公尺；車開得到，只准 0.9 公尺以下的矮東西，順著坡擺）、
     "open" 開放路肩上（off＝離路肩外緣幾公尺，其他同 shoulder）、
     "behind" 護牆、護欄外側（off＝離牆幾公尺；牆外的地比路面低時墊高，從車上看得到牆頂以上那一截；轉彎箭頭牌前面改放 small）、
@@ -3403,13 +3404,15 @@ def dressing_bands():
                     s += 5
                     continue
                 lat += -b['water'] if low else b['water']
+            lat += rnd.uniform(-0.3, 0.3) * b.get('loose', 0)
             p, t, rr, a, eo = spot(lat)
             q = at_s(MAIN, (s + 1) % MAIN.length, lat, side)[0]
             stretch = max(0.35, math.hypot(q[0] - p[0], q[2] - p[2]))      # 沿線 1 公尺在這個距離實際多長
             e = L(b['kind'][k % len(b['kind'])])
-            wide = b.get('wide', 1.0) * (rnd.uniform(0.94, 1.06) if low else 1.0)
+            loose = b.get('loose', 0)
+            wide = b.get('wide', 1.0) * (rnd.uniform(1 - 0.22 * loose, 1 + 0.12 * loose) if loose else rnd.uniform(0.94, 1.06) if low else 1.0)
             half, deep = 2.5 * wide, 0.5 * e['size'][1]
-            yaw = yaw_face(-side * rr[0], -side * rr[2]) + (math.pi if rnd.random() < 0.5 and low else 0)
+            yaw = yaw_face(-side * rr[0], -side * rr[2]) + (math.pi if rnd.random() < 0.5 and low else 0) + rnd.uniform(-0.2, 0.2) * loose
             s0, s = s, s + (5.0 * wide + b.get('gap', 1.0)) / stretch
             k += 1
             if any(abs(s0 - v) < 3 for v in b.get('skip', [])):

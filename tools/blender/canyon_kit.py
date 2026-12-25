@@ -589,54 +589,115 @@ def squirrel():
 # ================================================================ 溪谷、髮夾、崖頂（US-046）：成排的花草落葉帶、溪邊的蘆葦與石頭、木屋、觀景台
 # 帶狀的一件長 5 公尺，一件接一件排成帶子，所以面數壓得很低；*_low_*、drift_* 都在 0.9 公尺以下（車開得到的地方用）
 
-def _band(name, seed, L, cols, target, flat, spots=None, n=0, r=0.2, k=0.14):
-    """一長條融在一起的矮叢。L：[(x, z, 半徑)]；flat：高是半徑的幾倍；spots：上面點綴的花。"""
-    rnd = random.Random(seed)
-    sp = Soup(name)
-    SK.puff(sp, [l for x, z, q in L for l in SK.dome((x, q * flat * 0.45, z), (q, q * flat * 0.8, q * 0.9), 5, q * 0.4 * min(1.0, flat * 1.3), rnd)], cols, target, rnd, k=k, tex=1.6, h=0.13)
-    for i in range(n):
-        x, z, q = L[i % len(L)]
-        a, e = rnd.uniform(0, 6.28), rnd.uniform(0.5, 1.4)
-        d = np.array([math.cos(e) * math.sin(a), math.sin(e), math.cos(e) * math.cos(a)])
-        BK.flower(sp, np.array([x, q * flat * 0.45, z]) + d * np.array([q, q * flat * 0.8, q * 0.9]) * 1.1, d, r * rnd.uniform(0.85, 1.15), spots[i % len(spots)], '#fff3c4')
-    return sp
+def _litter():
+    """落葉與矮灌木共用的貼圖（tools/art/make_canyon_tex.py 的 litter）。"""
+    return SK._mat('P_CanyonLitter', 'litter', 0.9, alpha='mask')
 
 
-def drift(name, seed, w=0.62, n=8):
-    """被風掃成一長條的落葉：薄薄一層，邊緣散開，紅、橘、金黃混在一起。"""
-    rnd = random.Random(seed)
+def leaf_strip(sp, k, rnd, w=5.2, d=1.3, x0=0.0, z0=0.0, a=0.0, h=0.14, y0=0.035, loose=9):
+    """一片矮矮隆起的落葉，邊緣就是貼圖上葉片的輪廓。k：用圖集的第幾條；兩頭與兩側貼地。"""
+    nx, nz = 7, 3
+    ph, c, s = rnd.uniform(0, 6.28), math.cos(a), math.sin(a)
+    V, U = [], []
+    for i in range(nx + 1):
+        for j in range(nz + 1):
+            u, v = i / nx, j / nz
+            x, z = (u - 0.5) * w, (0.5 - v) * d
+            y = y0 + h * math.sin(math.pi * v) * min(1.0, 3.2 * min(u, 1 - u)) * (0.8 + 0.35 * math.sin(u * 9 + ph))
+            V.append((x0 + x * c + z * s, y, z0 - x * s + z * c))
+            U.append((u, 1 - (k + 1 - v) * 112 / 512))
+    T = []
+    for i in range(nx):
+        for j in range(nz):
+            p = i * (nz + 1) + j
+            T += [(p, p + nz + 1, p + nz + 2), (p, p + nz + 2, p + 1)]
+    V = np.array(V)
+    N = np.zeros_like(V)
+    for t in T:
+        N[list(t)] += np.cross(V[t[1]] - V[t[0]], V[t[2]] - V[t[0]])
+    N = N / np.linalg.norm(N, axis=1)[:, None] + (0, 0.6, 0)
+    T = np.array(T)
+    sp.add(V, T, N[T], np.ones((len(T), 3, 3)), _litter(), np.array(U)[T])
+    for i in range(loose):                                              # 翹起來的單片葉子：近看有厚度，輪廓不會一刀平
+        u, v, r, t, b = rnd.uniform(0.08, 0.92), rnd.uniform(0.15, 0.85), rnd.uniform(0.2, 0.27), rnd.uniform(0, 6.28), rnd.uniform(0.1, 0.32)
+        x, z, g = (u - 0.5) * w, (0.5 - v) * d, rnd.randrange(10)
+        n = np.array([math.sin(b) * math.sin(t), math.cos(b), math.sin(b) * math.cos(t)])
+        e = np.cross((0.0, 0.0, 1.0) if abs(n[2]) < 0.9 else (1.0, 0.0, 0.0), n)
+        e /= np.linalg.norm(e)
+        f = np.cross(n, e)
+        o = np.array([x0 + x * c + z * s, y0 + 0.04 + h * math.sin(math.pi * v) * 0.9 + r * math.sin(b) * 0.6, z0 - x * s + z * c])
+        P = [o - r * e - r * f, o + r * e - r * f, o + r * e + r * f, o - r * e + r * f]
+        ub = [((48 * g + p) / 512, 1 - (360 + q) / 512) for p, q in ((2, 22), (46, 22), (46, -22), (2, -22))]
+        up = n + (0, 0.8, 0)
+        for tri in ((0, 1, 2), (0, 2, 3)):
+            tri = tri if np.cross(P[tri[1]] - P[tri[0]], P[tri[2]] - P[tri[0]]) @ n > 0 else tri[::-1]
+            sp.add([P[j] for j in tri], [(0, 1, 2)], [[up] * 3], np.full((1, 3, 3), 1.05), _litter(), [[ub[j] for j in tri]])
+
+
+def bush(sp, x, z, r, h, tile, rnd, foot=0.0, n=8):
+    """圓潤的矮灌木：有凹凸的半球，葉子與花畫在貼圖上。tile：圖集最下面那一排的第幾格；foot：往下多伸幾公尺（種在比路面低的地方）。
+    側面的貼圖繞一圈來回鏡射（相鄰兩片接得起來、看不到直的縫），頂上另外從正上方貼。n 要是 4 的倍數。"""
+    S, a0, lean = 0.25 / 1.35, rnd.uniform(0, 6.28), rnd.uniform(0, 6.28)     # 一格貼圖蓋 1.35 公尺見方
+    lump = [rnd.uniform(0.88, 1.12) for _ in range(n)]
+    uv = lambda p, q: (tile / 4 + 0.013 + min(0.224, max(0.0, p)), 0.013 + min(0.224, max(0.0, q)))  # noqa: E731
+    V, N, K, U, T = [], [], [], [], []
+
+    def ring(q, y, k, side):
+        for i in range(n):
+            a, b = a0 + i * 2 * math.pi / n, lump[i] if y > 0 else 1.0
+            X, Z = q * r * b * math.sin(a), q * r * b * math.cos(a)
+            up = y * h * (1 + (0.09 * math.cos(a - lean) if y > 0.1 else 0)) if y > 0 else y
+            V.append((x + X, up, z + Z)), N.append((math.sin(a) * q, max(0.0, y) + 0.4, math.cos(a) * q)), K.append([k * (0.93 + 0.14 * (i * 5 % n) / n)] * 3)
+            wave = 1 - abs((i * 4 / n) % 2 - 1)                         # 0→1→0→1→0：繞一圈來回兩趟
+            U.append(uv(0.224 * wave, side) if side is not None else uv(0.112 + X * S, 0.112 + Z * S))
+    rows = ([(0.9, -foot, 0.5)] if foot else []) + [(1.0, 0.04, 0.72), (0.93, 0.55, 1.0)]
+    low = -foot if foot else 0.0
+    for q, y, k in rows:
+        ring(q, y, k, ((y * h if y > 0 else y) - low) / (0.55 * h - low) * min(0.224, (0.62 * h - low) * S))
+    m = len(rows)
+    ring(0.93, 0.55, 1.0, None), ring(0.55, 0.9, 1.1, None)
+    V.append((x, h, z)), N.append((0, 1, 0)), K.append([1.15] * 3), U.append(uv(0.112, 0.112))
+    for k in [*range(m - 1), m]:
+        for i in range(n):
+            a, b = k * n + i, k * n + (i + 1) % n
+            T += [(a, b, b + n), (a, b + n, a + n)]
+    T += [((m + 1) * n + i, (m + 1) * n + (i + 1) % n, len(V) - 1) for i in range(n)]
+    V, N, K, U, T = np.array(V, float), np.array(N), np.array(K), np.array(U), np.array(T)
+    sp.add(V, T, N[T], K[T], _litter(), U[T])
+
+
+def drift(name, seed, k):
+    """被風掃成一片的落葉：扁扁的、邊緣不規則，看得出一片片楓葉。三款。"""
     sp = Soup(name)
-    for (x, z, q), c in zip(((-1.75, 0.05, 0.78), (-0.6, -0.08, 0.86), (0.6, 0.06, 0.88), (1.7, -0.04, 0.76)), ((0, 1, 2, 0), (1, 2, 0, 1))[seed % 2]):
-        cols = (('#7a1a16', '#b8301e', '#e2502c', '#ff8a4a'), ('#a34a12', '#e07420', '#f59a2c', '#ffc45e'), ('#94501a', '#d8901f', '#f5b62c', '#ffe07e'))[c]
-        SK.puff(sp, [(np.array((x, 0.02, z)), np.array((q, 0.17, q * w)))] + [(np.array((x + q * 0.55 * math.cos(a), 0.05, z + q * 0.4 * math.sin(a))), np.array((0.3, 0.15, 0.26))) for a in (0.6, 2.6, 4.4)], cols, 16, rnd, k=0.12, tex=1.5, h=0.13)
-    V, T, K = [], [], []
-    for i in range(n):                                                  # 散落的葉子：單面、星形
-        x, z, r, a0 = rnd.uniform(-2.45, 2.45), rnd.choice((-1, 1)) * rnd.uniform(0.35, 1.0), rnd.uniform(0.17, 0.27), rnd.uniform(0, 6.28)
-        k, c = len(V), lin(('#c42a26', '#f07a1c', GOLD, '#8f2416')[i % 4])
-        V.append((x, 0.10, z))
-        V += [(x + r * (1.0 if j % 2 == 0 else 0.45) * math.cos(a0 + j * math.pi / 5), 0.05 + 0.03 * (j % 3), z + r * (1.0 if j % 2 == 0 else 0.45) * math.sin(a0 + j * math.pi / 5)) for j in range(10)]
-        T += [(k, k + 1 + (j + 1) % 10, k + 1 + j) for j in range(10)]
-        K += [[c * 1.12, c * 0.9, c * 0.9]] * 10
-    sp.add(V, T, [[(0, 1, 0)] * 3] * len(T), K, SK.paint())
+    leaf_strip(sp, k, random.Random(seed))
     return sp.build()
 
 
-SHRUB = {'red': ('#7a1a1c', '#b92c24', '#e2502c', '#ff9a5a'), 'gold': ('#7d6416', '#b8921e', '#e8bd34', '#ffe88a'), 'green': ('#3d4a22', '#66762c', '#9c9a3a', '#d6c65e')}
-ROW = [(-1.85, 0.03, 0.62), (-0.75, -0.06, 0.74), (0.45, 0.05, 0.66), (1.65, -0.03, 0.78)]
+def flower_band(name, seed, tiles, tall=False):
+    """一排高低、大小不一的圓灌木，開著菊花。tall：種在護牆外面的那一款，往下多伸一截（牆外的地常比路面低）。"""
+    rnd = random.Random(seed)
+    sp = Soup(name)
+    for i, x in enumerate((-1.75, -0.55, 0.7, 1.85)):
+        big = (i + seed) % 2
+        r = rnd.uniform(0.72, 0.86) if big else rnd.uniform(0.5, 0.64)
+        h = (rnd.uniform(1.3, 1.5) if big else rnd.uniform(0.95, 1.15)) if tall else r * rnd.uniform(0.78, 0.9)
+        bush(sp, x + rnd.uniform(-0.15, 0.15), rnd.uniform(-0.18, 0.18), r, h, tiles[i % len(tiles)], rnd, 0.9 if tall else 0.0)
+    return sp.build()
 
 
-def flower_band(name, seed, shrub, flowers, tall=False):
-    """菊花帶。tall：種在護牆外面的那一款，下面多一截葉子（牆外的地常比路面低，從車上只看得到牆頂以上）。"""
-    sp = _band(name, seed, ROW, SHRUB[shrub], 72, 1.55 if tall else 0.70, flowers, 10, 0.25)
-    if tall:                                                            # 下面那一截：一整片葉子牆
-        c = lin(SHRUB[shrub][0])
-        P = np.array([(x, y, z) for x in (-2.45, 2.4) for y, z in ((-0.9, -0.5), (-0.9, 0.5), (0.55, 0.42), (0.55, -0.42))], float)
-        T = np.array([t for a, b, c_, d in ((0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (3, 0, 4, 7)) for t in ((a, b, c_), (a, c_, d))])
-        fn = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]])
-        flip = (fn * (P[T].mean(1) - P.mean(0))).sum(1) < 0
-        T[flip] = T[flip][:, ::-1]
-        fn[flip] *= -1
-        sp.add(P, T, np.repeat(fn[:, None], 3, 1), np.tile(c * 0.8, (len(T), 3, 1)), SK.paint())
+def flower_bed(name, seed, tiles):
+    """草地上的花壇：中間一叢最高，外圈矮的圍著，再外面散著落葉。0.9 公尺以下。"""
+    rnd = random.Random(seed)
+    sp = Soup(name)
+    a0 = rnd.uniform(0, 6.28)
+    for k in range(3):
+        a = a0 + k * 2.1
+        leaf_strip(sp, (k + seed) % 3, rnd, 3.6, 1.5, 0.95 * math.sin(a), 0.95 * math.cos(a), a, 0.07, 0.03 + 0.012 * k, 3)
+    bush(sp, 0, 0, 0.88, 0.86, tiles[0], rnd)
+    for k in range(5):
+        a, q = a0 + k * 1.257 + rnd.uniform(-0.14, 0.14), rnd.uniform(0.98, 1.2)
+        r = rnd.uniform(0.46, 0.64)
+        bush(sp, q * math.sin(a), q * math.cos(a), r, r * rnd.uniform(0.75, 0.95), tiles[1 + k % (len(tiles) - 1)], rnd)
     return sp.build()
 
 
@@ -678,7 +739,7 @@ def stones(name, seed, big=0.62):
         w, h, d = (0.55 + 0.3 * rnd.random(), big * (0.7 + 0.42 * rnd.random()), 0.45 + 0.2 * rnd.random())
         f = lambda p, c=(x, 0.0, z), r=(w, h, d), i=i: np.maximum(SC.ellipsoid(p, c, r) + 0.05 * np.sin(p[:, 0] * 4 + i) * np.sin(p[:, 2] * 5 + p[:, 1] * 3), -0.5 - p[:, 1])  # noqa: E731
         v, n, t, _ = SC.sculpt(f, (x - w - 0.2, -0.6, z - d - 0.2), (x + w + 0.2, h + 0.2, z + d + 0.2), max(w, h) / 5, 46, None, 0.5, sym=False)
-        c = lin(('#b98a6c', '#a5654a', '#c9a68a', '#8f7a70')[(i + seed) % 4]) * (0.55 + 0.45 * np.clip(v[:, 1:2] / 0.4 + 0.2, 0, 1))
+        c = lin(('#c9c4ba', '#a8a49c', '#ddd5c4', '#8f8f8c')[(i + seed) % 4]) * (0.55 + 0.45 * np.clip(v[:, 1:2] / 0.4 + 0.2, 0, 1))
         sp.add(v, t, n[t], c[t], SK.paint())
     return sp.build()
 
@@ -689,24 +750,29 @@ def ripple(name, seed):
     sp = Soup(name)
     for i in range(4):
         x, z, L = rnd.uniform(-0.9, 0.9), -1.2 + 0.8 * i, rnd.uniform(1.9, 2.7)
-        for w, y, dz, c, q in ((0.36, 0.0, 0.0, ('#1d86ad', '#2a9fc0')[i % 2], 1.0), (rnd.uniform(0.07, 0.12), 0.02, -0.2, '#f4fdff', 0.72)):
+        for w, y, dz, c, q in ((0.36, 0.0, 0.0, ('#1d86ad', '#2a9fc0')[i % 2], 1.0), (rnd.uniform(0.13, 0.2), 0.02, -0.24, '#f4fdff', 0.8)):
             H = L * q
             P = [(x - H, y, z + dz), (x - H * 0.35, y, z + dz - w), (x + H * 0.4, y, z + dz - w * 0.7), (x + H, y, z + dz + 0.12), (x + H * 0.4, y, z + dz + w * 0.8), (x - H * 0.35, y, z + dz + w)]
             sp.add(P, [(0, j + 1, j) for j in range(1, 5)], [[(0, 1, 0)] * 3] * 4, [[lin(c)] * 3] * 4, SK.paint())
+    for x, z, q in ((-1.5, 0.5, 0.62), (-0.6, 0.95, 0.42), (-2.2, 1.15, 0.36), (1.7, -0.7, 0.4)) if seed % 2 == 0 else ():   # 一組露出水面的圓石，腳邊一圈白水花
+        a0 = rnd.uniform(0, 6)
+        foam = [(x + 1.55 * q * math.sin(a0 + k * 1.047), 0.03, z + 1.25 * q * math.cos(a0 + k * 1.047)) for k in range(6)]
+        sp.add(foam, [(0, k, k + 1) for k in range(1, 5)], [[(0, 1, 0)] * 3] * 4, [[lin('#f4fdff')] * 3] * 4, SK.paint())
+        V = [(x + q * w * 1.2 * math.sin(a0 + k * 1.047), y, z + q * w * math.cos(a0 + k * 1.047)) for y, w in ((-0.35, 1.05), (q * 0.45, 0.95), (q * 0.85, 0.5)) for k in range(6)] + [(x, q * 0.95, z)]
+        N = np.array([(v[0] - x, max(0.0, v[1]) * 1.3 + 0.1, v[2] - z) for v in V])
+        T = [t for j in (0, 6) for k in range(6) for t in ((j + k, j + (k + 1) % 6, j + 6 + (k + 1) % 6), (j + k, j + 6 + (k + 1) % 6, j + 6 + k))] + [(12 + k, 12 + (k + 1) % 6, 18) for k in range(6)]
+        C = np.array([[c * (0.62 if v[1] < 0 else 1.0) for c in lin(('#ddd5c4', '#b9b4aa')[q < 0.4])] for v in V])
+        sp.add(V, T, N[np.array(T)], C[np.array(T)], SK.paint())
     return sp.build()
 
 
 def pier_base(name='pier_base_a'):
-    """吊橋橋柱的石砌基座：兩層方石，蓋住橋柱插進岩壁的地方。"""
+    """吊橋橋柱的基座：跟橋柱同色的淺灰水泥，三層往上收。"""
     b = Builder(name)
-    for y, w, h, c in ((0, 3.3, 2.6, '#9a7d68'), (2.6, 2.6, 0.9, '#b79a80'), (3.5, 2.9, 0.28, '#d9c2a4')):
+    for y, w, h, c in ((-3.0, 5.6, 4.2, '#a9aaa6'), (1.2, 4.0, 3.4, '#c3c3bd'), (4.6, 4.4, 0.35, '#deddd4'), (4.95, 3.2, 0.7, '#c3c3bd')):
         b.add(box(w, h, w, base=True), tag(c), M((0, y, 0)))
-    for k in range(3):                                                  # 石縫
-        b.add(box(3.36, 0.08, 3.36), tag('#6f5748'), M((0, 0.65 + 0.65 * k, 0)))
-    for s in (-1, 1):
-        for y in (0.33, 1.63):
-            b.add(box(0.08, 0.6, 3.36), tag('#6f5748'), M((s * 0.55, y, 0)))
-            b.add(box(3.36, 0.6, 0.08), tag('#6f5748'), M((0, y, s * 0.55)))
+    for y in (2.3, 3.4):                                                # 模板縫
+        b.add(box(4.05, 0.08, 4.05), tag('#8f908c'), M((0, y, 0)))
     return finish(b, reach=0.5, rays=8, cell=3.0)
 
 
@@ -775,7 +841,6 @@ def lookout(name='lookout_a'):
     for sx in (-1, 1):
         for sz in (-1, 1):
             b.add(cylinder(0.27, 2.5 + top + 2.9, 9), tag(LOG), M((sx * q, -2.5, sz * q)))
-            b.add(cylinder(0.52, 0.5, 9, r2=0.42), tag('#a8937c'), M((sx * q, -0.12, sz * q)))
         for rot, p in ((0, (0, 1.7, sx * q)), (math.pi / 2, (sx * q, 1.7, 0))):
             for t in (-1, 1):
                 b.add(box(math.hypot(2 * q, 2.7), 0.16, 0.12), tag('#8f5a36'), M(p, rot=(0, rot, 0)) @ M(rot=(0, 0, t * math.atan2(2.7, 2 * q))))
