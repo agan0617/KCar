@@ -155,10 +155,27 @@ def wallpost(name='wallpost_a'):
     b.add(cylinder(0.35, 1.5, 8), tag(LOG), M((0, -0.4, 0)))
     b.add(cylinder(0.375, 0.2, 8), tag(RED), M((0, 0.8, 0)))
     b.add(cylinder(0.42, 0.1, 8), tag('#e3b77a'), M((0, 1.06, 0)))
-    b.add(sphere(0.29, 8, 4), tag(GOLD), M((0, 1.36, 0), scale=(1, 1.05, 1)))
-    b.add(sphere(0.33, 8, 4), tag(DARK), M((0, 1.52, 0), scale=(1, 0.6, 1)))
+    b.add(sphere(0.29, 8, 3), tag(GOLD), M((0, 1.36, 0), scale=(1, 1.05, 1)))
+    b.add(sphere(0.33, 8, 3), tag(DARK), M((0, 1.52, 0), scale=(1, 0.6, 1)))
     b.add(cylinder(0.05, 0.2, 5), tag(DARK), M((0, 1.68, 0)))
     return finish(b, reach=0.4, rays=12, ground=False)
+
+
+def tyre_ring(top):
+    """跟共用輪胎同一個圈，只留看得到的面：外側兩圈，最上層再加頂面與洞口。"""
+    v, f, sm = torus(0.30, 0.13, 10, 5)
+    return v, [q for i, q in enumerate(f) if i % 5 in ((0, 4, 3, 2) if top else (0, 4))], sm
+
+
+def tyre_wall(name='tire_wall_a_skin', n=8, rows=3):
+    """輪胎牆的省面版：位置、大小、顏色跟共用的一樣（build_props.py 的 tire_wall），看不到的洞裡與疊住的面不做。"""
+    b = Builder(name)
+    for i in range(n):
+        for k in range(rows):
+            x, y = (i - (n - 1) / 2) * 0.62, 0.255 * k
+            c = ('#e53935' if i % 2 else '#f5f5f5') if k == rows - 1 else '#1f1f22'
+            b.add(tyre_ring(k == rows - 1), tag(c), M((x, 0.13 + y, 0), rot=(math.pi / 2, 0, 0)))
+    return finish(b, reach=0.4, rays=10, ground=False)
 
 
 def arrow_sign(name='arrow_sign_a_skin', left=False):
@@ -773,9 +790,11 @@ def ripple(name, seed):
     """溪水：天空反光讓水面看起來是一條淺色帶子，所以疊上幾片深青色的水流，每一片上緣一道白色水花，順著水流（長邊）。"""
     rnd = random.Random(seed)
     sp = Soup(name)
+    E = [(2.75 * math.cos(k * math.pi / 5), -0.02, 1.5 * math.sin(k * math.pi / 5)) for k in range(10)]        # 底下一整片深藍
+    sp.add(E, [(0, k + 1, k) for k in range(1, 9)], [[(0, 1, 0)] * 3] * 8, [[lin('#0d5f9e')] * 3] * 8, SK.paint())
     for i in range(4):
         x, z, L = rnd.uniform(-0.9, 0.9), -1.2 + 0.8 * i, rnd.uniform(1.9, 2.7)
-        for w, y, dz, c, q in ((0.36, 0.0, 0.0, ('#1d86ad', '#2a9fc0')[i % 2], 1.0), (rnd.uniform(0.2, 0.3), 0.02, -0.26, '#f4fdff', 0.8)):
+        for w, y, dz, c, q in ((0.36, 0.0, 0.0, ('#0a4a80', '#1c86bd')[i % 2], 1.0), (rnd.uniform(0.2, 0.3), 0.02, -0.26, '#f4fdff', 0.8)):
             H = L * q
             P = [(x - H, y, z + dz), (x - H * 0.35, y, z + dz - w), (x + H * 0.4, y, z + dz - w * 0.7), (x + H, y, z + dz + 0.12), (x + H * 0.4, y, z + dz + w * 0.8), (x - H * 0.35, y, z + dz + w)]
             sp.add(P, [(0, j + 1, j) for j in range(1, 5)], [[(0, 1, 0)] * 3] * 4, [[lin(c)] * 3] * 4, SK.paint())
@@ -792,13 +811,24 @@ def ripple(name, seed):
 
 
 def pier_base(name='pier_base_a'):
-    """吊橋橋柱的基座：跟橋柱同色的淺灰水泥，柱子插在正中央。身寬是柱子的三倍、高到岩壁轉角以上，從車上看左右兩邊都露得出來；上下一樣寬，岩坡斜斜擋住下半截時才不會像歪掉。"""
+    """吊橋溪對岸兩根橋柱共用的基座（原點在兩根橋柱中間的水面高度，+X 順著溪往前、+Z 朝路）：偏暖的砂岩石塊。
+    岩腳在橋柱前後往溪裡鼓出來，底下兩階做得比那塊岩腳更長更寬，把它包進去：從車上看到的是一整條平的底邊，不是被岩腳斜切的柱腳。"""
     b = Builder(name)
-    for y, w, h, c in ((-6.0, 3.9, 20.6, '#c3c3bd'), (14.6, 4.6, 0.5, '#deddd4'), (15.1, 2.7, 0.9, '#c3c3bd')):
-        b.add(box(w, h, w, base=True), tag(c), M((0, y, 0)))
-    for y in (2.6, 5.0, 7.4, 9.8, 12.2):                                          # 模板縫
-        b.add(box(3.95, 0.1, 3.95), tag('#8f908c'), M((0, y, 0)))
-    return finish(b, reach=0.5, rays=8, cell=3.0)
+    line = '#8f5d3a'
+    for x0, x1, y0, y1, z0, z1, rows in ((-14.0, 7.0, -3.4, 3.1, -6.0, 6.3, (1.45,)), (-10.5, 6.0, 3.55, 7.8, -6.0, 4.6, (5.6,)), (-6.8, 5.4, 8.25, 11.3, -4.0, 3.3, (9.75,))):
+        b.add(box(x1 - x0, y1 - y0, z1 - z0, base=True), tag('#c98f5e'), M(((x0 + x1) / 2, y0, (z0 + z1) / 2)))
+        b.add(box(x1 - x0 + 0.6, 0.45, z1 - z0 + 0.6, base=True), tag('#ecc794'), M(((x0 + x1) / 2, y1, (z0 + z1) / 2)))
+        for y in rows:                                                         # 石縫：橫的繞過朝路與朝起點那兩面，直的上下錯開
+            b.add(box(x1 - x0, 0.12, 0.04), tag(line), M(((x0 + x1) / 2, y, z1 + 0.01)))
+            b.add(box(0.04, 0.12, z1 - z0), tag(line), M((x0 - 0.01, y, (z0 + z1) / 2)))
+            n = round((x1 - x0) / 3.2)
+            for k in range(n):
+                up = k % 2
+                h = (y1 - y) if up else (y - max(y0, 0.0))
+                b.add(box(0.12, h, 0.04), tag(line), M((x0 + (x1 - x0) * (k + 0.5) / n, y + (h / 2 if up else -h / 2), z1 + 0.01)))
+    for s in (-1, 1):                                                          # 柱腳的收頭（兩根橋柱的連線跟溪差 23 度）
+        b.add(box(2.4, 0.8, 2.4, base=True), tag('#d6a271'), M((2.76 * s, 11.75, -1.17 * s), rot=(0, math.radians(23), 0)))
+    return finish(b, reach=0.5, rays=8, cell=4.5)
 
 
 def _logs(b, m, w, h, d, color=LOG, r=0.19):
@@ -891,3 +921,201 @@ def lookout(name='lookout_a'):
     b.add(cylinder(0.07, 1.0, 6), tag(DARK), M((0.9, top + 0.1, 0.9)))   # 望遠鏡
     b.add(cylinder(0.13, 0.75, 8, r2=0.18), tag(GOLD), M((0.9, top + 1.12, 0.65), rot=(math.pi / 2 - 0.1, 0, 0)))
     return finish(b, cell=2.6, rays=12, strict=True)
+
+
+# ================================================================ 吊橋、岩洞、跳台、楓林小村（US-047）
+
+def _timber(b, m, h, r=0.62, bands=(1.3, 5.2), leaf_y=None, q=1.0):
+    """跟起點門同一套的原木柱：石頭柱腳、紅布圈、金繩、頂上一圈亮木。m＝柱腳中心。q：左右壓窄（擺到路上會被拉寬的門用）。"""
+    s = m @ M(scale=(q, 1, 1))
+    b.add(cylinder(r * 1.55, 0.55, 12, r2=r * 1.4), tag('#8d7a68'), s)
+    b.add(cylinder(r * 1.35, 0.25, 12, r2=r * 1.2), tag('#a8937c'), s @ M((0, 0.55, 0)))
+    b.add(cylinder(r, h - 0.8, 12, r2=r * 0.9), tag(LOG), s @ M((0, 0.8, 0)))
+    for y in bands:
+        b.add(cylinder(r * 1.12, 0.5, 12), tag(RED), s @ M((0, y, 0)))
+        for d in (-0.05, 0.47):
+            b.add(cylinder(r * 1.18, 0.1, 12), tag(GOLD), s @ M((0, y + d, 0)))
+    if leaf_y:
+        for sz in (1, -1):
+            leaf(b, s @ M((0, leaf_y, sz * r * 1.12), rot=(0, 0 if sz > 0 else math.pi, 0)), r * 0.7, GOLD, 0.1)
+
+
+def arch(kit, name='arch_a_skin', inner=8.0, outer=10.08):
+    """跨路的木拱門：起點門的小一號，兩根原木柱、木瓦屋頂、楓葉牌與三角旗。柱子的位置照 common 的 arch_a（inner～outer）。
+    擺到路上左右會拉寬 1.2～1.4 倍，圓的東西先壓窄（Q）。"""
+    b, Q, cx = Builder(name), 0.8, (inner + outer) / 2
+    for sx in (-1, 1):
+        _timber(b, M((sx * cx, 0, 0)), 9.0, 0.86, (1.5, 5.6), 3.7, Q)
+        b.add(box(0.26, 2.4, 0.3), tag(LOG), M((sx * (cx - 1.25), 6.5, 0), rot=(0, 0, sx * 0.62)))
+    for y, r in ((7.4, 0.2), (8.7, 0.27)):
+        b.add(cylinder(r, 2 * cx + 2.0, 8), tag(LOG), M((-cx - 1.0, y, 0), rot=(0, 0, -math.pi / 2)))
+    for sz in (1, -1):
+        m = M(rot=(0, 0 if sz > 0 else math.pi, 0))
+        b.add(box(4.5, 1.5, 0.14), tag(DARK), m @ M((0, 8.0, 0.24)))
+        b.add(box(4.26, 1.26, 0.1), tag(RED), m @ M((0, 8.0, 0.31)))
+        for x, r in ((-1.35, 0.42), (0, 0.56), (1.35, 0.42)):
+            leaf(b, m @ M((x, 8.02, 0.38), scale=(Q, 1, 1)), r, GOLD if x == 0 else CREAM, 0.1, 0.8)
+        for sx in (-1, 1):
+            for k in range(6):
+                x = sx * (2.85 + k * 0.72)
+                b.add(([(x - 0.32, 8.5, 0.22), (x, 7.55, 0.3), (x + 0.32, 8.5, 0.22)], [(0, 1, 2)], False), tag((RED, CREAM, GOLD)[k % 3]), m)
+    top, under = kit.gable_roof(cx + 1.5, 1.5, 1.5, 1.0, 0.18, cols=8, rows=2, expo=1.15, sori=0.2)
+    b.add(top, tag('#c25a30'), M((0, 9.0, 0)))
+    b.add(under, tag(LOG), M((0, 9.0, 0)))
+    b.add(cylinder(0.18, 2 * cx + 3.2, 7), tag(DARK), M((-cx - 1.6, 10.05, 0), rot=(0, 0, -math.pi / 2)))
+    return finish(b, cell=4.4, rays=14, strict=True)
+
+
+def bridge_leg(name='bridge_leg_a'):
+    """吊橋橋塔的一腳：前後兩根往上靠攏的原木、橫撐、頂上的橡果，往下多 4 公尺插進坡裡。原點＝橋面高度，屋脊沿路（Z）。吊索從 (0, 10.2, 0) 出去。"""
+    b = Builder(name)
+    for sz in (-1, 1):
+        b.add(box(1.7, 4.6, 1.7, base=True), tag('#a8937c'), M((0, -4.0, sz * 1.75)))
+        b.add(box(1.95, 0.22, 1.95), tag('#c9ac8c'), M((0, 0.6, sz * 1.75)))
+        lean = M((0, 0.5, sz * 1.75), rot=(-sz * 0.115, 0, 0))
+        b.add(cylinder(0.5, 9.9, 10, r2=0.42), tag(LOG), lean)
+        for y in (1.6, 6.0):
+            b.add(cylinder(0.57, 0.5, 10), tag(RED), lean @ M((0, y, 0)))
+            for d in (-0.05, 0.47):
+                b.add(cylinder(0.61, 0.09, 10), tag(GOLD), lean @ M((0, y + d, 0)))
+    for y, w in ((3.2, 3.7), (7.6, 2.5)):
+        b.add(box(0.34, 0.4, w), tag('#8f5a36'), M((0, y, 0)))
+    for t in (-1, 1):
+        b.add(box(0.2, 0.26, 4.9), tag(WOOD), M((0, 5.4, 0), rot=(t * 1.02, 0, 0)))
+    b.add(box(1.5, 0.5, 2.1), tag(DARK), M((0, 10.3, 0)))
+    b.add(box(1.75, 0.16, 2.35), tag('#c25a30'), M((0, 10.62, 0)))
+    b.add(sphere(0.52, 9, 6), tag(GOLD), M((0, 11.1, 0), scale=(1, 1.1, 1)))
+    b.add(sphere(0.6, 9, 5), tag(DARK), M((0, 11.42, 0), scale=(1, 0.6, 1)))
+    b.add(cylinder(0.09, 0.32, 5), tag(DARK), M((0, 11.7, 0)))
+    return finish(b, cell=3.2, rays=12, strict=True)
+
+
+def bridge_beam(kit, name='bridge_beam_a'):
+    """橋塔兩腳之間的橫樑：長 20 公尺，擺的時候照路寬縮短；兩根原木夾一排木板。"""
+    b = Builder(name)
+    for y, r in ((7.7, 0.26), (9.5, 0.34)):
+        b.add(cylinder(r, 20.0, 8), tag(LOG), M((-10.0, y, 0), rot=(0, 0, -math.pi / 2)))
+    for k in range(13):
+        b.add(box(0.95, 1.5, 0.16), tag((WOOD, '#a86c3a')[k % 2]), M((-9.0 + 1.5 * k, 8.6, 0)))
+    b.add(box(20.6, 0.16, 1.5), tag('#c25a30'), M((0, 9.95, 0)))
+    b.add(box(20.4, 0.12, 0.9), tag('#8f3d22'), M((0, 10.08, 0)))
+    return finish(b, cell=5.0, rays=10, strict=True)
+
+
+def bridge_sign(name='bridge_sign_a'):
+    """掛在橫樑中間的楓葉牌（兩面）。"""
+    b = Builder(name)
+    for sz in (1, -1):
+        m = M(rot=(0, 0 if sz > 0 else math.pi, 0))
+        b.add(box(3.3, 2.2, 0.2), tag(DARK), m @ M((0, 8.6, 0.42)))
+        b.add(box(3.0, 1.9, 0.12), tag(RED), m @ M((0, 8.6, 0.5)))
+        leaf(b, m @ M((0, 8.68, 0.58)), 0.84, GOLD, 0.12, 0.85)
+    return finish(b, cell=3.0, rays=10)
+
+
+def _lantern(b, m, r=0.5, h=0.86):
+    """圓鼓鼓的紅燈籠：亮暗相間的直瓣、上下黑框、金穗。"""
+    for k in range(10):
+        a0, a1 = 2 * math.pi * k / 10, 2 * math.pi * (k + 1) / 10
+        P = [(rr * r * math.sin(a), y * h, rr * r * math.cos(a)) for y, rr in ((-0.5, 0.55), (-0.18, 1.0), (0.18, 1.0), (0.5, 0.55)) for a in (a0, a1)]
+        b.add((P, [t for j in (0, 2, 4) for t in ((j, j + 1, j + 3), (j, j + 3, j + 2))], False), tag('#ff7a3a' if k % 2 else '#ffb04a'), m)
+    for s in (-1, 1):
+        b.add(cylinder(r * 0.62, 0.12, 10), tag(DARK), m @ M((0, s * h * 0.53 - 0.06, 0)))
+    b.add(cylinder(0.09, 0.42, 5, r2=0.03), tag(GOLD), m @ M((0, -h * 0.53 - 0.44, 0)))
+    b.add(box(0.04, 0.5, 0.04, base=True), tag(DARK), m @ M((0, h * 0.53, 0)))
+
+
+def lantern_arm(name='lantern_arm_a'):
+    """洞口岩壁上的燈籠：一根木臂從岩壁伸出來（往 +Z），掛一盞大燈籠。原點＝木臂的根部。"""
+    b = Builder(name)
+    b.add(box(0.26, 0.26, 2.5), tag(LOG), M((0, 0, 0.65)))
+    b.add(box(0.16, 1.5, 0.16), tag(LOG), M((0, -0.5, 0.35), rot=(-0.8, 0, 0)))
+    _lantern(b, M((0, -1.35, 1.55)), 0.72, 1.2)
+    return finish(b, reach=0.4, rays=8, ground=False, floor=0.55)
+
+
+def lantern_post(name='lantern_post_a'):
+    """小村路邊的燈籠柱：原木柱、石頭腳、橫木兩頭各掛一盞燈籠。"""
+    b = Builder(name)
+    b.add(cylinder(0.4, 0.7, 8, r2=0.32), tag('#a8937c'), M((0, -0.3, 0)))
+    b.add(cylinder(0.15, 4.4, 8, r2=0.12), tag(LOG), M((0, 0, 0)))
+    b.add(box(2.5, 0.16, 0.18), tag(DARK), M((0, 4.0, 0)))
+    b.add(box(2.7, 0.08, 0.7), tag('#c25a30'), M((0, 4.42, 0)))
+    for s in (-1, 1):
+        _lantern(b, M((s * 0.95, 3.0, 0)), 0.42, 0.74)
+    return finish(b, reach=0.5, rays=10, floor=0.5)
+
+
+def wood_fence(name='woodfence_a'):
+    """低護欄外面的木柵：兩根粗木樁、兩條橫木，一段 5 公尺；木樁往下多 1.6 公尺，牆外的地比路低也插得到地。"""
+    b = Builder(name)
+    for x in (-2.0, 0.5):
+        b.add(cylinder(0.17, 3.25, 7, r2=0.14), tag(LOG), M((x, -1.6, 0)))
+        b.add(cylinder(0.16, 0.06, 7), tag('#e3b77a'), M((x, 1.64, 0)))
+    for y, c, t in ((0.72, '#8f5a36', 0.015), (1.28, WOOD, -0.012)):
+        b.add(box(5.05, 0.17, 0.12), tag(c), M((0, y, 0.14), rot=(0, 0, t)))
+    return finish(b, reach=0.4, rays=8, ground=False, floor=0.5)
+
+
+def banner_tower(name='banner_tower_a_skin'):
+    """彎道外側的指標塔（尺寸照 common 的 banner_tower_a）：四根原木腳、紅布箱、楓葉、木瓦頂。"""
+    b = Builder(name)
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            b.add(cylinder(0.17, 8.4, 7), tag(LOG), M((sx * 1.15, 0, sz * 1.15)))
+            b.add(cylinder(0.32, 0.4, 7, r2=0.24), tag('#a8937c'), M((sx * 1.15, 0, sz * 1.15)))
+    for a in range(4):
+        m = M(rot=(0, a * math.pi / 2, 0))
+        for y0 in (0.6, 3.3):
+            for t in (-1, 1):
+                b.add(box(0.12, 3.35, 0.1), tag('#8f5a36'), m @ M((0, y0 + 1.25, 1.16), rot=(0, 0, t * 0.76)))
+        b.add(box(2.6, 0.2, 0.2), tag(LOG), m @ M((0, 5.95, 1.15)))
+        leaf(b, m @ M((0, 7.2, 1.2)), 0.72, GOLD, 0.12)
+    b.add(box(2.36, 2.3, 2.36), tag(RED), M((0, 7.2, 0)))
+    b.add(cone(2.25, 0.95, 4), tag('#c25a30'), M((0, 8.35, 0), rot=(0, math.pi / 4, 0)))
+    return finish(b, cell=3.0, rays=10, strict=True)
+
+
+def flower_isle(name, seed, cols):
+    """彎內草地上的主花叢：長 6 公尺多，中間高約 0.8 公尺、往外一圈圈變矮，底下鋪落葉。整件 0.9 公尺以下。"""
+    rnd = random.Random(seed)
+    sp = Soup(name)
+    for k in range(5):
+        a = k * 1.257 + 0.4
+        leaf_strip(sp, (k + seed) % 3, rnd, 4.2, 1.5, 1.7 * math.sin(a), 1.2 * math.cos(a), 0.22 * math.sin(k * 2.3), 0.07, 0.02 + 0.01 * k, 3)
+    bush(sp, [(-0.7, 0.05, 1.05, 0.72, -0.1), (0.75, -0.1, 1.0, 0.68, -0.1)], cols[0], rnd, 240, 13, ('#fff0d0', '#ffd45a'), 0.18)
+    bush(sp, [(-2.15, 0.15, 0.8, 0.58, -0.1), (0.1, 1.05, 0.7, 0.5, -0.1)], cols[1], rnd, 130, 8, ('#fff0d0', '#e8482c'), 0.16)
+    bush(sp, [(2.2, 0.1, 0.8, 0.6, -0.1), (-0.2, -1.1, 0.65, 0.46, -0.1)], cols[2], rnd, 130, 7, ('#ffe9a8', '#e8482c'), 0.16)
+    return sp.build()
+
+
+def rocks(name, seed, tall=0.6, n=4, target=46):
+    """一排紅砂岩的矮石頭（跟岩壁同色、一層深一層淺），底部埋進地裡半公尺。"""
+    rnd = np.random.default_rng(seed)
+    sp = Soup(name)
+    for i in range(n):
+        x, z = -1.95 + 3.9 * i / max(1, n - 1) + 0.35 * (rnd.random() - 0.5), 0.4 * (rnd.random() - 0.5)
+        w, h, d = 0.5 + 0.35 * rnd.random(), tall * (0.62 + 0.38 * rnd.random()), 0.45 + 0.2 * rnd.random()
+        f = lambda p, c=(x, 0.0, z), r=(w, h, d), i=i: np.maximum(SC.ellipsoid(p, c, r) + 0.06 * np.sin(p[:, 0] * 4 + i) * np.sin(p[:, 2] * 5 + p[:, 1] * 3), -0.5 - p[:, 1])  # noqa: E731
+        v, n_, t, _ = SC.sculpt(f, (x - w - 0.2, -0.6, z - d - 0.2), (x + w + 0.2, h + 0.2, z + d + 0.2), max(w, h) / 5, target, None, 0.5, sym=False)
+        band = (np.floor(v[:, 1:2] / 0.24 + 0.3 * np.sin(v[:, :1] * 2 + i)).astype(int) % 2) == 0
+        c = np.where(band, lin(('#b9502f', '#cf6a3c')[(i + seed) % 2]), lin('#e2a06a')) * (0.6 + 0.4 * np.clip(v[:, 1:2] / 0.35 + 0.15, 0, 1))
+        sp.add(v, t, soft_up(n_, 0.3)[t], c[t], SK.paint())
+    return sp.build()
+
+
+def boulder(name, seed):
+    """圓圓的大砂岩，寬約 3 公尺、露出約 2 公尺，下面多埋 1.5 公尺；蓋住岩腳的交界用。"""
+    sp = Soup(name)
+    L = [((0, 0.2, 0), (1.55, 1.75, 1.3)), ((1.05, 0.0, 0.45), (0.95, 1.0, 0.9)), ((-0.95, -0.1, 0.5), (0.85, 0.8, 0.8))]
+
+    def f(p):
+        d = np.full(len(p), 1e3)
+        for c, r in L:
+            d = SC.smin(d, SC.ellipsoid(p, c, r), 0.12)
+        return np.maximum(d + 0.05 * np.sin(p[:, 0] * 2.7 + seed) * np.sin(p[:, 2] * 3.1 + p[:, 1] * 2), -1.5 - p[:, 1])
+    v, n, t, _ = SC.sculpt(f, (-2.2, -1.7, -1.7), (2.4, 2.3, 1.8), 0.24, 320, None, 0.5, sym=False)
+    k = np.floor(v[:, 1] / 0.62 + 0.35 * np.sin(v[:, 0] * 1.3 + seed) + 20).astype(int) % 4
+    c = np.array([lin(q) for q in ('#b9502f', '#e2a06a', '#cf6a3c', '#a8452c')])[k] * (0.62 + 0.38 * np.clip((v[:, 1:2] + 0.3) / 1.0, 0, 1))
+    sp.add(v, t, soft_up(n, 0.25)[t], c[t], SK.paint())
+    return sp.build()

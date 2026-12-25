@@ -1874,6 +1874,7 @@ def theme_canyon():
         add(f'squirrel_{k}', 'landmark', 'landmark', D(per_track=1), '抱橡果的大松鼠（地標，原創造型；五個零件擺在同一點，放大 2 倍）', ob, limit=20000, center='keep')
     add('arch_start_a', T, 'track', D(per_track=1), '起點門（原木柱、木瓦屋頂、賽事橫幅、大楓葉）', YK.start_gate(kit), limit=9000, like='arch_start_a')
     add('wallpost_a', T, 'track', D(per_100m=6), '護牆柱（原木、橡果頂）', YK.wallpost())
+    add('tire_wall_a_skin', T, 'roadside', D(per_track=20), '輪胎牆的省面版（看不到的面不做；擺放與碰撞照 common 的 tire_wall_a）', YK.tyre_wall())
     add('arrow_sign_a_skin', T, 'roadside', D(per_100m=1), '轉彎箭頭牌（深紅底金箭頭、兩根木柱；擺放照 common 的 arrow_sign_a）', YK.arrow_sign())
     add('arrow_sign_a_L_skin', T, 'roadside', D(per_100m=1), '轉彎箭頭牌（箭頭往左）', YK.arrow_sign('arrow_sign_a_L_skin', True))
     for nm, ob, desc in (('grandstand_a_skin', YK.grandstand(), '大看台（木架、紅白座位、木瓦頂、動物觀眾）'), ('pits_garage_a_skin', YK.barn(), '維修站（深紅穀倉）'),
@@ -1909,7 +1910,20 @@ def theme_canyon():
     for i, (c, desc) in enumerate(zip('abc', ('紅屋頂木屋', '金黃屋頂木屋', '兩層木屋'))):
         add(f'cabin_{c}', 'building', 'roadside', D(per_track=2), desc, YK.cabin(f'cabin_{c}', i), limit=5000, center='keep')
     add('lookout_a', 'building', 'roadside', D(per_track=2), '觀景台', YK.lookout(), limit=5000, center='keep')
-    add('pier_base_a', T, 'track', D(per_track=2), '吊橋橋柱的水泥基座', YK.pier_base(), center='keep')
+    add('pier_base_a', T, 'track', D(per_track=1), '吊橋溪對岸兩根橋柱的石頭基座', YK.pier_base(), center='keep')
+    add('arch_a_skin', T, 'track', D(per_track=2), '跨路的木拱門（擺放照 common 的 arch_a）', YK.arch(kit), limit=5000, center='keep')
+    add('banner_tower_a_skin', T, 'roadside', D(per_track=4), '彎道外側的木造指標塔（擺放照 common 的 banner_tower_a）', YK.banner_tower())
+    add('bridge_leg_a', T, 'track', D(per_track=4), '吊橋橋塔的一腳', YK.bridge_leg(), center='keep')
+    add('bridge_beam_a', T, 'track', D(per_track=2), '吊橋橋塔的橫樑（長 20 公尺，照路寬縮放）', YK.bridge_beam(kit), center='keep')
+    add('bridge_sign_a', T, 'track', D(per_track=2), '吊橋橋塔的楓葉牌', YK.bridge_sign(), center='keep')
+    add('lantern_arm_a', T, 'track', D(per_track=8), '洞口岩壁上的燈籠', YK.lantern_arm(), center='keep')
+    add('lantern_post_a', T, 'track', W, '小村路邊的燈籠柱', YK.lantern_post(), center='keep')
+    add('woodfence_a', T, 'track', W, '低護欄外的木柵', YK.wood_fence(), center='keep')
+    for i, (c, cols) in enumerate((('f', ('gold', 'green', 'red')), ('g', ('red', 'gold', 'green')))):
+        add(f'mums_low_{c}', T, 'track', W, '彎內草地上的主花叢（0.9 公尺以下）', YK.flower_isle(f'mums_low_{c}', 91 + i, cols), center='keep')
+    for i, c in enumerate('cd'):
+        add(f'stones_low_{c}', T, 'track', W, '一排紅砂岩矮石頭（0.9 公尺以下）', YK.rocks(f'stones_low_{c}', 45 + i), center='keep')
+    add('boulder_a', T, 'track', W, '岩腳的大圓石', YK.boulder('boulder_a', 3), center='keep')
 
 
 def theme_sakura():
