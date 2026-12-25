@@ -40,8 +40,11 @@ def trees():
         S[f'maple_{c}_b'] = SK.tree(f'maple_{c}_b', q + 2, [((0, 7.2, 0), (1.7, 1.6, 1.7)), ((-1.3, 5.4, 0.4), (1.8, 1.4, 1.7)), ((1.3, 5.3, -0.3), (1.9, 1.4, 1.7)), ((0, 4.0, 0.3), (2.1, 1.15, 2.0))],
                                     [(0, 0, 0), (0, 1.5, 0), (0.1, 3.2, 0)], cols, BARK, 480, 22, 1.05, r=0.32, bumps=7, br=0.42)
         S[f'maple_{c}_far'] = SK.tree(f'maple_{c}_far', q + 3, [((-1.0, 4.0, 0), (2.0, 1.5, 1.9)), ((1.1, 4.8, 0.1), (2.0, 1.6, 1.9))], [(0, 0, 0), (0, 3, 0)], cols, BARK, 165, bumps=5, br=0.5, sides=5)
-    S['maple_trunk_a'] = SK.tree('maple_trunk_a', 75, [((-2.4, 4.9, 0.6), (2.4, 1.6, 2.2)), ((2.4, 5.2, -0.4), (2.5, 1.6, 2.3)), ((0, 7.0, 0), (2.6, 1.7, 2.4)), ((0.4, 5.0, 2.4), (2.0, 1.3, 1.8))],
-                                 [(0, 0, 0), (0.05, 1.6, 0), (0, 3.2, 0)], LEAVES['orange'], BARK, 620, 40, 1.1, r=0.72, bumps=9, br=0.38, sides=11)
+        # _t：樹冠抬高、看得到一大截樹幹，樹冠上不插零碎的葉片；給 dressing.trees 的 mix 範圍（樹擠成一團的地方）用
+        S[f'maple_{c}_t'] = SK.tree(f'maple_{c}_t', q + 4, [((-1.3, 6.3, 0.3), (1.5, 1.15, 1.5)), ((1.3, 6.6, -0.3), (1.5, 1.2, 1.5)), ((0, 7.8, 0), (1.5, 1.2, 1.5))],
+                                    [(0, 0, 0), (0.08, 2.2, 0), (0, 4.6, 0)], cols, BARK, 380, 0, r=0.32, bumps=6, br=0.42)
+    S['maple_trunk_a'] = SK.tree('maple_trunk_a', 75, [((-2.0, 7.0, 0.5), (2.0, 1.4, 1.9)), ((2.0, 7.3, -0.4), (2.1, 1.4, 2.0)), ((0, 8.8, 0), (2.2, 1.5, 2.1)), ((0.3, 7.0, 1.9), (1.7, 1.15, 1.6))],
+                                 [(0, 0, 0), (0.05, 2.4, 0), (0, 5.0, 0)], LEAVES['orange'], BARK, 620, 0, r=0.72, bumps=9, br=0.38, sides=11)
     S['maple_trunk_far'] = SK.tree('maple_trunk_far', 76, [((-1.7, 4.8, 0.2), (2.6, 1.8, 2.5)), ((1.8, 5.8, 0), (2.7, 1.9, 2.5))], [(0, 0, 0), (0, 3.2, 0)], LEAVES['orange'], BARK, 165, bumps=5, br=0.5, r=0.72, sides=9)
 
     def pads(L):
@@ -149,11 +152,11 @@ def start_gate(kit, name='arch_start_a', inner=8.0, outer=10.08):
 def wallpost(name='wallpost_a'):
     """護牆的柱子：短原木、紅布圈，頂上一顆橡果。"""
     b = Builder(name)
-    b.add(cylinder(0.35, 1.5, 10), tag(LOG), M((0, -0.4, 0)))
-    b.add(cylinder(0.375, 0.2, 10), tag(RED), M((0, 0.8, 0)))
-    b.add(cylinder(0.42, 0.1, 10), tag('#e3b77a'), M((0, 1.06, 0)))
-    b.add(sphere(0.29, 10, 6), tag(GOLD), M((0, 1.36, 0), scale=(1, 1.05, 1)))
-    b.add(sphere(0.33, 10, 6), tag(DARK), M((0, 1.52, 0), scale=(1, 0.6, 1)))
+    b.add(cylinder(0.35, 1.5, 8), tag(LOG), M((0, -0.4, 0)))
+    b.add(cylinder(0.375, 0.2, 8), tag(RED), M((0, 0.8, 0)))
+    b.add(cylinder(0.42, 0.1, 8), tag('#e3b77a'), M((0, 1.06, 0)))
+    b.add(sphere(0.29, 8, 4), tag(GOLD), M((0, 1.36, 0), scale=(1, 1.05, 1)))
+    b.add(sphere(0.33, 8, 4), tag(DARK), M((0, 1.52, 0), scale=(1, 0.6, 1)))
     b.add(cylinder(0.05, 0.2, 5), tag(DARK), M((0, 1.68, 0)))
     return finish(b, reach=0.4, rays=12, ground=False)
 
@@ -304,17 +307,21 @@ def scree(name, seed):
 
 
 def leaf_pile(name, seed):
-    """落葉堆：紅、橘、金黃一層層的葉子，邊上散落幾片。"""
+    """落葉堆：矮矮一片，紅、橘、金黃混在一起，邊緣散開成一片片的葉子。"""
     rnd = random.Random(seed)
     sp = Soup(name)
-    SK.puff(sp, [l for x, z, r in ((-0.75, 0, 0.62), (0.55, 0.05, 0.72), (0, -0.1, 0.6)) for l in SK.dome((x, 0.1, z), (r, r * 0.62, r * 0.9), 6, r * 0.34, rnd)],
-            ('#8f2416', '#d8501f', '#f59a2c', '#ffd45e'), 230, rnd, k=0.14, tex=1.5, h=0.12)
-    b = Builder(name + '_l')
-    for i in range(16):
-        a, q = rnd.uniform(0, 6.28), rnd.uniform(0.3, 1.45)
-        y = max(0.05, 0.58 - 0.34 * q * q)
-        leaf(b, M((q * math.cos(a) * 1.1, y, q * math.sin(a) * 0.5), rot=(-math.pi / 2 + rnd.uniform(0.1, 0.7), 0, rnd.uniform(0, 6.28))), rnd.uniform(0.2, 0.3), ('#c42a26', '#f07a1c', GOLD)[i % 3], 0.1)
-    finish(b, sp, reach=0.3, rays=6, ground=False, floor=0.8)
+    for (x, z, r), c in zip(((-0.62, 0.1, 0.62), (0.6, -0.06, 0.66), (0.02, 0.0, 0.7)), (('#7a1a16', '#b8301e', '#e2502c', '#ff8a4a'), ('#a34a12', '#e07420', '#f59a2c', '#ffc45e'), ('#94301a', '#d8501f', '#f0862c', '#ffc04e'))):
+        SK.puff(sp, SK.dome((x, 0.04, z), (r, r * 0.34, r * 0.85), 5, r * 0.24, rnd), c, 80, rnd, k=0.14, tex=1.5, h=0.12)
+    V, T, K = [], [], []
+    for i in range(22):
+        a, q = rnd.uniform(0, 6.28), rnd.uniform(0.35, 1.0) ** 0.7
+        x, y, z, r, a0 = 1.75 * q * math.cos(a), max(0.05, 0.3 * (1 - q * q)), 1.05 * q * math.sin(a), rnd.uniform(0.16, 0.26), rnd.uniform(0, 6.28)
+        k, c = len(V), lin(('#c42a26', '#f07a1c', GOLD, '#8f2416')[i % 4])
+        V.append((x, y + 0.05, z))
+        V += [(x + r * (1.0 if j % 2 == 0 else 0.45) * math.cos(a0 + j * math.pi / 5), y, z + r * (1.0 if j % 2 == 0 else 0.45) * math.sin(a0 + j * math.pi / 5)) for j in range(10)]
+        T += [(k, k + 1 + (j + 1) % 10, k + 1 + j) for j in range(10)]
+        K += [[c * 1.12, c * 0.9, c * 0.9]] * 10
+    sp.add(V, T, [[(0, 1, 0)] * 3] * len(T), K, SK.paint())
     return sp.build()
 
 
@@ -577,3 +584,220 @@ def squirrel():
     c = np.array([lin('#a63f26'), lin('#c96a3c'), lin('#dd9a63')])[band] * (0.72 + 0.28 * np.clip((n[:, 1:2] + 0.6) / 1.4, 0, 1))
     sp['base'].add(v, t, n[t], c[t], SK.paint())
     return {k: q.build() for k, q in sp.items()}
+
+
+# ================================================================ 溪谷、髮夾、崖頂（US-046）：成排的花草落葉帶、溪邊的蘆葦與石頭、木屋、觀景台
+# 帶狀的一件長 5 公尺，一件接一件排成帶子，所以面數壓得很低；*_low_*、drift_* 都在 0.9 公尺以下（車開得到的地方用）
+
+def _band(name, seed, L, cols, target, flat, spots=None, n=0, r=0.2, k=0.14):
+    """一長條融在一起的矮叢。L：[(x, z, 半徑)]；flat：高是半徑的幾倍；spots：上面點綴的花。"""
+    rnd = random.Random(seed)
+    sp = Soup(name)
+    SK.puff(sp, [l for x, z, q in L for l in SK.dome((x, q * flat * 0.45, z), (q, q * flat * 0.8, q * 0.9), 5, q * 0.4 * min(1.0, flat * 1.3), rnd)], cols, target, rnd, k=k, tex=1.6, h=0.13)
+    for i in range(n):
+        x, z, q = L[i % len(L)]
+        a, e = rnd.uniform(0, 6.28), rnd.uniform(0.5, 1.4)
+        d = np.array([math.cos(e) * math.sin(a), math.sin(e), math.cos(e) * math.cos(a)])
+        BK.flower(sp, np.array([x, q * flat * 0.45, z]) + d * np.array([q, q * flat * 0.8, q * 0.9]) * 1.1, d, r * rnd.uniform(0.85, 1.15), spots[i % len(spots)], '#fff3c4')
+    return sp
+
+
+def drift(name, seed, w=0.62, n=8):
+    """被風掃成一長條的落葉：薄薄一層，邊緣散開，紅、橘、金黃混在一起。"""
+    rnd = random.Random(seed)
+    sp = Soup(name)
+    for (x, z, q), c in zip(((-1.75, 0.05, 0.78), (-0.6, -0.08, 0.86), (0.6, 0.06, 0.88), (1.7, -0.04, 0.76)), ((0, 1, 2, 0), (1, 2, 0, 1))[seed % 2]):
+        cols = (('#7a1a16', '#b8301e', '#e2502c', '#ff8a4a'), ('#a34a12', '#e07420', '#f59a2c', '#ffc45e'), ('#94501a', '#d8901f', '#f5b62c', '#ffe07e'))[c]
+        SK.puff(sp, [(np.array((x, 0.02, z)), np.array((q, 0.17, q * w)))] + [(np.array((x + q * 0.55 * math.cos(a), 0.05, z + q * 0.4 * math.sin(a))), np.array((0.3, 0.15, 0.26))) for a in (0.6, 2.6, 4.4)], cols, 16, rnd, k=0.12, tex=1.5, h=0.13)
+    V, T, K = [], [], []
+    for i in range(n):                                                  # 散落的葉子：單面、星形
+        x, z, r, a0 = rnd.uniform(-2.45, 2.45), rnd.choice((-1, 1)) * rnd.uniform(0.35, 1.0), rnd.uniform(0.17, 0.27), rnd.uniform(0, 6.28)
+        k, c = len(V), lin(('#c42a26', '#f07a1c', GOLD, '#8f2416')[i % 4])
+        V.append((x, 0.10, z))
+        V += [(x + r * (1.0 if j % 2 == 0 else 0.45) * math.cos(a0 + j * math.pi / 5), 0.05 + 0.03 * (j % 3), z + r * (1.0 if j % 2 == 0 else 0.45) * math.sin(a0 + j * math.pi / 5)) for j in range(10)]
+        T += [(k, k + 1 + (j + 1) % 10, k + 1 + j) for j in range(10)]
+        K += [[c * 1.12, c * 0.9, c * 0.9]] * 10
+    sp.add(V, T, [[(0, 1, 0)] * 3] * len(T), K, SK.paint())
+    return sp.build()
+
+
+SHRUB = {'red': ('#7a1a1c', '#b92c24', '#e2502c', '#ff9a5a'), 'gold': ('#7d6416', '#b8921e', '#e8bd34', '#ffe88a'), 'green': ('#3d4a22', '#66762c', '#9c9a3a', '#d6c65e')}
+ROW = [(-1.85, 0.03, 0.62), (-0.75, -0.06, 0.74), (0.45, 0.05, 0.66), (1.65, -0.03, 0.78)]
+
+
+def flower_band(name, seed, shrub, flowers, tall=False):
+    """菊花帶。tall：種在護牆外面的那一款，下面多一截葉子（牆外的地常比路面低，從車上只看得到牆頂以上）。"""
+    sp = _band(name, seed, ROW, SHRUB[shrub], 72, 1.55 if tall else 0.70, flowers, 10, 0.25)
+    if tall:                                                            # 下面那一截：一整片葉子牆
+        c = lin(SHRUB[shrub][0])
+        P = np.array([(x, y, z) for x in (-2.45, 2.4) for y, z in ((-0.9, -0.5), (-0.9, 0.5), (0.55, 0.42), (0.55, -0.42))], float)
+        T = np.array([t for a, b, c_, d in ((0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (3, 0, 4, 7)) for t in ((a, b, c_), (a, c_, d))])
+        fn = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]])
+        flip = (fn * (P[T].mean(1) - P.mean(0))).sum(1) < 0
+        T[flip] = T[flip][:, ::-1]
+        fn[flip] *= -1
+        sp.add(P, T, np.repeat(fn[:, None], 3, 1), np.tile(c * 0.8, (len(T), 3, 1)), SK.paint())
+    return sp.build()
+
+
+def reeds(name, seed, n=20, w=2.1):
+    """溪邊的蘆葦：一根根細長的葉子，幾支蓬鬆的穗。0.9 公尺以下。"""
+    rnd = random.Random(seed)
+    sp = Soup(name)
+    V, T, K, N = [], [], [], []
+    for i in range(n):
+        x, z = rnd.uniform(-w, w), rnd.gauss(0, 0.22)
+        h, a, lean = rnd.uniform(0.45, 0.74), rnd.uniform(0, 6.28), rnd.uniform(0.08, 0.26)
+        dx, dz = math.cos(a), math.sin(a)
+        c = [lin(q) for q in rnd.choice((('#5f6a26', '#a7a03e', '#e6d27a'), ('#6b6a24', '#c2a642', '#f3dc8c')))]
+        k, hw = len(V), 0.055
+        V += [(x - dz * hw, -0.05, z + dx * hw), (x + dz * hw, -0.05, z - dx * hw), (x + dz * hw * 0.8 + dx * lean * 0.4, h * 0.6, z - dx * hw * 0.8 + dz * lean * 0.4),
+              (x - dz * hw * 0.8 + dx * lean * 0.4, h * 0.6, z + dx * hw * 0.8 + dz * lean * 0.4), (x + dx * lean, h, z + dz * lean)]
+        for t, q in (((0, 1, 2), (0, 0, 1)), ((0, 2, 3), (0, 1, 1)), ((3, 2, 4), (1, 1, 2))):
+            for s in (1, -1):                                           # 兩面都看得到
+                T.append([k + j for j in t[::s]])
+                K.append([c[j] for j in q[::s]])
+                N.append([(dx * s * 0.5, 0.8, dz * s * 0.5)] * 3)
+    sp.add(V, T, N, K, SK.paint())
+    b = Builder(name + '_t')
+    for i in range(6):
+        x, z = -w + 2 * w * (i + 0.5) / 6 + rnd.uniform(-0.15, 0.15), rnd.gauss(0, 0.16)
+        t = rnd.uniform(-0.16, 0.16)
+        b.add(cylinder(0.022, 0.56, 3, cap=False), tag('#a7a03e'), M((x, 0, z), rot=(0, 0, t)))
+        b.add(sphere(0.085, 4, 3), tag(('#8a4a26', '#c98a4a')[i % 2]), M((x - math.sin(t) * 0.68, 0.68 * math.cos(t), z), rot=(0, 0, t), scale=(1, 2.1, 1)))
+    finish(b, sp, reach=0.2, rays=4, ground=False, floor=0.8)
+    return sp.build()
+
+
+def stones(name, seed, big=0.62):
+    """溪邊的圓石頭，一長排大小不一；底部埋進地裡半公尺，放在斜的河岸上也不會露出縫。"""
+    rnd = np.random.default_rng(seed)
+    sp = Soup(name)
+    for i, x in enumerate((-1.9, -0.75, 0.6, 1.8)):
+        x, z = x + 0.25 * (rnd.random() - 0.5), 0.4 * (rnd.random() - 0.5)
+        w, h, d = (0.55 + 0.3 * rnd.random(), big * (0.7 + 0.42 * rnd.random()), 0.45 + 0.2 * rnd.random())
+        f = lambda p, c=(x, 0.0, z), r=(w, h, d), i=i: np.maximum(SC.ellipsoid(p, c, r) + 0.05 * np.sin(p[:, 0] * 4 + i) * np.sin(p[:, 2] * 5 + p[:, 1] * 3), -0.5 - p[:, 1])  # noqa: E731
+        v, n, t, _ = SC.sculpt(f, (x - w - 0.2, -0.6, z - d - 0.2), (x + w + 0.2, h + 0.2, z + d + 0.2), max(w, h) / 5, 46, None, 0.5, sym=False)
+        c = lin(('#b98a6c', '#a5654a', '#c9a68a', '#8f7a70')[(i + seed) % 4]) * (0.55 + 0.45 * np.clip(v[:, 1:2] / 0.4 + 0.2, 0, 1))
+        sp.add(v, t, n[t], c[t], SK.paint())
+    return sp.build()
+
+
+def ripple(name, seed):
+    """溪水：天空反光讓水面看起來是一條淺色帶子，所以疊上幾片深青色的水流，每一片上緣一道白色水花，順著水流（長邊）。"""
+    rnd = random.Random(seed)
+    sp = Soup(name)
+    for i in range(4):
+        x, z, L = rnd.uniform(-0.9, 0.9), -1.2 + 0.8 * i, rnd.uniform(1.9, 2.7)
+        for w, y, dz, c, q in ((0.36, 0.0, 0.0, ('#1d86ad', '#2a9fc0')[i % 2], 1.0), (rnd.uniform(0.07, 0.12), 0.02, -0.2, '#f4fdff', 0.72)):
+            H = L * q
+            P = [(x - H, y, z + dz), (x - H * 0.35, y, z + dz - w), (x + H * 0.4, y, z + dz - w * 0.7), (x + H, y, z + dz + 0.12), (x + H * 0.4, y, z + dz + w * 0.8), (x - H * 0.35, y, z + dz + w)]
+            sp.add(P, [(0, j + 1, j) for j in range(1, 5)], [[(0, 1, 0)] * 3] * 4, [[lin(c)] * 3] * 4, SK.paint())
+    return sp.build()
+
+
+def pier_base(name='pier_base_a'):
+    """吊橋橋柱的石砌基座：兩層方石，蓋住橋柱插進岩壁的地方。"""
+    b = Builder(name)
+    for y, w, h, c in ((0, 3.3, 2.6, '#9a7d68'), (2.6, 2.6, 0.9, '#b79a80'), (3.5, 2.9, 0.28, '#d9c2a4')):
+        b.add(box(w, h, w, base=True), tag(c), M((0, y, 0)))
+    for k in range(3):                                                  # 石縫
+        b.add(box(3.36, 0.08, 3.36), tag('#6f5748'), M((0, 0.65 + 0.65 * k, 0)))
+    for s in (-1, 1):
+        for y in (0.33, 1.63):
+            b.add(box(0.08, 0.6, 3.36), tag('#6f5748'), M((s * 0.55, y, 0)))
+            b.add(box(3.36, 0.6, 0.08), tag('#6f5748'), M((0, y, s * 0.55)))
+    return finish(b, reach=0.5, rays=8, cell=3.0)
+
+
+def _logs(b, m, w, h, d, color=LOG, r=0.19):
+    """原木牆：四面一根根橫的圓木，牆角交錯突出。"""
+    b.add(box(w, h, d, base=True), tag('#8a5633'), m)
+    n = round(h / (2 * r))
+    for k in range(n):
+        y = (k + 0.5) * h / n
+        for s in (-1, 1):
+            b.add(cylinder(r, w + 0.7, 6), tag((color, '#8f5a36')[k % 2]), m @ M((-w / 2 - 0.35, y, s * d / 2), rot=(0, 0, -math.pi / 2)))
+            b.add(cylinder(r, d + 0.7, 6), tag((color, '#8f5a36')[k % 2]), m @ M((s * w / 2, y, -d / 2 - 0.35), rot=(math.pi / 2, 0, 0)))
+
+
+def _glow_window(b, m, w=0.95, h=0.95):
+    b.add(box(w + 0.26, h + 0.26, 0.12), tag(CREAM), m)
+    b.add(box(w, h, 0.06), tag('#ffd97a'), m @ M((0, 0, 0.06)))
+    b.add(box(0.08, h, 0.05), tag(CREAM), m @ M((0, 0, 0.10)))
+    b.add(box(w, 0.08, 0.05), tag(CREAM), m @ M((0, 0, 0.10)))
+
+
+def cabin(name, i):
+    """木屋三款：0 紅屋頂、山牆朝前；1 金黃屋頂、屋脊跟路平行；2 深綠屋頂、兩層樓。底下的石台往下 3 公尺，擺在坡上也站得穩。"""
+    import coast_kit as CK
+    roof, trim = ((RED, CREAM), ('#d98a24', DARK), ('#3f6b45', CREAM))[i]
+    W, H, D_ = ((5.0, 2.7, 4.6), (6.0, 2.6, 4.2), (4.6, 4.7, 4.4))[i]
+    b = Builder(name)
+    b.add(box(W + 1.5, 3.5, D_ + 3.0, base=True), tag('#9a8270'), M((0, -3.0, 0.5)))
+    b.add(box(W + 1.7, 0.16, D_ + 3.2), tag('#c9ac8c'), M((0, 0.5, 0.5)))
+    m = M((0, 0.55, -0.4))
+    _logs(b, m, W, H, D_)
+    side = i == 1                                                       # 屋脊跟路平行
+    span, run = (D_, W) if side else (W, D_)
+    R = m @ M((0, H, 0), rot=(0, math.pi / 2 if side else 0, 0))
+    rise = 1.7 if side else 2.0
+    CK._gable(b, R, span, rise, run, WOOD)
+    CK._roof(b, R @ M((0, -0.1, 0)), span + 1.3, run + 1.3, rise + 0.45, roof, trim, 0.2, 3)
+    F = m @ M((0, 0, D_ / 2 + 0.17))
+    b.add(box(1.36, 2.2, 0.12, base=True), tag(CREAM), F @ M((-1.15, 0, 0.04)))
+    b.add(box(1.08, 2.05, 0.1, base=True), tag((DARK, RED, GOLD)[i]), F @ M((-1.15, 0, 0.1)))
+    b.add(sphere(0.08, 6, 4), tag(GOLD), F @ M((-0.76, 1.0, 0.19)))
+    _glow_window(b, F @ M((1.1, 1.4, 0.05)))
+    if i == 2:
+        for sx in (-1, 1):
+            _glow_window(b, F @ M((sx * 1.15, 3.6, 0.05)))
+    for sx in (-1, 1):
+        _glow_window(b, m @ M((sx * (W / 2 + 0.2), 1.4, 0), rot=(0, sx * math.pi / 2, 0)))
+    if not side:                                                        # 門廊：頂、兩根柱、楓葉牌
+        for sx in (-1, 1):
+            b.add(cylinder(0.13, 2.4, 7), tag(LOG), F @ M((sx * (W / 2 - 0.1), 0, 1.55)))
+        b.add(box(W + 0.9, 0.16, 2.0), tag(roof), F @ M((0, 2.55, 0.85), rot=(0.16, 0, 0)))
+        b.add(box(W + 0.9, 0.2, 0.14), tag(trim), F @ M((0, 2.4, 1.84)))
+        leaf(b, F @ M((0, H + 0.75, -0.02)), 0.5, GOLD, 0.14)
+    x = W / 2 - 0.9                                                     # 石頭煙囪：從屋頂裡面往上長
+    b.add(box(0.85, rise + 2.0, 0.85, base=True), tag('#a08574'), m @ M((x, H - 0.4, -1.1)))
+    b.add(box(1.05, 0.2, 1.05), tag('#d9c2a4'), m @ M((x, H + rise + 1.65, -1.1)))
+    pumpkin(b, W / 2 - 0.85, 0.58, D_ / 2 + 0.75, 0.36)
+    pumpkin(b, W / 2 - 1.55, 0.58, D_ / 2 + 0.95, 0.26, '#f0a42e')
+    return finish(b, cell=2.6, rays=12, strict=True)
+
+
+def lookout(name='lookout_a'):
+    """觀景台：四根粗原木柱架高的平台、欄杆、木瓦尖頂、樓梯，前面掛一塊楓葉牌。柱子往下多 2.5 公尺插進坡裡。"""
+    b, W = Builder(name), 4.4
+    q, top = W / 2 - 0.3, 3.4
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            b.add(cylinder(0.27, 2.5 + top + 2.9, 9), tag(LOG), M((sx * q, -2.5, sz * q)))
+            b.add(cylinder(0.52, 0.5, 9, r2=0.42), tag('#a8937c'), M((sx * q, -0.12, sz * q)))
+        for rot, p in ((0, (0, 1.7, sx * q)), (math.pi / 2, (sx * q, 1.7, 0))):
+            for t in (-1, 1):
+                b.add(box(math.hypot(2 * q, 2.7), 0.16, 0.12), tag('#8f5a36'), M(p, rot=(0, rot, 0)) @ M(rot=(0, 0, t * math.atan2(2.7, 2 * q))))
+    b.add(box(W + 0.7, 0.24, W + 0.7), tag(WOOD), M((0, top, 0)))
+    b.add(box(W + 0.9, 0.16, W + 0.9), tag(DARK), M((0, top - 0.18, 0)))
+    e = W / 2 + 0.2
+    for a in range(4):                                                  # 欄杆：後面那一側留給樓梯
+        m, back = M(rot=(0, a * math.pi / 2, 0)), a == 2
+        for y in (0.55, 1.05):
+            b.add(box(e if back else 2 * e, 0.12, 0.12), tag(CREAM if y > 1 else LOG), m @ M((-e / 2 if back else 0, top + y, e)))
+        for k in range(3 if back else 7):
+            b.add(box(0.1, 1.0, 0.1, base=True), tag(LOG), m @ M((-e * (k + 0.5) / 3 if back else -e + 2 * e * (k + 0.5) / 7, top + 0.1, e)))
+    b.add(cone(W * 0.86, 2.1, 4), tag(RED), M((0, top + 2.75, 0), rot=(0, math.pi / 4, 0)))
+    b.add(cylinder(W * 0.88, 0.16, 4), tag(CREAM), M((0, top + 2.62, 0), rot=(0, math.pi / 4, 0)))
+    b.add(sphere(0.28, 8, 6), tag(GOLD), M((0, top + 4.85, 0)))
+    b.add(box(2.6, 1.2, 0.14), tag(DARK), M((0, top + 0.62, e + 0.14)))   # 楓葉牌：貼在前面的欄杆外側
+    b.add(box(2.4, 1.0, 0.14), tag(RED), M((0, top + 0.62, e + 0.18)))
+    leaf(b, M((0, top + 0.66, e + 0.27)), 0.46, GOLD, 0.12)
+    for s in (-1, 1):                                                   # 樓梯
+        b.add(box(0.14, 5.3, 0.2), tag(LOG), M((-e / 2 + s * 0.6, top / 2 - 0.12, -e - 1.7), rot=(0.78, 0, 0)))
+    for k in range(9):
+        b.add(box(1.2, 0.1, 0.34), tag(WOOD), M((-e / 2, top - 0.3 - k * 0.42, -e - 0.12 - k * 0.42)))
+    b.add(cylinder(0.07, 1.0, 6), tag(DARK), M((0.9, top + 0.1, 0.9)))   # 望遠鏡
+    b.add(cylinder(0.13, 0.75, 8, r2=0.18), tag(GOLD), M((0.9, top + 1.12, 0.65), rot=(math.pi / 2 - 0.1, 0, 0)))
+    return finish(b, cell=2.6, rays=12, strict=True)
