@@ -10,7 +10,7 @@ import numpy as np
 
 import island_kit as IK
 import sakura_kit as SK
-from canyon_rock import DARK, STRATA, smooth
+from canyon_rock import DARK, STRATA, smooth, tor
 from sakura_kit import lin
 
 TURF = ('#c9a23a', '#8f7a2a', '#d8b64a')            # 岩頂的秋草：上緣、垂下來的邊、中間
@@ -117,7 +117,11 @@ def fall(cfg, gh, nz):
                 C = np.array([cols(j, k), cols(j, k + 1), cols(j + 1, k + 1), cols(j + 1, k)])
                 sp.add(V, T, [[nn] * 3] * 2, C[np.array(T)], mat)
     face = lambda y: Z + rz * (1.10 - 0.16 * max(0.0, (y - lo) / (top - lo))) - 3.0 + 0.75  # noqa: E731  凹槽的石面最前面在哪裡
-    prof = [(top + 0.35, face(top) - 5.0, 0.86), (top + 0.35, face(top) - 1.2, 0.92), (top + 0.1, face(top) + 0.2, 0.95), (top - 0.9, face(top) + 0.9, 0.97)]
+    prof = [(top + 1.25, face(top) - 6.5, 0.62), (top + 0.55, face(top) - 1.6, 0.86), (top + 0.05, face(top) + 0.2, 0.95), (top - 0.9, face(top) + 0.9, 0.97)]   # 水從後面高一點的岩台流過來，到水口往下彎
+    # ---- 水口：後面一座高一階的岩台擋住天空，兩側大石頭收口，中間一塊把水分開
+    for x, z, y0, y1, r, h, sd, n_ in ((X + 0.6, Z - 8.6, top - 0.2, top - 0.5, 7.0, 7.4, 5, 10), (X - half - 0.5, face(top) - 0.6, top - 1.6, top, 1.9, 2.5, 3, 8),
+                                       (X + half + 0.4, face(top) - 0.9, top - 1.6, top - 0.3, 1.7, 1.9, 9, 8), (X + 1.5, face(top) - 0.9, top - 0.6, top, 0.75, 1.15, 12, 6)):
+        tor(m, x, y0, y1, z, r, h, sd, nz, n_)
     H = top - yw
     for k in range(1, 11):
         u = k / 10
@@ -132,7 +136,8 @@ def fall(cfg, gh, nz):
         for j, (y, z, q) in enumerate(prof):
             x0, x1 = (X + half * q * (edge[e] + (0 if e in (0, NR) else 0.05 * math.sin(j * 1.1 + e))) for e in (k, k + 1))
             b = 0.32 * smooth(1, 5, j) * (0.6 + 0.4 * (k % 2))
-            rows.append([(x0, y, z), ((x0 + x1) / 2, y, z + b), (x1, y, z)])
+            y0, y1 = (y + (0.32 * math.sin(e * 1.9 + 0.6) if j < 3 else 0.0) for e in (k, k + 1))   # 水口的邊緣高低起伏，不是一條直線
+            rows.append([(x0, y0, z), ((x0 + x1) / 2, (y0 + y1) / 2, z + b), (x1, y1, z)])
         L = len(prof) - 1
         f = lambda j, c=pal[k]: c * 0.97 + (white - c) * (0.55 * smooth(0.72, 1.0, j / L) + (0.45 if j in (2, 3) else 0.0))  # noqa: E731
         quads(rows, lambda j, _, f=f: f(j))

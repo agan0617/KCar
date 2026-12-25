@@ -1100,11 +1100,30 @@ def banner_end(pt, side, sec, rev):
     banner['fm'].append(banner_mat('WallBannerCap'))
 
 
+WALLS_LIFT = DRESS.get('walls_lift', [])
+
+
+def wall_lift(side, s):
+    """dressing.walls_lift：沿牆面 s 公尺處，看得到的牆往上抬幾公尺（地面比牆腳高、會蓋住字的地方）。碰撞不變。"""
+    for w in WALLS_LIFT:
+        q = w['at']
+        if w['side'] == side and q[0][0] - 1 <= s <= q[-1][0]:
+            k = max(0, min(len(q) - 2, bisect.bisect_right([p[0] for p in q], s) - 1))
+            u = max(0.0, min(1.0, (s - q[k][0]) / (q[k + 1][0] - q[k][0])))
+            return q[k][1] + (q[k + 1][1] - q[k][1]) * u
+    return 0.0
+
+
+def raised(p, up):
+    """斷面座標 p 往上抬 up 公尺；埋在地裡的牆腳不動，底下才不會露出縫。"""
+    return p[1] + (up if p[1] > 0 else 0.0)
+
+
 def banner_at(st, ii, side):
     """主線第 ii 個取樣的護牆斷面：斷面座標 → 位置。"""
     ow = st.eo(ii)
-    y = st.plane_y(ii, side * ow)
-    return lambda p: (st.S[ii][0] + st.R[ii][0] * side * (ow + p[0]), y + p[1], st.S[ii][2] + st.R[ii][2] * side * (ow + p[0]))
+    y, up = st.plane_y(ii, side * ow), wall_lift(side, st.s[ii])
+    return lambda p: (st.S[ii][0] + st.R[ii][0] * side * (ow + p[0]), y + raised(p, up), st.S[ii][2] + st.R[ii][2] * side * (ow + p[0]))
 
 
 def banner_sec(i):
@@ -1165,7 +1184,7 @@ def wall_kind(st, i, side):
 
 
 FLARE = ((2.5, 2.5), (5.0, 5.0))  # 護牆末端往外 45 度斜收（跟地圖邊界的漏斗同一條線，不留楔形死角）：(沿線往前, 往外) 公尺
-FLARE_ENDS = []  # 斜收段的末端：(x, 路面高, z, 往外的單位方向 x, z, 牆身厚度的方向 x, z)；收邊的柱子與圍欄的高度接這裡
+FLARE_ENDS = []  # 斜收段的末端：(x, 路面高, z, 往外的單位方向 x, z, 牆身厚度的方向 x, z, 牆往上抬多少)；收邊的柱子（跟著抬）與圍欄（不抬）的高度接這裡
 TEXT_FLARES = []  # 有字樣的斜收段：(起點 x, z, 往外的單位方向 x, z, 長度)；地圖邊界的木圍欄不能畫在這上面（會蓋住字）
 
 
@@ -1238,7 +1257,8 @@ for st in STRIPS:
                             fx, fz = (t[k] * dirn * FLARE[-1][0] + r[k] * side * FLARE[-1][1] for k in (0, 2))
                             fl = math.hypot(fx, fz)
                             TEXT_FLARES.append((prev_in[0], prev_in[2], fx / fl, fz / fl, fl))
-                            FLARE_ENDS.append((prev_in[0] + fx, yb, prev_in[2] + fz, fx / fl, fz / fl, r[0] * side, r[2] * side))
+                            s_end = (st.s[segs[-1]] + st.step) if rev else st.s[segs[0]]
+                            FLARE_ENDS.append((prev_in[0] + fx, yb, prev_in[2] + fz, fx / fl, fz / fl, r[0] * side, r[2] * side, wall_lift(side, s_end + dirn * 3.54 * len(FLARE))))
                         for fi, (al, out) in enumerate(FLARE):
                             bx = prev_in0 = st.point(ii, side * (ow + out))
                             bx = (bx[0] + t[0] * dirn * al, yb, bx[2] + t[2] * dirn * al)
@@ -1251,9 +1271,8 @@ for st in STRIPS:
                             if fancy:  # 斜收段也印字：沿線距離照實際長度接下去
                                 sec = banner_sec(segs[-1] if rev else segs[0])
 
-                                def fpt(p, bx=bx):
-                                    return (bx[0] + r[0] * side * p[0], bx[1] + p[1], bx[2] + r[2] * side * p[0])
-                                s_end = (st.s[segs[-1]] + st.step) if rev else st.s[segs[0]]
+                                def fpt(p, bx=bx, up=wall_lift(side, s_end + dirn * 3.54 * (fi + 1))):
+                                    return (bx[0] + r[0] * side * p[0], bx[1] + raised(p, up), bx[2] + r[2] * side * p[0])
                                 ta, tb = 3.54 * fi, 3.54 * (fi + 1)
                                 cut, sq = banner_tail(s_end, dirn, side, sec, 3.54 * len(FLARE))
 
@@ -3158,9 +3177,9 @@ def dressing():
                     continue
                 p, t, rr, a, eo = at_s(MAIN, banner_s(sec, side, k), 0.36, side)
                 if walled(a, side) and ('arc' not in sec or MAIN.wall(a, side) == 'wall'):  # 低護欄上不立柱子
-                    put(L('wallpost_a'), p[0], MAIN.plane_y(a, side * eo), p[2], yaw_face(-side * rr[0], -side * rr[2]))
-    for x, y, z, dx, dz, rx, rz in FLARE_ENDS if FENCE_LOOK else []:  # 護牆末端的收邊柱：蓋住牆頭跟木圍欄的接縫
-        put(L('wallpost_a'), x + dx * 0.25 + rx * 0.35, y, z + dz * 0.25 + rz * 0.35, yaw_face(dx, dz))
+                    put(L('wallpost_a'), p[0], MAIN.plane_y(a, side * eo) + wall_lift(side, MAIN.s[a]), p[2], yaw_face(-side * rr[0], -side * rr[2]))
+    for x, y, z, dx, dz, rx, rz, up in FLARE_ENDS if FENCE_LOOK else []:  # 護牆末端的收邊柱：蓋住牆頭跟木圍欄的接縫
+        put(L('wallpost_a'), x + dx * 0.25 + rx * 0.35, y + up, z + dz * 0.25 + rz * 0.35, yaw_face(dx, dz))
     log(f'dressing: {n_} items')
 
 
