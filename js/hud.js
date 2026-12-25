@@ -90,7 +90,7 @@ export class Hud {
     this.gauge = new Graphics();
     this.meter = new Graphics();
     this.tMeter = new Text({ text: '', style: style(16, '#ffffff') });
-    this.tMeter.anchor.set(0.5, 1);
+    this.tMeter.anchor.set(1, 0.5);
     this.tCount = new Text({ text: '', style: style(120, '#ffd23f') });
     this.tCount.anchor.set(0.5);
     this.tWarn = new Text({ text: '逆向！', style: style(40, '#ff5a5f') });
@@ -376,7 +376,9 @@ export class Hud {
       } else if (tier) {
         this.tMeter.text = ['', '一段', '二段', '三段'][tier];
         this.tMeter.alpha = fade;
-        this.tMeter.position.set(mp.x, sy - 6 * s);
+        // 放在甩尾分條左邊：量表上方是自己的車尾；車身往旁邊最多伸到量表半寬的七成，字在量表外側就疊不到
+        // 不放右邊：最小的手機（568x320）那裡是觸控的煞車鈕
+        this.tMeter.position.set(mx - 5 - 5 * s, sy + sh / 2);
       }
       // 擦牆時整條閃一下
       if (k.drift && this.scrapeFlash > 0) m.rect(mx, sy, mw, sh).fill({ color: 0xff6b6b, alpha: this.scrapeFlash });
