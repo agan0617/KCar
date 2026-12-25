@@ -1044,6 +1044,75 @@ test('canyon_col_pier_base_fits_shape', () => {
   }
 });
 
+// ---- 左邊大石頭貼到溪床、基座最頂層的碰撞跟看得到的一樣高（規格 3.2.7／BUG-021）
+const leftBoulder = () => pierThings().find((o) => /^大石頭（506/.test(o.name));
+/** 這一點看得到的地面（溪床、岩壁）多高 */
+const landTop = (() => { let land; return (x, z) => {
+  land = land || worldObjects((m) => /^(Terrain|CanyonCliff|Verge)$/.test(m.name)).flatMap((o) => o.tris).filter((t) => t.some((p) => Math.hypot(p[0] - 519, p[2] + 54) < 26));
+  return Math.max(...land.map((t) => { const h = hit([x, 40, z], [0, -1, 0], t); return h < Infinity ? 40 - h : -Infinity; }));
+}; })();
+/** 車停在 (x, 車底 y, z)：碰撞有沒有把車心擋住 */
+const wallAt = (track, x, z, y) => { let deep = 0; track.col.eachWallHit(x, z, y + 0.3, 0.85, (nx, nz, q) => { deep = Math.max(deep, q); }); return deep > 0.001; };
+
+test('canyon_boulder_sits_on_creek_bed', () => {
+  const o = leftBoulder(), pts = o.tris.flat(), low = pts.filter((p) => p[1] < o.lo + 0.05);
+  assert.ok(low.length > 10, `石頭底面只有 ${low.length} 個點`);
+  // 石頭底面的每一點都要埋在溪床裡
+  const float = Math.max(...low.map((p) => p[1] - landTop(p[0], p[2])));
+  assert.ok(float <= 0, `大石頭懸空：底部離溪床 ${float.toFixed(2)} 公尺`);
+  // 溪水在 -1.5 公尺：露出來的部分要看得出是一顆石頭
+  const cut = slices(o.tris, -1.4, -1.4 + 0.1), xs = cut.flatMap((s) => [s[0], s[2]]);
+  assert.ok(o.hi > -1.5 + 1, `石頭只露出水面 ${(o.hi + 1.5).toFixed(2)} 公尺`);
+  assert.ok(xs.length && Math.max(...xs) - Math.min(...xs) > 2.5, '水面上的石頭寬度不到 2.5 公尺');
+});
+
+test('canyon_boulder_col_fits_shape', () => {
+  // 車在溪床上、或從上面飛過來（車底每 0.4 公尺一層）：碰撞擋住的地方離看得到的外形不超過 0.3 公尺，貼著外形的地方一定擋得住
+  const track = canyonTrack(), things = pierThings(), wide = [], open = [], seen = [0, 0], cache = new Map();
+  const cutsAt = (n, y) => { const k = `${n},${Math.round(y * 10)}`; if (!cache.has(k)) cache.set(k, slices(things[n].tris, Math.round(y * 10) / 10, Math.round(y * 10) / 10 + CAR_TALL)); return cache.get(k); };
+  for (const [side, x0, x1, z0, z1, top] of [[0, 501, 509, -62, -52, 0.8], [1, 529, 537, -53, -44, -0.5]]) {
+    for (let x = x0; x <= x1; x += 0.2) for (let z = z0; z <= z1; z += 0.2) {
+      const g = track.col.ground(x, z, -2.5, {});
+      if (!g || g.y < -5.2) continue;
+      for (let y = g.y; y <= top; y = y === g.y ? Math.ceil((y + 0.2) / 0.4) * 0.4 : y + 0.4) {
+        const d = Math.min(...things.map((o, n) => gapTo(cutsAt(n, y), x, z))), at = `(${x.toFixed(1)}, ${y.toFixed(1)}, ${z.toFixed(1)})`;
+        if (d < 0 || d > 2.5) continue;
+        const stop = wallAt(track, x, z, y);
+        if (stop) seen[side]++;
+        if (stop && d > 0.85 + 0.3) wide.push(`${at} 離外形 ${(d - 0.85).toFixed(2)}`);
+        // 車底離頂端不到 0.3 公尺的，下一步就站到頂上，不算
+        if (!stop && d < CAR_HALF - 0.3 && y + 0.3 < things[things.findIndex((o, n) => gapTo(cutsAt(n, y), x, z) === d)].hi - 0.1) open.push(`${at} 進去 ${(CAR_HALF - d).toFixed(2)}`);
+      }
+    }
+  }
+  assert.ok(seen[0] > 600 && seen[1] > 600, `石頭旁邊擋得住車的格子只有 ${seen}`);
+  assert.deepEqual(wide.slice(0, 6), [], `隱形牆：${wide.length} 處車離看得到的外形超過 0.3 公尺就被擋住`);
+  assert.deepEqual(open.slice(0, 6), [], `${open.length} 格車身進到外形裡超過 0.3 公尺卻沒擋住`);
+});
+
+test('canyon_pier_top_col_matches_platform', () => {
+  const track = canyonTrack(), base = pierThings().find((o) => o.name === '橋柱基座'), bad = [], posts = new Map();
+  const cuts = slices(base.tris, 10.4, 10.9), side = slices(base.tris, 9.9, 10.2);
+  let flat = 0;
+  for (let x = 512; x <= 533; x += 0.25) for (let z = -62; z <= -45; z += 0.25) {
+    const seen = Math.max(...base.tris.map((t) => { const h = hit([x, 30, z], [0, -1, 0], t); return h < Infinity ? 30 - h : -Infinity; }));
+    const edge = gapTo(side, x, z), post = gapTo(cuts, x, z);
+    if (seen > 10 && seen < 10.5 && post > 0.3 && landTop(x, z) < seen - 0.1) { // 平台（埋在岩壁裡的不算）：踩到的高度跟看得到的一樣
+      const g = track.col.ground(x, z, 11.5, {});
+      flat++;
+      if (!g || Math.abs(g.y - seen) > 0.1) bad.push(`(${x}, ${z}) 平台 ${seen.toFixed(2)}、車站在 ${g ? g.y.toFixed(2) : '沒有'}`);
+    }
+    // 車底在平台高度：離柱座外形 0.3 公尺以外不能被基座的碰撞擋住（平台外緣也一樣），貼著柱座要擋得住
+    const stop = wallAt(track, x, z, 10.25), k = x < 523.3 ? '左' : '右';
+    if (stop) posts.set(k, (posts.get(k) || 0) + 1);
+    if (stop && post > 0.85 + 0.3) bad.push(`(${x}, ${z}) 離柱座 ${post.toFixed(2)}、離平台邊 ${edge.toFixed(2)} 卻被擋住`);
+    if (!stop && post >= 0 && post < CAR_HALF - 0.3) bad.push(`(${x}, ${z}) 離柱座 ${post.toFixed(2)} 卻沒擋住`);
+  }
+  assert.ok(flat > 300, `平台只量到 ${flat} 格`);
+  assert.deepEqual(bad.slice(0, 6), [], `基座最頂層的碰撞跟看得到的不一樣，${bad.length} 處`);
+  assert.ok(posts.get('左') > 50 && posts.get('右') > 50, '兩個柱座都要擋得住車');
+});
+
 test('canyon_col_roadside_pillars_stop_cars', () => {
   // 溪床上靠路那兩根灰色橋柱：從各個方向開過去，車身不會進到 1.3 公尺見方的柱子裡超過 0.3 公尺
   const track = canyonTrack(), posts = [[520.16, -39.05], [526.21, -38.97]], near = [0, 0];

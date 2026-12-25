@@ -1935,12 +1935,14 @@ def hull2(pts):
 
 
 def col_solid(e, x, y, z, yaw, s, cfg):
-    """照模型的外形圍碰撞（dressing.late 的 solid）。bands：[[底, 頂, 從, 到]…]（世界高度）：底～頂這一段的牆，照模型在 從～到 這段高度的外輪廓圍一圈（第五個數字＝這一段自己的 grow）；
+    """照模型的外形圍碰撞（dressing.late 的 solid）。bands：[[底, 頂, 從, 到]…]（世界高度）：底～頂這一段的牆，照模型在 從～到 這段高度的外輪廓圍一圈（第五個數字＝這一段自己的 grow；
+    第六個 [x, z, 半徑]＝只看這個範圍裡的，平台上分開的柱座一座寫一段）；
     grow：往外多留幾公尺（車頭比碰撞圓長，不留會插進去）；ease：外輪廓上突出不到這麼多的小角省掉。
     露在外面的頂端也補一面踩得到的平面：從上面飛過來的車落在平台上，不會掉進模型裡。link：[[x0, z0, x1, z1, 底, 頂]…]，跟旁邊的東西之間車擠得進去的窄縫，封起來。"""
     V = [(*loc2w(x, z, yaw, v.co.x * s, -v.co.y * s), y + v.co.z * s) for v in e['me'].vertices]
     rings = []
     for y0, y1, lo, hi, *own in cfg['bands']:
+        ax, az, r = own[1] if len(own) > 1 else (x, z, math.inf)
         pts = [(a, b) for a, b, h in V if lo <= h <= hi]
         for ed in e['me'].edges:
             p, q = (V[k] for k in ed.vertices)
@@ -1948,7 +1950,7 @@ def col_solid(e, x, y, z, yaw, s, cfg):
                 if (p[2] - h) * (q[2] - h) < 0:
                     u = (h - p[2]) / (q[2] - p[2])
                     pts.append((p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u))
-        H = hull2([(round(a, 3), round(b, 3)) for a, b in pts])
+        H = hull2([(round(a, 3), round(b, 3)) for a, b in pts if math.hypot(a - ax, b - az) < r])
         if len(H) < 3:
             raise SystemExit(f'dressing.late：{e["name"]} 在 {lo}～{hi} 公尺高沒有東西，solid 圍不起來')
         while len(H) > 4:  # 從最不明顯的角開始省
@@ -1971,7 +1973,7 @@ def col_solid(e, x, y, z, yaw, s, cfg):
     for k, (ring, y0, y1) in enumerate(rings):
         for p, q in zip(ring, ring[1:] + ring[:1]):
             col_wall((p[0], 0, p[1]), (q[0], 0, q[1]), y0, y1)
-        if k + 1 < len(rings) and abs(poly_area(rings[k + 1][0])) >= abs(poly_area(ring)):
+        if k + 1 < len(rings) and rings[k + 1][1] <= y1 < rings[k + 1][2] and abs(poly_area(rings[k + 1][0])) >= abs(poly_area(ring)):
             continue  # 上面那一圈蓋住整個頂端，不是看得到的平台
         for p, q in zip(ring[1:], ring[2:]):
             col_tri((ring[0][0], y1, ring[0][1]), (p[0], y1, p[1]), (q[0], y1, q[1]), 4)
