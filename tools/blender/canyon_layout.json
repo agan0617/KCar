@@ -2137,9 +2137,9 @@
   ]
  },
  "dressing": {
-  "note": "整條的遠山、岩壁與楓樹，起點直線的佈置與大松鼠（US-045）；溪谷、三連髮夾到崖頂的護牆、花草帶與中景（US-046）",
+  "note": "整條的遠山、岩壁與楓樹，起點直線的佈置與大松鼠（US-045）；溪谷、三連髮夾到崖頂的護牆、花草帶與中景（US-046）；吊橋、瀑布、岩洞、跳台到楓林小村（US-047）",
   "lib": "canyon",
-  "ground_far": 100,
+  "ground_far": 78,
   "rock": {
    "from": 44,
    "full": 52,
@@ -2203,7 +2203,7 @@
    ]
   },
   "trees": {
-   "near": 40,
+   "near": 28,
    "pine": 0.08,
    "mix": [
     [
@@ -2211,6 +2211,10 @@
      -306,
      32
     ]
+   ],
+   "settle": [
+    1862,
+    150
    ],
    "clump": [
     [
@@ -2491,19 +2495,43 @@
    },
    {
     "kind": "pier_base_a",
-    "x": 520.3,
+    "x": 523.3,
     "z": -53.0,
-    "y": 2.0,
+    "y": -1.5,
     "yaw": 0,
     "scale": 1.0
    },
    {
-    "kind": "pier_base_a",
-    "x": 526.3,
-    "z": -53.0,
-    "y": 2.0,
-    "yaw": 0,
-    "scale": 1.0
+    "kind": "boulder_a",
+    "x": 515.2,
+    "z": -50.6,
+    "y": -0.4,
+    "yaw": 20,
+    "scale": 1.9
+   },
+   {
+    "kind": "boulder_a",
+    "x": 511.2,
+    "z": -51.8,
+    "y": -0.6,
+    "yaw": 130,
+    "scale": 1.35
+   },
+   {
+    "kind": "boulder_a",
+    "x": 518.6,
+    "z": -48.2,
+    "y": -1.0,
+    "yaw": 75,
+    "scale": 0.95
+   },
+   {
+    "kind": "boulder_a",
+    "x": 531.8,
+    "z": -50.0,
+    "y": -2.4,
+    "yaw": 80,
+    "scale": 1.2
    },
    {
     "kind": "cabin_b",
@@ -3097,7 +3125,8 @@
     "yaw": 85,
     "scale": 1.15,
     "clear": 6.5,
-    "mid": true
+    "mid": true,
+    "lift": 1.3
    },
    {
     "kind": "maple_orange_far",
@@ -3517,7 +3546,8 @@
       1650,
       1675
      ]
-    ]
+    ],
+    "vary": 0.6
    },
    {
     "side": -1,
@@ -3565,7 +3595,8 @@
       1840,
       1870
      ]
-    ]
+    ],
+    "vary": 0
    },
    {
     "side": -1,
@@ -3608,7 +3639,8 @@
       1840,
       1870
      ]
-    ]
+    ],
+    "vary": 0
    },
    {
     "side": -1,
@@ -3656,7 +3688,8 @@
       1840,
       1870
      ]
-    ]
+    ],
+    "vary": 0
    },
    {
     "side": -1,
@@ -3699,7 +3732,8 @@
       1840,
       1870
      ]
-    ]
+    ],
+    "vary": 0
    },
    {
     "side": 1,
@@ -3745,7 +3779,18 @@
      "drift_a"
     ],
     "rough": 0.25,
-    "loose": 1
+    "loose": 1,
+    "skip": [
+     326,
+     506,
+     511,
+     516,
+     521,
+     526,
+     531,
+     536,
+     541
+    ]
    },
    {
     "side": -1,
@@ -3761,7 +3806,18 @@
      "reeds_low_b"
     ],
     "water": 0.75,
-    "rough": 0.45
+    "rough": 0.45,
+    "skip": [
+     326,
+     506,
+     511,
+     516,
+     521,
+     526,
+     531,
+     536,
+     541
+    ]
    },
    {
     "side": -1,
@@ -3792,7 +3848,18 @@
      "stones_low_a"
     ],
     "water": 1.9,
-    "rough": 0.45
+    "rough": 0.45,
+    "skip": [
+     326,
+     506,
+     511,
+     516,
+     521,
+     526,
+     531,
+     536,
+     541
+    ]
    },
    {
     "side": -1,
@@ -3806,6 +3873,32 @@
      "ripple_b"
     ],
     "water": 2.6
+   },
+   {
+    "side": -1,
+    "from": 426,
+    "to": 566,
+    "at": "stream",
+    "off": 0,
+    "gap": -0.4,
+    "kind": [
+     "ripple_a"
+    ],
+    "water": 1.3,
+    "wide": 0.5
+   },
+   {
+    "side": -1,
+    "from": 428,
+    "to": 566,
+    "at": "stream",
+    "off": 0,
+    "gap": 2.2,
+    "kind": [
+     "ripple_a"
+    ],
+    "water": 3.0,
+    "wide": 0.5
    },
    {
     "side": -1,
@@ -3832,7 +3925,17 @@
      "reeds_low_b",
      "stones_low_b"
     ],
-    "rough": 0.3
+    "rough": 0.3,
+    "skip": [
+     506,
+     511,
+     516,
+     521,
+     526,
+     531,
+     536,
+     541
+    ]
    },
    {
     "side": -1,
@@ -3846,7 +3949,17 @@
      "stones_low_b",
      "drift_a"
     ],
-    "rough": 0.3
+    "rough": 0.3,
+    "skip": [
+     506,
+     511,
+     516,
+     521,
+     526,
+     531,
+     536,
+     541
+    ]
    },
    {
     "side": 1,
@@ -3880,36 +3993,6 @@
    },
    {
     "side": 1,
-    "from": 1684,
-    "to": 1862,
-    "at": "open",
-    "off": 3.8,
-    "gap": 5.0,
-    "kind": [
-     "mums_low_d",
-     "mums_low_e",
-     "mums_low_e"
-    ],
-    "rough": 0.25,
-    "loose": 1
-   },
-   {
-    "side": 1,
-    "from": 1688,
-    "to": 1862,
-    "at": "open",
-    "off": 10.5,
-    "gap": 8.0,
-    "kind": [
-     "mums_low_e",
-     "mums_low_e",
-     "mums_low_d"
-    ],
-    "rough": 0.3,
-    "loose": 1
-   },
-   {
-    "side": 1,
     "from": 1680,
     "to": 1862,
     "at": "open",
@@ -3922,8 +4005,210 @@
     ],
     "rough": 0.25,
     "loose": 1
+   },
+   {
+    "side": 1,
+    "from": 1712,
+    "to": 1718,
+    "at": "open",
+    "off": 2.2,
+    "gap": -0.6,
+    "kind": [
+     "mums_low_f"
+    ],
+    "rough": 0.35
+   },
+   {
+    "side": 1,
+    "from": 1714,
+    "to": 1720,
+    "at": "open",
+    "off": 5.0,
+    "gap": -0.6,
+    "kind": [
+     "mums_low_g"
+    ],
+    "rough": 0.35
+   },
+   {
+    "side": 1,
+    "from": 1708,
+    "to": 1714,
+    "at": "open",
+    "off": 4.2,
+    "gap": -0.6,
+    "kind": [
+     "mums_low_e"
+    ],
+    "rough": 0.35
+   },
+   {
+    "side": 1,
+    "from": 1719,
+    "to": 1725,
+    "at": "open",
+    "off": 3.4,
+    "gap": -0.6,
+    "kind": [
+     "mums_low_e"
+    ],
+    "rough": 0.35
+   },
+   {
+    "side": 1,
+    "from": 1780,
+    "to": 1786,
+    "at": "open",
+    "off": 2.2,
+    "gap": -0.6,
+    "kind": [
+     "mums_low_f"
+    ],
+    "rough": 0.35
+   },
+   {
+    "side": 1,
+    "from": 1782,
+    "to": 1788,
+    "at": "open",
+    "off": 5.0,
+    "gap": -0.6,
+    "kind": [
+     "mums_low_g"
+    ],
+    "rough": 0.35
+   },
+   {
+    "side": 1,
+    "from": 1776,
+    "to": 1782,
+    "at": "open",
+    "off": 4.2,
+    "gap": -0.6,
+    "kind": [
+     "mums_low_e"
+    ],
+    "rough": 0.35
+   },
+   {
+    "side": 1,
+    "from": 1787,
+    "to": 1793,
+    "at": "open",
+    "off": 3.4,
+    "gap": -0.6,
+    "kind": [
+     "mums_low_e"
+    ],
+    "rough": 0.35
+   },
+   {
+    "side": 1,
+    "from": 1802,
+    "to": 1808,
+    "at": "open",
+    "off": 2.2,
+    "gap": -0.6,
+    "kind": [
+     "mums_low_f"
+    ],
+    "rough": 0.35
+   },
+   {
+    "side": 1,
+    "from": 1804,
+    "to": 1810,
+    "at": "open",
+    "off": 5.0,
+    "gap": -0.6,
+    "kind": [
+     "mums_low_g"
+    ],
+    "rough": 0.35
+   },
+   {
+    "side": 1,
+    "from": 1798,
+    "to": 1804,
+    "at": "open",
+    "off": 4.2,
+    "gap": -0.6,
+    "kind": [
+     "mums_low_e"
+    ],
+    "rough": 0.35
+   },
+   {
+    "side": 1,
+    "from": 1809,
+    "to": 1815,
+    "at": "open",
+    "off": 3.4,
+    "gap": -0.6,
+    "kind": [
+     "mums_low_e"
+    ],
+    "rough": 0.35
+   },
+   {
+    "side": 1,
+    "from": 1828,
+    "to": 1834,
+    "at": "open",
+    "off": 2.2,
+    "gap": -0.6,
+    "kind": [
+     "mums_low_f"
+    ],
+    "rough": 0.35
+   },
+   {
+    "side": 1,
+    "from": 1830,
+    "to": 1836,
+    "at": "open",
+    "off": 5.0,
+    "gap": -0.6,
+    "kind": [
+     "mums_low_g"
+    ],
+    "rough": 0.35
+   },
+   {
+    "side": 1,
+    "from": 1824,
+    "to": 1830,
+    "at": "open",
+    "off": 4.2,
+    "gap": -0.6,
+    "kind": [
+     "mums_low_e"
+    ],
+    "rough": 0.35
+   },
+   {
+    "side": 1,
+    "from": 1835,
+    "to": 1841,
+    "at": "open",
+    "off": 3.4,
+    "gap": -0.6,
+    "kind": [
+     "mums_low_e"
+    ],
+    "rough": 0.35
    }
   ],
+  "ground_plain": [
+   42,
+   "#b39b4c"
+  ],
+  "shade_near": {
+   "scree_": 12,
+   "leaves_": 12,
+   "maple_": 26,
+   "pine_": 26
+  },
   "grass": 0.8
  }
 }

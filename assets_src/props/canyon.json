@@ -642,7 +642,34 @@
     0.84,
     2.28
    ],
-   "tris": 196,
+   "tris": 164,
+   "materials": [
+    "P_JpPaint"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "tire_wall_a_skin",
+   "category": "trackside",
+   "use": "roadside",
+   "density": {
+    "per_track": 20
+   },
+   "desc": "輪胎牆的省面版（看不到的面不做；擺放與碰撞照 common 的 tire_wall_a）",
+   "size": [
+    5.2,
+    0.82,
+    0.76
+   ],
+   "tris": 1280,
    "materials": [
     "P_JpPaint"
    ],
@@ -1359,9 +1386,9 @@
    "size": [
     5.75,
     3.24,
-    0.02
+    0.04
    ],
-   "tris": 32,
+   "tris": 40,
    "materials": [
     "P_JpPaint"
    ],
@@ -1493,11 +1520,11 @@
    },
    "desc": "溪水上的水花",
    "size": [
-    5.54,
+    5.55,
     3.32,
     0.94
    ],
-   "tris": 168,
+   "tris": 176,
    "materials": [
     "P_JpPaint"
    ],
@@ -1931,15 +1958,370 @@
    "category": "trackside",
    "use": "track",
    "density": {
+    "per_track": 1
+   },
+   "desc": "吊橋溪對岸兩根橋柱的石頭基座",
+   "size": [
+    12.8,
+    10.5,
+    15.85
+   ],
+   "tris": 570,
+   "materials": [
+    "P_JpPaint"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "arch_a_skin",
+   "category": "trackside",
+   "use": "track",
+   "density": {
     "per_track": 2
    },
-   "desc": "吊橋橋柱的水泥基座",
+   "desc": "跨路的木拱門（擺放照 common 的 arch_a）",
    "size": [
-    4.6,
-    4.6,
-    22.0
+    21.28,
+    3.0,
+    10.21
    ],
-   "tris": 340,
+   "tris": 1836,
+   "materials": [
+    "P_JpPaint"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "banner_tower_a_skin",
+   "category": "trackside",
+   "use": "roadside",
+   "density": {
+    "per_track": 4
+   },
+   "desc": "彎道外側的木造指標塔（擺放照 common 的 banner_tower_a）",
+   "size": [
+    3.18,
+    3.18,
+    9.3
+   ],
+   "tris": 660,
+   "materials": [
+    "P_JpPaint"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "bridge_leg_a",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_track": 4
+   },
+   "desc": "吊橋橋塔的一腳",
+   "size": [
+    1.95,
+    5.45,
+    16.02
+   ],
+   "tris": 886,
+   "materials": [
+    "P_JpPaint"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "bridge_beam_a",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_track": 2
+   },
+   "desc": "吊橋橋塔的橫樑（長 20 公尺，照路寬縮放）",
+   "size": [
+    20.6,
+    1.5,
+    2.7
+   ],
+   "tris": 444,
+   "materials": [
+    "P_JpPaint"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "bridge_sign_a",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_track": 2
+   },
+   "desc": "吊橋橋塔的楓葉牌",
+   "size": [
+    3.3,
+    1.36,
+    2.2
+   ],
+   "tris": 130,
+   "materials": [
+    "P_JpPaint"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "lantern_arm_a",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_track": 8
+   },
+   "desc": "洞口岩壁上的燈籠",
+   "size": [
+    1.37,
+    2.87,
+    2.56
+   ],
+   "tris": 184,
+   "materials": [
+    "P_JpPaint"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "lantern_post_a",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_100m": 2
+   },
+   "desc": "小村路邊的燈籠柱",
+   "size": [
+    2.7,
+    0.84,
+    4.76
+   ],
+   "tris": 392,
+   "materials": [
+    "P_JpPaint"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "woodfence_a",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_100m": 2
+   },
+   "desc": "低護欄外的木柵",
+   "size": [
+    5.05,
+    0.37,
+    3.3
+   ],
+   "tris": 136,
+   "materials": [
+    "P_JpPaint"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "mums_low_f",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_100m": 2
+   },
+   "desc": "彎內草地上的主花叢（0.9 公尺以下）",
+   "size": [
+    7.52,
+    4.21,
+    1.11
+   ],
+   "tris": 880,
+   "materials": [
+    "P_CanyonLitter",
+    "P_JpFoliage",
+    "P_JpPaint"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "mums_low_g",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_100m": 2
+   },
+   "desc": "彎內草地上的主花叢（0.9 公尺以下）",
+   "size": [
+    7.52,
+    4.21,
+    1.13
+   ],
+   "tris": 880,
+   "materials": [
+    "P_CanyonLitter",
+    "P_JpFoliage",
+    "P_JpPaint"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "stones_low_c",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_100m": 2
+   },
+   "desc": "一排紅砂岩矮石頭（0.9 公尺以下）",
+   "size": [
+    5.39,
+    1.16,
+    1.08
+   ],
+   "tris": 184,
+   "materials": [
+    "P_JpPaint"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "stones_low_d",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_100m": 2
+   },
+   "desc": "一排紅砂岩矮石頭（0.9 公尺以下）",
+   "size": [
+    5.03,
+    1.44,
+    1.05
+   ],
+   "tris": 184,
+   "materials": [
+    "P_JpPaint"
+   ],
+   "emissive": [],
+   "source": [
+    {
+     "pack": "自製（build_props.py 程式產生）",
+     "file": "",
+     "license": "同本 repo",
+     "url": ""
+    }
+   ]
+  },
+  {
+   "name": "boulder_a",
+   "category": "trackside",
+   "use": "track",
+   "density": {
+    "per_100m": 2
+   },
+   "desc": "岩腳的大圓石",
+   "size": [
+    3.77,
+    2.63,
+    3.43
+   ],
+   "tris": 320,
    "materials": [
     "P_JpPaint"
    ],

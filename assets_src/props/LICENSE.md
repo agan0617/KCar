@@ -364,6 +364,7 @@ Kenney、Quaternius 的素材都是 **CC0 1.0**（公眾領域），可商用、
 | `squirrel_base` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
 | `arch_start_a` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
 | `wallpost_a` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `tire_wall_a_skin` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
 | `arrow_sign_a_skin` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
 | `arrow_sign_a_L_skin` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
 | `grandstand_a_skin` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
@@ -411,3 +412,16 @@ Kenney、Quaternius 的素材都是 **CC0 1.0**（公眾領域），可商用、
 | `cabin_c` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
 | `lookout_a` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
 | `pier_base_a` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `arch_a_skin` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `banner_tower_a_skin` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `bridge_leg_a` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `bridge_beam_a` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `bridge_sign_a` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `lantern_arm_a` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `lantern_post_a` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `woodfence_a` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `mums_low_f` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `mums_low_g` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `stones_low_c` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `stones_low_d` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
+| `boulder_a` | 自製（build_props.py 程式產生） | — | 同本 repo | — |
